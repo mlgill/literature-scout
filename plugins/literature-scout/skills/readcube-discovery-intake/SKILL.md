@@ -17,10 +17,11 @@ Changing the flag requires the owner's explicit request. Even when enabled, `req
 
 ## Destination and interests
 
-Revalidate these identities against live libraries and lists before writes:
+Revalidate these identities against the live library and smart-list definition before writes:
 
 - Personal My Papers library: `00000000-0000-4000-8000-000000000001` (its provider name can be null).
-- Processing destination: `_Intake Reading List`, `00000000-0000-4000-8000-000000000002`.
+- Intake marker: add the exact `reading-list` tag to every newly saved intake paper. The existing `_New Papers` smart list (`00000000-0000-4000-8000-000000000003`, user calls it New Papers) uses `tag: reading-list`. Preserve its saved query, sort and search mode; never add ordinary list membership to a smart list.
+- `_Intake Reading List` (`00000000-0000-4000-8000-000000000002`) is retired as a destination. Do not add new papers there, delete it, or remove existing members without a separate request.
 - Interest seeds must come from current verified lists, tags, or explicitly selected papers. The former ordinary Scientific Agents and Retrosynthesis seed lists were retired; never reuse their historical IDs as live recommendation destinations. Consult current smart-list/tag organization and the private interest profile. Preserve other topics when the user expands scope.
 - `_Recently Read` is an existing smart list, not an intake destination. Reading activity indicates possible interest, not liking or completion. Do not invent activity data if the connector cannot retrieve it.
 
@@ -42,18 +43,18 @@ Search by topic, not repository name alone. ChemRxiv source/journal metadata can
 
 Collect source, query/list, title, abstract, identifiers, exact date evidence, version and relevance reason. Bounded samples are not complete coverage. Lexical ranking is only a screening aid: it overranked generic biology and a book chapter in the pilot. Read abstracts, assess relevance to the interest lists, retain topic diversity, and state preprint/validation limitations. Do not use a quota or silently impose the unaccepted five-paper limit.
 
-Before selecting, scan the complete current personal library. Match normalized DOI, arXiv ID, normalized titles and likely preprint/published counterparts. Keep related versions distinct; flag ambiguous matches rather than importing them. Shared libraries are outside the duplicate-check scope unless requested. Consult prior run receipts: do not re-add a previously processed paper to intake just because the owner removed its intake membership.
+Before selecting, scan the complete current personal library. Match normalized DOI, arXiv ID, normalized titles and likely preprint/published counterparts. Keep related versions distinct; flag ambiguous matches rather than importing them. Shared libraries are outside the duplicate-check scope unless requested. Consult prior run receipts: do not re-add a previously processed paper to intake just because the owner removed its `reading-list` tag or historical intake membership.
 
 ## Populate on a requested intake run
 
 The owner explicitly authorized importing relevant open-access papers during requested discovery/intake runs, including quality-check trials, and attaching their available PDFs and supplements. Read the central `intake` settings. Show selected titles and reasons as a progress preview, then perform the guarded import/save without requiring another selection approval for qualifying open-access papers. This authority does not extend to review-only requests, purchases, schedules, broad library edits, or unrelated topics. Non-open-access papers may enter intake bibliographically with PDF pending; do not place any Article Galaxy order, spend credits, or buy access without explicit article-specific approval. Relevance, verified identity/date, and duplicate checks still apply; open access alone is not a reason to import.
 
-Use guarded DOI import previews and confirmations, then additive `add-list-items` previews/confirmations for the exact intake list. Reuse a verified existing record only when the requested batch calls for it; do not pull arbitrary older library papers back into intake. Preserve all other memberships, ratings, tags, notes and reading state. Never mark new suggestions read.
+Use guarded DOI import previews and confirmations, then additive `add-tags` organization previews/confirmations for the exact `reading-list` tag on each new record missing it. Reuse a verified existing record only when the requested batch calls for it; do not pull arbitrary older library papers back into intake. Preserve all other memberships, ratings, tags, notes and reading state. Never mark new suggestions read. A successful import without the verified tag is pending intake, not a completed save; reconcile that existing record instead of importing again.
 
 Prefer one-paper import plans: live multi-paper imports can stop after a successful create with `library_changed_during_scan`. Preserve every receipt. Fresh previews may be made for explicitly `not_attempted` records after stable reads; never repeat a create with an unknown outcome. Allow one fresh retry for a read-only unstable scan after other work; if still unstable, report the remaining papers without writes.
 
-Verify every record's title/identifier and intake membership using `get_paper`, not shallow list `item_ids`. Clearly distinguish bibliographic intake entries from attached PDFs. DOI imports do not download PDFs. If full documents are requested, use the acquisition/attachment workflow and verify bytes and attachment identity separately.
+Verify every record's title/identifier, library and exact `user_data.tags` containing `reading-list` using `get_paper`. Read `_New Papers` using its saved smart-list query when verifying visibility; ordinary `list_ids` cannot prove smart membership. Clearly distinguish bibliographic intake entries from attached PDFs. DOI imports do not download PDFs. If full documents are requested, use the acquisition/attachment workflow and verify bytes and attachment identity separately.
 
-Save a private, new run receipt containing selection provenance, import/organization results, exact record IDs, verification and unresolved work. Put it under the invoking task's output directory, not a public repository. Do not overwrite prior receipts. Report added, skipped and blocked counts with the intake list name.
+Save a private, new run receipt containing selection provenance, import/organization results, exact record IDs, verification and unresolved work. Put it under the invoking task's output directory, not a public repository. Do not overwrite prior receipts. Report added, skipped and blocked counts with the `reading-list` tag and `_New Papers` smart-list name.
 
-Later filing is a separate user-directed action: add to appropriate existing topic lists and remove from intake only when requested. Removing intake membership never means deleting the paper. No schedules, recurring jobs, autonomous filing or deletions are created by this workflow.
+Later filing is a separate user-directed action: apply appropriate semantic tags and remove the `reading-list` tag only when requested. Removing the intake marker never means deleting the paper. No schedules, recurring jobs, autonomous filing or deletions are created by this workflow.

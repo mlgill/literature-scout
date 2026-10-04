@@ -14,6 +14,18 @@ const event=status=>({schema_version:1,event_id:'e1',run_id:'run1',title:row.tit
 const paper={id:'p1',collection_id:'l1',deleted:false,article:{title:row.title},ext_ids:{doi:row.doi},list_ids:['intake'],files:[]};
 const policy={discovery,intake:{import_relevant_open_access_on_requested_run:true,attach_available_open_access_documents:true,non_open_access_mode:'bibliographic_only_no_purchase'},acquisition:{allow_paid_acquisition:false,require_purchase_confirmation:true}};
 const review={decision:'select',reason:'Relevant evaluation',identity_verified:true,related_versions_checked:true,first_publication_date:'2026-04-20',date_source:'https://arxiv.org/abs/2604.17745',access:'open_access',access_source:'https://arxiv.org/abs/2604.17745'};
+test('new intake plans explicitly select reading-list tagging',()=>{const p=prepare(input());p.candidates[0].review=review;assert.equal(plan(p,policy)[0].intake_tag,'reading-list');});
+test('tag-based saved evidence is independent of old folder membership',()=>{
+  const e={...event('saved'),intake_tag:'reading-list'};delete e.intake_list_id;
+  const tagged={...paper,list_ids:[],user_data:{tags:['other','reading-list']}};
+  assert.equal(validateEvent(e,tagged),e);
+  for(const tags of [undefined,[],['Reading-List'],['other']])assert.throws(()=>validateEvent(e,{...paper,user_data:{tags}}),/tag_mismatch/);
+  assert.throws(()=>validateEvent({...e,intake_list_id:'intake'},tagged),/tag_mismatch/);
+  for(const intake_tag of [null,'','other'])assert.throws(()=>validateEvent({...e,intake_tag},tagged),/tag_mismatch/);
+  assert.equal(validateEvent(event('saved'),paper).intake_list_id,'intake');
+  assert.throws(()=>validateEvent(event('saved'),tagged),/readback_mismatch/);
+  const i=input();i.events=[e];assert.equal(prepare(i).candidates[0].status,'previously_saved');
+});
 test('DOI normalization preserves suffix punctuation and non-ASCII case',()=>{assert.equal(doi('https://doi.org/10.1234/AbC%28X%29'),'10.1234/abc(x)');assert.equal(doi('10.1234/ÄA'),'10.1234/Äa');});
 test('arxiv DOI and versioned arxiv IDs match',()=>{assert.ok(keys(row).includes('arxiv:2604.17745'));assert.equal(mergeCandidates([batch([row,{...row,doi:null,arxiv_id:'2604.17745v2'}])]).length,1);});
 test('merging retains every source observation',()=>{const g=mergeCandidates([batch([row]),batch([{...row,source:'second'}])]);assert.equal(g[0].observations.length,2);});

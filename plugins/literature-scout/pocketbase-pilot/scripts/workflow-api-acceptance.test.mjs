@@ -117,6 +117,27 @@ async function fixture(t) {
   return { root, data, migrations, hooks, base, profile, profileValue, tokens, token, identity, password, request, snapshot, stop };
 }
 
+test('tag-based saved checkpoints require exact tag evidence and preserve legacy events',async t=>{
+  const f=await fixture(t);
+  const bundle=(id,head,eventFields,tags,list_ids)=>{
+    const b=appendBundle(f,id,head,'saved');
+    const evidence={id:'paper',collection_id:'library',deleted:false,ext_ids:{doi:`10.5555/${id}`},user_data:{tags},list_ids,files:[]};
+    b.evidence[0]=row(b.evidence[0].path,evidence);b.evidence[0].byte_length=Buffer.byteLength(b.evidence[0].content);
+    const value={...JSON.parse(b.intake_events[0].content),record_id:'paper',library_id:'library',...eventFields,evidence_sha256:b.evidence[0].sha256};
+    b.intake_events[0]={...b.intake_events[0],...row(b.intake_events[0].path,value)};return b;
+  };
+  const before=await f.snapshot();
+  for(const [fields,tags] of [[{intake_tag:'reading-list'},[]],[{intake_tag:'reading-list'},['Reading-List']],[{intake_tag:'other'},['other']],[{intake_tag:'reading-list',intake_list_id:'old'},['reading-list']]]){
+    const r=await f.request('POST','/api/readcube/workflow/append',f.token,bundle('bad-tag',before.head,fields,tags,['old']));
+    assert.equal(r.status,400);assert.deepEqual(await f.snapshot(),before);
+  }
+  const tagged=await f.request('POST','/api/readcube/workflow/append',f.token,bundle('new-tag',before.head,{intake_tag:'reading-list'},['other','reading-list'],[]));
+  assert.equal(tagged.status,200,JSON.stringify(tagged.value));
+  const after=await f.snapshot();
+  const legacy=await f.request('POST','/api/readcube/workflow/append',f.token,bundle('legacy-folder',after.head,{intake_list_id:'old'},[],['old']));
+  assert.equal(legacy.status,200,JSON.stringify(legacy.value));assert.equal((await f.snapshot()).intake_events.length,2);
+});
+
 function appendBundle(f, id, head, status) {
   const evidence = row(path.join(f.root, `${id}-evidence.json`), { checkpoint: id, fixture: true });
   evidence.byte_length = Buffer.byteLength(evidence.content);

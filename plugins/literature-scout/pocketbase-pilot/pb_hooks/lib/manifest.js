@@ -111,7 +111,12 @@ module.exports = function applyManifest(app, manifest) {
         if (value.status === "saved") {
           const evidence = JSON.parse(evidenceBySha.get(value.evidence_sha256).content);
           required(evidence.deleted === false && evidence.id === value.record_id && evidence.collection_id === value.library_id, "saved_evidence_record_mismatch");
-          required(Array.isArray(evidence.list_ids) && evidence.list_ids.includes(value.intake_list_id), "saved_evidence_intake_list_mismatch");
+          if (Object.prototype.hasOwnProperty.call(value, "intake_tag")) {
+            required(value.intake_tag === "reading-list" && !Object.prototype.hasOwnProperty.call(value, "intake_list_id") && evidence.user_data && Array.isArray(evidence.user_data.tags) && evidence.user_data.tags.includes(value.intake_tag), "saved_evidence_intake_tag_mismatch");
+          } else {
+            // Old immutable receipts retain their original folder evidence.
+            required(typeof value.intake_list_id === "string" && value.intake_list_id.length > 0 && Array.isArray(evidence.list_ids) && evidence.list_ids.includes(value.intake_list_id), "saved_evidence_intake_list_mismatch");
+          }
           required(Array.isArray(evidence.files), "saved_evidence_file_inventory_missing");
           required(savedEvidenceKeys(evidence).some((key) => identityKeys(value.keys).includes(key)), "saved_evidence_identity_key_mismatch");
         }

@@ -106,7 +106,7 @@ export function plan(reviewed,settings){
     requireValue(['open_access','not_open_access','unknown'].includes(r.access),'access_evidence_required');
     requireValue(r.access!=='open_access'||(typeof r.access_source==='string'&&/^https:\/\//.test(r.access_source)),'oa_source_required');
     requireValue(c.keys.some(k=>k.startsWith('doi:')),'verified_doi_required_for_import');
-    return {candidate_id:c.candidate_id,action:r.access==='open_access'?'guarded_save_with_documents':'guarded_bibliographic_save_pdf_pending',reason:r.reason,before_dispatch:'Persist outcome_unknown checkpoint; then use existing MCP preview/confirm with fresh duplicate checks.',after_dispatch:'Persist full receipt and exact readback; checkpoint saved or pending. No automatic retry.',purchase_allowed:false};
+    return {candidate_id:c.candidate_id,action:r.access==='open_access'?'guarded_save_with_documents':'guarded_bibliographic_save_pdf_pending',intake_tag:'reading-list',reason:r.reason,before_dispatch:'Persist outcome_unknown checkpoint; then use existing MCP preview/confirm with fresh duplicate checks. Add reading-list through a guarded additive tag change; do not add to the retired intake folder.',after_dispatch:'Persist full receipt and exact readback including reading-list tag; checkpoint saved or pending. No automatic retry.',purchase_allowed:false};
   });
 }
 export function validateEvent(e,evidence){
@@ -116,7 +116,13 @@ export function validateEvent(e,evidence){
   requireValue(e.status==='saved'||e.resolves.length===0,'only_verified_save_can_resolve');
   if(e.status==='saved'){
     const p=evidence;
-    requireValue(p&&p.deleted===false&&p.id===e.record_id&&p.collection_id===e.library_id&&Array.isArray(p.list_ids)&&p.list_ids.includes(e.intake_list_id)&&overlaps(keys(paperRow(p)),e.keys),'saved_readback_mismatch');
+    requireValue(p&&p.deleted===false&&p.id===e.record_id&&p.collection_id===e.library_id&&overlaps(keys(paperRow(p)),e.keys),'saved_readback_mismatch');
+    if(Object.hasOwn(e,'intake_tag')){
+      requireValue(e.intake_tag==='reading-list'&&!Object.hasOwn(e,'intake_list_id')&&Array.isArray(p.user_data?.tags)&&p.user_data.tags.includes(e.intake_tag),'saved_readback_tag_mismatch');
+    }else{
+      // Preserve immutable historical folder-based receipts, never reinterpret them.
+      requireValue(typeof e.intake_list_id==='string'&&e.intake_list_id.length>0&&Array.isArray(p.list_ids)&&p.list_ids.includes(e.intake_list_id),'saved_readback_mismatch');
+    }
     requireValue(Array.isArray(p.files),'missing_file_inventory');
     // Saved means verified bibliographic intake, not that every desired file exists.
   }
