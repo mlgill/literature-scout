@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "version": "0.40.4",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "release_url": "https://github.com/pocketbase/pocketbase/releases/tag/v0.40.4",
+  "archive_url": "https://github.com/pocketbase/pocketbase/releases/download/v0.40.4/pocketbase_0.40.4_darwin_arm64.zip",
+  "archive_sha256": "eeb619ea4f8a06421daedb946d133bed269fea334a760941d147f76befc25ebc",
+  "binary_sha256": "510df5401d2f0e4f91b19ab644760783b4edddf7db21e7d63935b2520966a906",
+  "checksum_basis": "Pinned from the local archive and extracted binary used for the verified Mac pilot; not a claim of independent signature verification."
+}

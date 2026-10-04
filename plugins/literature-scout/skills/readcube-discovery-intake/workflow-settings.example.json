@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "discovery": {"lookback_months": 24},
+  "credential_reader": {
+    "op_binary": "/opt/homebrew/bin/op",
+    "security_binary": "/usr/bin/security",
+    "keychain_service": "readcube-vault-reader"
+  },
+  "downloads": {
+    "history": "/ABSOLUTE_PRIVATE_STATE/download-history",
+    "allowed_methods": ["direct", "playwright-headless", "playwright-visible", "desktop"],
+    "desktop_requires_explicit_request": false,
+    "desktop_policy": "last_resort_for_authorized_paper_downloads"
+  },
+  "workflow_state": {
+    "storage": {
+      "backend": "pocketbase",
+      "base_url": "http://127.0.0.1:8091",
+      "auth_collection": "discovery_workflows",
+      "onepassword_vault_id": "REPLACE_WITH_VERIFIED_VAULT_ID",
+      "onepassword_item_id": "REPLACE_WITH_VERIFIED_WORKFLOW_ITEM_ID",
+      "identity_field": "username",
+      "password_field": "password"
+    },
+    "profile": "/ABSOLUTE_PRIVATE_STATE/interest-profile.json",
+    "history": "/ABSOLUTE_PRIVATE_STATE/events",
+    "runs": "/ABSOLUTE_PRIVATE_STATE/runs",
+    "accepted_baseline": "/ABSOLUTE_PRIVATE_STATE/runs/first-round-baseline-2026-10-04/accepted-baseline.json"
+  },
+  "intake": {
+    "import_relevant_open_access_on_requested_run": true,
+    "attach_available_open_access_documents": true,
+    "non_open_access_mode": "bibliographic_only_no_purchase"
+  },
+  "scite_recommendations": {
+    "onepassword_vault_id": "REPLACE_WITH_VERIFIED_VAULT_ID",
+    "onepassword_item_id": "REPLACE_WITH_VERIFIED_RECOMMEND_ITEM_ID",
+    "credential_field": "credential",
+    "required_title_capability": "Recommend"
+  },
+  "acquisition": {
+    "provider": "article-galaxy",
+    "allow_paid_acquisition": false,
+    "require_purchase_confirmation": true
+  }
+}
