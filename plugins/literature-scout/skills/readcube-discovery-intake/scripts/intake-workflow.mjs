@@ -5,6 +5,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {assertDiscoveryWindow,validateDiscovery,readDiscoverySettings} from './discovery-window.mjs';
+import continuation from './intake-continuation.cjs';
 
 const requireValue=(condition,message)=>{if(!condition)throw new Error(message);};
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
@@ -110,12 +111,13 @@ export function plan(reviewed,settings){
   });
 }
 export function validateEvent(e,evidence){
-  requireValue(e.schema_version===1&&/^[a-zA-Z0-9_-]+$/.test(e.event_id)&&typeof e.run_id==='string'&&typeof e.title==='string'&&e.title.trim()&&Array.isArray(e.keys)&&e.keys.length&&Array.isArray(e.resolves)&&Array.isArray(e.pending_files),'invalid_event');
+  requireValue([1,2].includes(e.schema_version)&&/^[a-zA-Z0-9_-]+$/.test(e.event_id)&&typeof e.run_id==='string'&&typeof e.title==='string'&&e.title.trim()&&Array.isArray(e.keys)&&e.keys.length&&Array.isArray(e.resolves)&&Array.isArray(e.pending_files),'invalid_event');
   requireValue(['saved','pending','outcome_unknown','dismissed','deferred'].includes(e.status),'invalid_event_status');
   requireValue(e.keys.every(k=>typeof k==='string')&&eventKeys(e).length>0,'invalid_event_identity');
+  continuation.validateEvidence(e,evidence);
   requireValue(e.status==='saved'||e.resolves.length===0,'only_verified_save_can_resolve');
   if(e.status==='saved'){
-    const p=evidence;
+    const p=e.schema_version===2?evidence.paper:evidence;
     requireValue(p&&p.deleted===false&&p.id===e.record_id&&p.collection_id===e.library_id&&overlaps(keys(paperRow(p)),e.keys),'saved_readback_mismatch');
     if(Object.hasOwn(e,'intake_tag')){
       requireValue(e.intake_tag==='reading-list'&&!Object.hasOwn(e,'intake_list_id')&&Array.isArray(p.user_data?.tags)&&p.user_data.tags.includes(e.intake_tag),'saved_readback_tag_mismatch');
@@ -140,6 +142,8 @@ export function loadEvents(directory){
   return entries;
 }
 export function checkpoint(event,evidencePath,directory){
+  // Continuation dispatch needs PocketBase's transactional parent-claim/CAS.
+  requireValue(event.schema_version!==2,'continuation_requires_pocketbase');
   const bytes=fs.readFileSync(evidencePath),existing=loadEvents(directory);
   validateEvent(event,JSON.parse(bytes));
   for(const id of event.resolves){const prior=existing.find(e=>e.event_id===id);requireValue(prior&&overlaps(eventKeys(prior),eventKeys(event)),'invalid_resolution_target');}
@@ -178,8 +182,15 @@ export async function checkpointStored(input,directory,settings,store){
   const {validateStorage,evidenceRow,eventRow}=await import('./pocketbase-store.mjs');
   if(validateStorage(settings).backend==='files')return checkpoint(input.event,input.evidence_path,directory);
   requireValue(input.storage_binding?.backend==='pocketbase','checkpoint_storage_binding_required');
-  const evidence=evidenceRow(input.evidence_path);
+  let evidence=evidenceRow(input.evidence_path);
   validateEvent(input.event,JSON.parse(evidence.content));
+  // Identical pending readbacks can recur in separate checkpoints. Evidence is
+  // content-addressed: retain its first canonical path rather than relocating it.
+  const snapshot=await store.snapshot(),existing=snapshot.evidence.find(row=>row.sha256===evidence.sha256);
+  if(existing){
+    requireValue(existing.content===evidence.content&&existing.byte_length===evidence.byte_length,'evidence_content_conflict');
+    evidence=existing;
+  }
   const event={...input.event,evidence_path:evidence.path,evidence_sha256:evidence.sha256};
   const bundle={schema_version:1,evidence:[evidence],intake_events:[eventRow(event,directory,'intake')],download_events:[],expected_history_version:input.storage_binding.expected_history_version,expected_profile_version:input.storage_binding.expected_profile_version};
   const after=await store.append(bundle);

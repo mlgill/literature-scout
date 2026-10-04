@@ -1,4 +1,5 @@
 const applyManifest = require(__hooks + "/lib/manifest.js");
+const intakeContinuation = require(__hooks + "/lib/intake-continuation.js");
 const need = (value, code) => { if (!value) throw new Error(code); };
 const find = (app, collection, field, value) => {
   const rows = app.findRecordsByFilter(collection, `${field} = {:value}`, "", 1, 0, { value });
@@ -26,7 +27,7 @@ function append(app, head, input) {
   const values = incoming.map((row) => JSON.parse(row.content));
   for (let i = 0; i < incoming.length; i++) {
     need(incoming[i].event_id === values[i].event_id, "append_event_id_mismatch");
-    need(i >= input.intake_events.length ? [1, 2].includes(values[i].schema_version) : values[i].schema_version === 1, "event_schema_invalid");
+    need([1, 2].includes(values[i].schema_version), "event_schema_invalid");
   }
   for (const item of input.evidence) need(values.some((value) => value.evidence_sha256 === item.sha256), "unreferenced_evidence");
   need(new Set(input.evidence.map((item) => item.sha256)).size === input.evidence.length, "duplicate_evidence_sha256");
@@ -49,17 +50,12 @@ function append(app, head, input) {
 
   const stored = app.findAllRecords("intake_events").map((row) => JSON.parse(row.getString("canonical_json")));
   const newIntake = input.intake_events.map((row) => JSON.parse(row.content)).filter((value) => !stored.some((old) => old.event_id === value.event_id));
-  const resolved = new Set(stored.filter((value) => value.status === "saved").flatMap((value) => value.resolves));
   for (const value of newIntake) {
     need(Array.isArray(value.keys) && value.keys.length > 0 && new Set(value.keys).size === value.keys.length && value.keys.every(applyManifest.canonicalKey), "intake_identity_invalid");
     need(Array.isArray(value.resolves) && new Set(value.resolves).size === value.resolves.length, "intake_resolution_invalid");
     for (const id of value.resolves) {
       const target = [...stored, ...newIntake].find((item) => item.event_id === id);
       need(target && target.event_id !== value.event_id && ["pending", "outcome_unknown"].includes(target.status), "intake_resolution_target_invalid");
-    }
-    if (value.status === "outcome_unknown") {
-      const blockers = [...stored, ...newIntake].filter((other) => other.event_id !== value.event_id && (other.status === "saved" || other.status === "dismissed" || (["pending", "outcome_unknown"].includes(other.status) && !resolved.has(other.event_id))));
-      need(!blockers.some((other) => applyManifest.identityKeys(other.keys).some((key) => applyManifest.identityKeys(value.keys).includes(key))), "intake_identity_conflict");
     }
   }
   const allEvidence = evidenceRows(app);
@@ -69,6 +65,9 @@ function append(app, head, input) {
     if (old) need(old.content === item.content && old.path === item.path && old.byte_length === item.byte_length, "evidence_immutable_blob_conflict");
     bySha.set(item.sha256, item);
   }
+  const intakeRows = new Map(eventRows(app, "intake_events", ["status", "run_id"]).map(row => [row.event_id, row]));
+  for (const row of input.intake_events) intakeRows.set(row.event_id, row);
+  intakeContinuation.validateAppend([...intakeRows.values()], [...bySha.values()], newIntake.map(value => value.event_id), text => $security.sha256(text));
   applyManifest(app, { schema_version: 1, profile: profileValue(app, head), evidence: [...bySha.values()], intake_events: input.intake_events, download_events: input.download_events });
   if (changed) { head.set("history_version", head.getInt("history_version") + 1); app.save(head); }
   return { schema_version: 1, head: headValue(head), event_ids: values.map((value) => value.event_id), replayed: !changed };

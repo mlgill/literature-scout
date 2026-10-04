@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {validateEvent,keys} from './intake-workflow.mjs';
 import {parseEvent as parseDownload,validateHistory as validateDownloadHistory,validateNewEvent as validateNewDownload} from './download-history.mjs';
+import continuation from './intake-continuation.cjs';
 
 const check=(ok,message)=>{if(!ok)throw new Error(message);};
 export const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -46,6 +47,7 @@ function validateRows(snapshot){
     validateEvent(e,JSON.parse(evidence.get(e.evidence_sha256)));intake.set(e.event_id,e);
   }
   for(const event of intake.values())for(const id of event.resolves){const prior=intake.get(id);check(prior&&prior.event_id!==event.event_id&&overlaps(prior,event),'invalid_resolution_target');}
+  continuation.validateRows(snapshot.intake_events,snapshot.evidence,digest);
   for(const row of snapshot.download_events){
     contentRow(row);const e=parseDownload(row.content);
     check(e.event_id===row.event_id&&e.outcome===row.outcome&&e.role===row.role&&e.method===row.method&&!downloads.has(e.event_id),'invalid_download_row');
@@ -122,6 +124,7 @@ export class PocketBaseStore{
     const now=new Date().toISOString();
     for(const row of bundle.download_events)if(!before.download_events.some(old=>old.event_id===row.event_id))validateNewDownload(parseDownload(row.content),now);
     check(before.head.history_version===bundle.expected_history_version&&before.head.version===bundle.expected_profile_version,'stale_storage_reprepare');
+    continuation.validateAppend(merged.intake_events,merged.evidence,bundle.intake_events.filter(row=>!before.intake_events.some(old=>old.event_id===row.event_id)).map(row=>row.event_id),digest);
     // Even a successful acknowledgement is not enough: exact immutable rows must read back.
     // On a lost response do this same read, never replay the mutation.
     try{await this.#request('/api/readcube/workflow/append','POST',bundle,true);}catch(error){

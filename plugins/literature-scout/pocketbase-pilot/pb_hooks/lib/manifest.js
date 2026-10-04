@@ -1,4 +1,5 @@
 const downloadHistory = require(__hooks + "/lib/download-history.js");
+const intakeContinuation = require(__hooks + "/lib/intake-continuation.js");
 const normalizedDoi = (value) => {
   if (typeof value !== "string") return null;
   let result = value.trim().replace(/^doi:\s*/i, "");
@@ -99,17 +100,20 @@ module.exports = function applyManifest(app, manifest) {
 
     for (const { row, value } of byId.values()) {
       if (kind === "intake") {
+        required([1, 2].includes(value.schema_version), "intake_schema_invalid");
         required(row.status === value.status && row.run_id === value.run_id, "intake_extracted_fields_mismatch");
         required(["saved", "pending", "outcome_unknown", "dismissed", "deferred"].includes(value.status), "intake_status_invalid");
         required(Array.isArray(value.keys) && value.keys.length > 0 && Array.isArray(value.resolves), "intake_identity_invalid");
         required(value.status === "saved" || value.resolves.length === 0, "only_saved_event_can_resolve");
+        intakeContinuation.validateEvidence(value, JSON.parse(evidenceBySha.get(value.evidence_sha256).content));
         if (value.status === "dismissed") required(typeof value.user_evidence === "string" && value.user_evidence.trim().length > 0, "explicit_dismissal_required");
         for (const resolvedId of value.resolves) {
           const target = storedOrIncoming(resolvedId, incoming);
           required(target && Array.isArray(target.keys) && identityKeys(target.keys).some((key) => identityKeys(value.keys).includes(key)), "orphan_or_unrelated_resolution");
         }
         if (value.status === "saved") {
-          const evidence = JSON.parse(evidenceBySha.get(value.evidence_sha256).content);
+          const storedEvidence = JSON.parse(evidenceBySha.get(value.evidence_sha256).content);
+          const evidence = value.schema_version === 2 ? storedEvidence.paper : storedEvidence;
           required(evidence.deleted === false && evidence.id === value.record_id && evidence.collection_id === value.library_id, "saved_evidence_record_mismatch");
           if (Object.prototype.hasOwnProperty.call(value, "intake_tag")) {
             required(value.intake_tag === "reading-list" && !Object.prototype.hasOwnProperty.call(value, "intake_list_id") && evidence.user_data && Array.isArray(evidence.user_data.tags) && evidence.user_data.tags.includes(value.intake_tag), "saved_evidence_intake_tag_mismatch");
@@ -138,6 +142,15 @@ module.exports = function applyManifest(app, manifest) {
   };
 
   const intakeById = validateEvents(manifest.intake_events, "intake_events", "intake");
+  const intakeRows = new Map(app.findAllRecords("intake_events").map(record => [record.getString("event_id"), {
+    event_id: record.getString("event_id"), content: record.getString("canonical_json"), sha256: record.getString("payload_sha256"),
+  }]));
+  for (const row of manifest.intake_events) intakeRows.set(row.event_id, row);
+  const intakeProofs = new Map(app.findAllRecords("evidence_blobs").map(record => [record.getString("evidence_sha256"), {
+    sha256: record.getString("evidence_sha256"), content: record.getString("payload_text"),
+  }]));
+  for (const row of manifest.evidence) intakeProofs.set(row.sha256, row);
+  intakeContinuation.validateRows([...intakeRows.values()], [...intakeProofs.values()], digest);
   const downloadById = validateEvents(manifest.download_events, "download_events", "download");
   const downloadRows = new Map(app.findAllRecords("download_events").map(record => {
     const row = { event_id: record.getString("event_id"), content: record.getString("canonical_json"), sha256: record.getString("payload_sha256"), outcome: record.getString("outcome"), role: record.getString("role"), method: record.getString("method") };

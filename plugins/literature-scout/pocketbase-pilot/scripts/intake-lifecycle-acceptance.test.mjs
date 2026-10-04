@@ -16,7 +16,7 @@ const binary = process.env.READCUBE_TEST_POCKETBASE_BINARY;
 const source = process.env.READCUBE_TEST_COORDINATOR_DIRECTORY;
 assert.ok(typeof binary === 'string' && path.isAbsolute(binary), 'Explicit test PocketBase binary required');
 assert.ok(typeof source === 'string' && path.isAbsolute(source), 'Explicit coordinator directory required');
-const { PocketBaseStore, snapshotBinding } = await import(pathToFileURL(path.join(source, 'pocketbase-store.mjs')));
+const { PocketBaseStore, snapshotBinding, evidenceRow, eventRow } = await import(pathToFileURL(path.join(source, 'pocketbase-store.mjs')));
 const { prepareStored, checkpointStored, validateStoredInputs, plan } = await import(pathToFileURL(path.join(source, 'intake-workflow.mjs')));
 const digest = value => createHash('sha256').update(value).digest('hex');
 const write = (file, value) => fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
@@ -168,7 +168,7 @@ test('overlapping same-paper runs permit one checkpoint and invalid saved readba
   const results = await Promise.allSettled(contenders);
   assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
   const failed = results.find(result => result.status === 'rejected');
-  assert.match(failed.reason.message, /stale_storage_reprepare|pocketbase_http_409/);
+  assert.match(failed.reason.message, /stale_storage_reprepare|pocketbase_http_409|intake_identity_conflict/);
   const current = await f.store.snapshot();
   assert.equal(current.intake_events.length, 1);
   const unresolved = JSON.parse(current.intake_events[0].content);
@@ -189,4 +189,77 @@ test('overlapping same-paper runs permit one checkpoint and invalid saved readba
   const repeated = await prepareStored(f.input([f.paper]), f.settings, f.store);
   assert.equal(repeated.candidates[0].status, 'reconcile_before_write');
   assert.equal(plan(repeated, f.settings)[0].action, 'hold');
+});
+
+async function continuationFixture(t) {
+  const f=await fixture(t);
+  const paper={...f.paper,user_data:{tags:['keep-user-tag'],unread:true}};
+  const tagged={...paper,user_data:{...paper.user_data,tags:['keep-user-tag','reading-list']}};
+  const planToken='00000000-0000-4000-8000-000000000001';
+  const importPreview={planToken,libraryId:paper.collection_id,complete:true,candidates:[{doi:paper.ext_ids.doi,existingPaperIds:[],uncertain:false}]};
+  const proofPath=path.join(f.root,'import-preview.json');write(proofPath,importPreview);
+  let binding=snapshotBinding(await f.store.snapshot());
+  const imported=await checkpointStored({event:f.event,evidence_path:proofPath,storage_binding:binding},f.history,f.settings,f.store);binding=imported.storage_binding;
+  const rootRow=(await f.store.snapshot()).intake_events.find(row=>row.event_id===f.event.event_id);
+  const tagPreview={planToken,libraryId:paper.collection_id,action:{kind:'add-tags',paperId:paper.id,tags:['reading-list']},before:{lists:null,papers:[paper]},expected:{lists:null,papers:[tagged]}};
+  const tagProof={preview:tagPreview,prior_receipt:{libraryId:paper.collection_id,outcomes:[{doi:paper.ext_ids.doi,status:'imported',paperIds:[paper.id]}]},paper};
+  const makeEvent=(parent,operation,eventId,resolves)=>({...f.event,schema_version:2,event_id:eventId,status:operation==='complete_save'?'saved':'outcome_unknown',operation,record_id:paper.id,library_id:paper.collection_id,continuation:{event_id:parent.event_id,event_sha256:parent.sha256},resolves,...(operation==='complete_save'?{intake_tag:'reading-list'}:{})});
+  const tagEvent=makeEvent(rootRow,'add_intake_tag','tag-after-import',[]);
+  const tagPath=path.join(f.root,'tag-continuation.json');write(tagPath,tagProof);
+  const tagReceipt={status:'verified',libraryId:paper.collection_id,action:tagPreview.action,before:tagPreview.before,expected:tagPreview.expected,after:{lists:null,papers:[tagged]},paperOutcomes:[{paperId:paper.id,status:'verified'}]};
+  return {...f,paper,tagged,rootRow,tagEvent,tagPath,tagProof,tagPreview,tagReceipt,makeEvent,binding};
+}
+
+test('real database supports verified import, tag, pending attachment resume and complete save after restart',async t=>{
+  const f=await continuationFixture(t);
+  const tag=await checkpointStored({event:f.tagEvent,evidence_path:f.tagPath,storage_binding:f.binding},f.history,f.settings,f.store);
+  const restarted=f.freshStore(globalThis.fetch);
+  const afterTag=await restarted.snapshot();
+  assert.equal((await prepareStored(f.input([f.tagged]),f.settings,restarted)).candidates[0].status,'reconcile_before_write');
+  const tagRow=afterTag.intake_events.find(row=>row.event_id===f.tagEvent.event_id);
+  const preview={planToken:'00000000-0000-4000-8000-000000000002',input:{libraryId:f.paper.collection_id,paperId:f.paper.id,primaryPolicy:'require-missing',role:'primary',mediaType:'pdf',version:'preprint',identity:{doi:f.paper.ext_ids.doi,confirmed:true}},local:{sha256:'a'.repeat(64),bytes:100},blockedReason:null};
+  const attachEvent=f.makeEvent(tagRow,'attach_document','attach-pdf',[]),attachPath=path.join(f.root,'attach-proof.json');
+  write(attachPath,{preview,prior_receipt:f.tagReceipt,paper:f.tagged});
+  const attachment=await checkpointStored({event:attachEvent,evidence_path:attachPath,storage_binding:tag.storage_binding},f.history,f.settings,restarted);
+  const pending={planToken:preview.planToken,libraryId:f.paper.collection_id,paperId:f.paper.id,doi:f.paper.ext_ids.doi,sha256:preview.local.sha256,bytes:100,role:'primary',version:'preprint',status:'pending',stage:'pending',downloadEquivalent:false,uploadId:'known-upload',verifiedDescriptors:null,verifiedPrimaryHash:null};
+  const attachRow=(await restarted.snapshot()).intake_events.find(row=>row.event_id===attachEvent.event_id);
+  const resumeEvent=f.makeEvent(attachRow,'resume_attachment','resume-pdf',[]),resumePath=path.join(f.root,'resume-proof.json');write(resumePath,{preview,prior_receipt:pending,paper:f.tagged});
+  const resumed=await checkpointStored({event:resumeEvent,evidence_path:resumePath,storage_binding:attachment.storage_binding},f.history,f.settings,restarted);
+  const complete={...f.tagged,files:[{sha256:preview.local.sha256,size:100,type:'article'}],primary_file_hash:preview.local.sha256};
+  const verified={...pending,status:'verified',stage:'finished',downloadEquivalent:true,verifiedDescriptors:complete.files,verifiedPrimaryHash:complete.primary_file_hash};
+  const resumeRow=(await restarted.snapshot()).intake_events.find(row=>row.event_id===resumeEvent.event_id);
+  const savedEvent=f.makeEvent(resumeRow,'complete_save','save-complete',[f.event.event_id,tag.event.event_id,attachment.event.event_id,resumed.event.event_id]);
+  const savedPath=path.join(f.root,'complete-proof.json');write(savedPath,{preview,prior_receipt:verified,paper:complete});
+  const saved=await checkpointStored({event:savedEvent,evidence_path:savedPath,storage_binding:resumed.storage_binding},f.history,f.settings,restarted);
+  assert.equal(saved.event.status,'saved');
+  for(const papers of [[complete],[]])assert.equal((await prepareStored(f.input(papers),f.settings,f.freshStore(globalThis.fetch))).candidates[0].status,'previously_saved');
+  assert.equal((await restarted.snapshot()).intake_events.length,5);
+  assert.deepEqual(fs.readdirSync(f.history),[]);
+});
+
+test('continuation acknowledgement loss reconciles once, and direct API cannot fork the consumed import',async t=>{
+  const f=await continuationFixture(t);
+  let appends=0;
+  const lossy=f.freshStore(async(url,options)=>{const response=await fetch(url,options);if(url.pathname.endsWith('/append')){appends++;assert.equal(response.status,200);await response.arrayBuffer();throw new Error('lost_ack');}return response;});
+  const request={event:f.tagEvent,evidence_path:f.tagPath,storage_binding:f.binding};
+  const accepted=await checkpointStored(request,f.history,f.settings,lossy);
+  assert.equal(appends,1);assert.equal(accepted.event.operation,'add_intake_tag');
+  await assert.rejects(checkpointStored(request,f.history,f.settings,f.freshStore(globalThis.fetch)),/existing_checkpoint_requires_external_reconciliation/);
+  const current=await f.store.snapshot();
+  const auth=await fetch(new URL('/api/collections/discovery_workflows/auth-with-password',f.config.base_url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(f.login)});
+  assert.equal(auth.status,200);const session=await auth.json();
+  const proof=evidenceRow(f.tagPath),fork={...f.tagEvent,event_id:'competing-tag',evidence_path:proof.path,evidence_sha256:proof.sha256};
+  const bundle={schema_version:1,evidence:[proof],intake_events:[eventRow(fork,f.history,'intake')],download_events:[],expected_history_version:current.head.history_version,expected_profile_version:current.head.version};
+  const response=await fetch(new URL('/api/readcube/workflow/append',f.config.base_url),{method:'POST',headers:{'Content-Type':'application/json',Authorization:session.token},body:JSON.stringify(bundle)});
+  assert.equal(response.status,409);assert.equal((await response.json()).code,'continuation_fork_conflict');
+  assert.deepEqual(await f.store.snapshot(),current);
+});
+
+test('two concurrent continuations of a verified import permit only one durable claim',async t=>{
+  const f=await continuationFixture(t);
+  const attempts=['tag-one','tag-two'].map(event_id=>checkpointStored({event:{...f.tagEvent,event_id},evidence_path:f.tagPath,storage_binding:f.binding},f.history,f.settings,f.freshStore(globalThis.fetch)));
+  const results=await Promise.allSettled(attempts);
+  assert.equal(results.filter(result=>result.status==='fulfilled').length,1);
+  assert.match(results.find(result=>result.status==='rejected').reason.message,/fork_conflict|stale_storage_reprepare|pocketbase_http_409/);
+  assert.equal((await f.store.snapshot()).intake_events.length,2);
 });

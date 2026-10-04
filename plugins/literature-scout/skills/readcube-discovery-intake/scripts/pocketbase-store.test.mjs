@@ -33,7 +33,8 @@ function fixture(mode){
     if(mode==='lost_before')throw new Error('connection failed');
     if(url.pathname.endsWith('/append')){
       if(body.expected_profile_version!==state.head.version||body.expected_history_version!==state.head.history_version)return response(409,{});
-      state.evidence.push(...body.evidence);state.intake_events.push(...body.intake_events);state.download_events.push(...body.download_events);state.head.history_version++;
+      for(const evidence of body.evidence){const old=state.evidence.find(row=>row.sha256===evidence.sha256);if(old)assert.deepEqual(evidence,old);else state.evidence.push(evidence);}
+      state.intake_events.push(...body.intake_events);state.download_events.push(...body.download_events);state.head.history_version++;
     }else if(url.pathname.endsWith('/profile')){
       if(body.expected_version!==state.head.version||body.expected_profile_sha256!==state.profile.sha256)return response(409,{});
       state.profile=body.profile;state.head.version++;state.head.profile_sha256=body.profile.sha256;
@@ -113,6 +114,19 @@ test('PocketBase checkpoint never writes file history and replay cannot permit e
     const result=await checkpointStored(input,path.join(dir,'uncreated-history'),settings,f.store);
     assert.equal(result.storage_binding.expected_history_version,1);assert.equal(fs.existsSync(path.join(dir,'uncreated-history')),false);
     await assert.rejects(checkpointStored(input,path.join(dir,'uncreated-history'),settings,f.store),/existing_checkpoint_requires_external_reconciliation/);assert.equal(f.writes(),1);
+  }finally{fs.rmSync(dir,{recursive:true});}
+});
+test('identical checkpoint evidence reuses its canonical path without changing bytes or version guards',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pb-evidence-reuse-'));
+  try{
+    const first=path.join(dir,'first.json'),second=path.join(dir,'second.json');writeNew(first,{});writeNew(second,{});
+    const f=fixture('normal'),event=JSON.parse(bundle().intake_events[0].content);
+    const a=await checkpointStored({event,evidence_path:first,storage_binding:snapshotBinding(f.state)},path.join(dir,'history'),settings,f.store);
+    const next={...event,event_id:'unknown_2',keys:['doi:10.1234/another']};
+    await assert.rejects(checkpointStored({event:next,evidence_path:second,storage_binding:{...a.storage_binding,expected_history_version:0}},path.join(dir,'history'),settings,f.store),/stale_storage_reprepare/);
+    const b=await checkpointStored({event:next,evidence_path:second,storage_binding:a.storage_binding},path.join(dir,'history'),settings,f.store);
+    assert.equal(b.event.evidence_path,first);assert.equal(f.state.evidence.length,1);assert.equal(f.writes(),2);
+    assert.equal(fs.readFileSync(first,'utf8'),fs.readFileSync(second,'utf8'));
   }finally{fs.rmSync(dir,{recursive:true});}
 });
 test('preparation reads PocketBase, never old profile/history, and changed storage invalidates plan',async()=>{
