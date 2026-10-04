@@ -20,3 +20,8 @@ test('unknown resources and invalid settings block before moving the installed s
   assert.throws(()=>installSkill(f.source,f.dest,f.settings,f.backup),/unexpected_installed_files/);
   assert.equal(fs.existsSync(f.backup),false);assert.equal(fs.readFileSync(path.join(f.dest,'user-file.txt'),'utf8'),'preserve');
 });
+test('explicit named machine config installs unchanged without reading credentials or runtime state',t=>{
+  const f=fixture(t),settings=new URL('../config/example-mac/workflow.json',import.meta.url);
+  installSkill(f.source,f.dest,settings.pathname,f.backup);
+  assert.deepEqual(fs.readFileSync(path.join(f.dest,'workflow-settings.json')),fs.readFileSync(settings));
+});
