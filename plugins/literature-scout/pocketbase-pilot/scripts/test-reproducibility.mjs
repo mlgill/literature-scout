@@ -14,6 +14,7 @@ env.READCUBE_TEST_POCKETBASE_BINARY=binary;env.READCUBE_TEST_COORDINATOR_DIRECTO
 const tests=dir=>fs.readdirSync(dir).filter(n=>n.endsWith('.test.mjs')).sort().map(n=>path.join(dir,n));
 const checks=[
   ['coordinator',process.execPath,['--test',...tests(path.join(skill,'scripts'))],root],
+  ['machine-configuration',process.execPath,['--test','plugins/readcube/scripts/verify-machine-config.test.mjs'],root],
   ['pocketbase',process.execPath,['--test',...tests(path.join(pilot,'scripts'))],root],
   ['offline-migrations',process.execPath,[path.join(pilot,'scripts/offline-test.mjs'),'test-offline',binary],root],
   ['collectors-and-baseline',process.execPath,['--test','scripts/dimensions-pilot.test.ts','plugins/readcube/scripts/save-intake-baseline.test.mjs','plugins/readcube/scripts/install-discovery-skill.test.mjs'],root],
@@ -33,6 +34,8 @@ for(const [name,command,args,cwd]of checks){
   if(row.status!=='pass')break;
 }
 const source_files=[...inventory(pilot).map(r=>({...r,path:'plugins/readcube/pocketbase-pilot/'+r.path})),...inventory(skill).map(r=>({...r,path:'plugins/readcube/skills/readcube-discovery-intake/'+r.path}))];
+source_files.push(...inventory(path.join(pkg,'config')).map(r=>({...r,path:'plugins/readcube/config/'+r.path})));
+for(const relative of ['plugins/readcube/scripts/verify-machine-config.mjs','plugins/readcube/scripts/verify-machine-config.test.mjs']){const bytes=fs.readFileSync(path.join(root,relative));source_files.push({path:relative,bytes:bytes.length,sha256:digest(bytes)});}
 for(const relative of ['scripts/dimensions-pilot.ts','scripts/dimensions-pilot.test.ts','plugins/readcube/scripts/discovery-rank.py','plugins/readcube/scripts/test-discovery-rank.py','plugins/readcube/scripts/discovery-feeds.py','plugins/readcube/scripts/test-discovery-feeds.py','plugins/readcube/scripts/save-intake-baseline.mjs','plugins/readcube/scripts/save-intake-baseline.test.mjs','plugins/readcube/scripts/install-discovery-skill.mjs','plugins/readcube/scripts/install-discovery-skill.test.mjs']){
   const bytes=fs.readFileSync(path.join(root,relative));source_files.push({path:relative,bytes:bytes.length,sha256:digest(bytes)});
 }

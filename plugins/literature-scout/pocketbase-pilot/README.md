@@ -9,6 +9,7 @@ This Mac-hosted service is the authoritative discovery workflow-state store afte
 - The active pilot database is a distinct copy of the validated restore database. For this run it lives at `/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/private-import-run-04/pilot-service-data`.
 - The validated stopped restore copy remains separate and untouched at `/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/private-import-run-04/private-restore-data`. Do not serve from or modify this backup.
 - Private state is kept outside the repository with owner-only directory/file permissions. Do not copy credentials, live library data, or generated exports into Git.
+- Actual non-secret policy and named Mac deployment configuration are maintained in `../config/example-mac`; runtime copies are verified byte-for-byte. This does not make database backups non-secret: they include authentication hashes/token keys and private research state.
 - Keep PocketBase bound to `127.0.0.1:8091`. The authorized Tailscale Serve route proxies private HTTPS to that address; do not enable Funnel, router forwarding, public exposure or a second discovery runner.
 - The user LaunchAgent `/Users/example/Library/LaunchAgents/com.example.pocketbase-pilot.plist` starts PocketBase at login and restarts an exited process. It does not guarantee availability while the Mac is asleep, powered off or logged out. It has no dependency on Tailscale for local startup.
 

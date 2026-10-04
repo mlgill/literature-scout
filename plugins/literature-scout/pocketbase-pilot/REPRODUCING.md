@@ -1,15 +1,17 @@
 # Reproduce the Mac discovery service
 
-This directory and `../skills/readcube-discovery-intake` contain the service and coordinator source. ReadCube owns the papers, tags and attachments. PocketBase owns the discovery profile and immutable workflow history. Git contains neither database nor private research data.
+This directory and `../skills/readcube-discovery-intake` contain the service and coordinator source. The complete authoritative policy and named Mac configuration are in [`../config/example-mac`](../config/example-mac/README.md). ReadCube owns the papers, tags and attachments. PocketBase owns the discovery profile and immutable workflow history. Git contains neither database nor private research data.
 
 ## Required inputs
 
 - This checkout and Node.js 22.18 or later (native TypeScript stripping is used by the experimental collector). Install the ReadCube package's locked dependencies with `npm ci` in `plugins/readcube` when needed.
 - The exact macOS arm64 PocketBase 0.40.4 runtime in `runtime-lock.json`. Preserve the original download or obtain that pinned release; compare both archive and executable SHA-256 before use. The lock records local checksums, not independent signature verification. A different platform/version requires a reviewed lock update and new acceptance tests.
-- Private `workflow-settings.json`, `deployment.local.json` and `provision.local.json`. Examples are schema guides, not runnable defaults. Every identity, path, port and credential reference must be explicit.
-- Existing 1Password items and the approved Keychain reader. Source control and backups contain references only, never their plaintext secrets. Setup does not grant vault access or bypass native approval.
+- Authoritative `../config/example-mac/workflow.json`, `deployment.json` and `provision.json`. These preserve the current machine's actual policy, identity references and paths; examples remain schema guides for separately reviewed deployments. There is no configuration layering or inferred default.
+- Existing 1Password items and the approved Keychain reader. The source-controlled JSON contains references only, never credential values. Full database backups contain sensitive authentication state, including password hashes and token keys, as well as private research state. Protect those backups accordingly. Setup does not grant vault access or bypass native approval.
 
-On the current Mac, the private configuration files are under `/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot`. The installed workflow settings remain in `/Users/example/.codex/skills/readcube-discovery-intake/workflow-settings.json`. Deployment paths remain where they were; this change does not relocate the live database.
+On the current Mac, `deployment.local.json` and `provision.local.json` under `/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot` are runtime copies of the authoritative deployment/provision files. Installed workflow settings remain in `/Users/example/.codex/skills/readcube-discovery-intake/workflow-settings.json`, copied from authoritative `workflow.json`. Deployment paths remain unchanged; this does not relocate the live database.
+
+Before current-machine backup/reconstruction, verify the runtime copies with `node plugins/readcube/scripts/verify-machine-config.mjs check-runtime` from the checkout root. The check reads only non-secret configuration and fails on any byte drift; resolve differences explicitly instead of accepting a hidden local override. Update source first for future approved policy changes, then install the approved runtime copies separately.
 
 ## Choose the right reconstruction
 
@@ -17,7 +19,7 @@ On the current Mac, the private configuration files are under `/Users/example/.l
 | --- | --- | --- |
 | Recover the actual current service | Verified stopped backup and `restore-copy` | Accounts, all profile revisions, versioned heads, events and evidence |
 | Rebuild schema from an original import manifest | `init-copy`, then explicit account provisioning | Manifest profile/events/evidence; not later revisions or existing account state |
-| Reinstall coordinator code | `install-discovery-skill.mjs` | Existing private settings, with previous installation retained separately |
+| Reinstall coordinator code and approved policy | `install-discovery-skill.mjs` with authoritative `workflow.json` | Exact approved policy, with previous installation/settings retained separately |
 | Recover the accepted paper/tag starting set | Private accepted-baseline snapshot plus current ReadCube checks | Exact record IDs and projected metadata/tags; no blind reimports |
 
 An empty test database or old import manifest is not a replacement for the current state. JSON exports are useful for inspection but do not reconstruct the full versioned head. Use the stopped database backup for real recovery.
@@ -64,7 +66,16 @@ For a new service, save explicit provision settings, then use `bootstrap-admin.m
 
 Start the explicitly inspected loopback command, then run `provision-workflow-account.mjs provision-local ABS_PROVISION_CONFIG`. This checks existing accounts and vault items first, creates only the missing restricted workflow account/item, and verifies login plus the scoped snapshot. It may require native 1Password approval. Preserve returned item IDs; put references, not passwords, in the new settings file. A lost result is not permission to create another account. Do not run provisioning against the current service merely to reproduce a test.
 
-Use `../scripts/install-discovery-skill.mjs` with explicit source, destination, private-settings and new backup paths. Its [installation guidance](../skills/readcube-discovery-intake/references/installation.md) describes read-back verification. The Mac service runs at user login, not while logged out or powered off. A reboot/login acceptance test remains separate.
+For current-machine reconstruction, preserve `deployment.json` and `provision.json` exactly as `deployment.local.json` and `provision.local.json` at their runtime paths above, with owner-only permissions. Existing files must be compared and preserved before an authorized replacement; never overwrite a changed local copy blindly. These files do not create accounts or recover a database. Existing credentials remain in 1Password; absent or inaccessible credentials require separate reconciliation, not automatic provisioning.
+
+Install coordinator code and the authoritative policy explicitly (replace `ABS_CHECKOUT` and `NEW_ABSOLUTE_BACKUP` with actual absolute paths):
+
+```text
+node plugins/readcube/scripts/install-discovery-skill.mjs ABS_CHECKOUT/plugins/readcube/skills/readcube-discovery-intake /Users/example/.codex/skills/readcube-discovery-intake ABS_CHECKOUT/plugins/readcube/config/example-mac/workflow.json NEW_ABSOLUTE_BACKUP
+node plugins/readcube/scripts/verify-machine-config.mjs check-runtime
+```
+
+The installer preserves the previous installed code/settings, writes the supplied policy byte-for-byte, and does not modify the service or library. Its [installation guidance](../skills/readcube-discovery-intake/references/installation.md) describes read-back verification. The Mac service runs at user login, not while logged out or powered off. A reboot/login acceptance test remains separate.
 
 ## Historical migration differences
 
@@ -90,6 +101,7 @@ export READCUBE_TEST_COORDINATOR_DIRECTORY=/ABSOLUTE/CHECKOUT/plugins/readcube/s
 node --test plugins/readcube/pocketbase-pilot/scripts/*.test.mjs
 node plugins/readcube/pocketbase-pilot/scripts/offline-test.mjs test-offline /ABSOLUTE/PATH/TO/pocketbase
 node --test plugins/readcube/skills/readcube-discovery-intake/scripts/*.test.mjs
+node --test plugins/readcube/scripts/verify-machine-config.test.mjs
 node --test scripts/dimensions-pilot.test.ts plugins/readcube/scripts/save-intake-baseline.test.mjs plugins/readcube/scripts/install-discovery-skill.test.mjs
 uv run plugins/readcube/scripts/test-discovery-rank.py
 uv run plugins/readcube/scripts/test-discovery-feeds.py
