@@ -1,0 +1,198 @@
+#!/usr/bin/env node
+// Planning and durable checkpoints. PocketBase state is optional and explicit; no ReadCube writes.
+import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {assertDiscoveryWindow,validateDiscovery,readDiscoverySettings} from './discovery-window.mjs';
+
+const requireValue=(condition,message)=>{if(!condition)throw new Error(message);};
+const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+const hash=value=>createHash('sha256').update(value).digest('hex');
+const asciiLower=s=>s.replace(/[A-Z]/g,c=>c.toLowerCase());
+export function doi(value){
+  if(value===null||value===undefined)return null;
+  requireValue(typeof value==='string','invalid_doi');
+  let v=value.trim().replace(/^doi:\s*/i,'');
+  if(/^https?:\/\/(?:dx\.)?doi\.org\//i.test(v))v=decodeURIComponent(v.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i,''));
+  return /^10\.\d{4,9}\/\S+$/.test(v)?asciiLower(v):null;
+}
+export function arxiv(value){
+  if(typeof value!=='string')return null;
+  const v=value.trim().replace(/^https?:\/\/arxiv\.org\/abs\//i,'').replace(/^arxiv:/i,'').replace(/v\d+$/i,'');
+  return /^(\d{4}\.\d{4,5}|[a-z.-]+\/\d{7})$/i.test(v)?asciiLower(v):null;
+}
+export const titleKey=value=>typeof value==='string'?value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim():'';
+export function keys(row){
+  const d=doi(row.doi),a=arxiv(row.arxiv_id)||(d?.startsWith('10.48550/arxiv.')?arxiv(d.slice('10.48550/arxiv.'.length)):null);
+  return [...(d?['doi:'+d]:[]),...(a?['arxiv:'+a]:[])];
+}
+const overlaps=(a,b)=>a.some(k=>b.includes(k));
+const eventKeys=e=>[...new Set(e.keys.flatMap(k=>k.startsWith('doi:')?keys({doi:k.slice(4)}):k.startsWith('arxiv:')?keys({arxiv_id:k.slice(6)}):[]))];
+function paperRow(p){return {doi:p.ext_ids?.doi,arxiv_id:p.ext_ids?.arxiv,title:p.article?.title??p.title};}
+function validDate(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;}
+export function mergeCandidates(batches){
+  const groups=[];
+  for(const batch of batches){
+    requireValue(Array.isArray(batch.candidates)&&Array.isArray(batch.source_runs),'invalid_batch');
+    for(const row of batch.candidates){
+      requireValue(row&&typeof row==='object'&&typeof row.source==='string'&&row.fixture!==true,'invalid_candidate');
+      const ids=keys(row);
+      // Title-only observations stay separate: equal titles can denote distinct versions.
+      const matches=groups.filter(g=>overlaps(g.keys,ids));
+      const group=matches.length?matches[0]:{keys:[],observations:[]};
+      if(!matches.length)groups.push(group);
+      for(const other of matches.slice(1)){group.keys.push(...other.keys);group.observations.push(...other.observations);groups.splice(groups.indexOf(other),1);}
+      group.keys=[...new Set([...group.keys,...ids])].sort();group.observations.push(row);
+    }
+  }
+  return groups;
+}
+export function prepare({library,batches,profile,events,start,end,runId,settings}){
+  const window=assertDiscoveryWindow(settings,start,end),discovery_policy=validateDiscovery(settings);
+  requireValue(library.complete===true&&Array.isArray(library.papers)&&typeof library.observationTime==='string','complete_dated_library_required');
+  requireValue(validDate(start)&&validDate(end)&&start<=end&&/^[a-zA-Z0-9_-]+$/.test(runId),'invalid_run_window');
+  requireValue(profile.schema_version===1&&Array.isArray(profile.feedback)&&Array.isArray(profile.themes),'invalid_profile');
+  const groups=mergeCandidates(batches);
+  const candidates=groups.map((g,groupIndex)=>{
+    const titles=[...new Set(g.observations.map(o=>titleKey(o.title)).filter(Boolean))];
+    const matchedEvents=events.filter(e=>overlaps(eventKeys(e),g.keys)||titles.includes(titleKey(e.title)));
+    const exactEvents=matchedEvents.filter(e=>overlaps(eventKeys(e),g.keys));
+    const titleOnlyEvents=matchedEvents.filter(e=>!overlaps(eventKeys(e),g.keys));
+    const current=library.papers.filter(p=>overlaps(keys(paperRow(p)),g.keys));
+    // Matching titles suggest a version/identity review, never proof of a saved
+    // duplicate. This also holds when either side lacks a known identifier.
+    const related=library.papers.filter(p=>(titles.includes(titleKey(paperRow(p).title))&&!overlaps(keys(paperRow(p)),g.keys))||g.observations.some(o=>[o.related_doi,o.published_doi].some(d=>doi(d)&&keys(paperRow(p)).includes('doi:'+doi(d)))));
+    const saved=exactEvents.filter(e=>e.status==='saved');
+    // Title-only uncertainty must still block dispatch. Only a saved resolution
+    // bound to that uncertain event's own identity can clear the block.
+    const uncertain=matchedEvents.filter(e=>['outcome_unknown','pending'].includes(e.status)&&!events.some(s=>s.status==='saved'&&s.resolves.includes(e.event_id)&&overlaps(eventKeys(s),eventKeys(e))));
+    const dismissed=exactEvents.some(e=>e.status==='dismissed');
+    const text=g.observations.map(o=>[o.title,o.abstract].filter(x=>typeof x==='string').join(' ')).join(' ').toLowerCase();
+    const signals=profile.themes.map(t=>({id:t.id,basis:t.basis,matched_terms:t.terms.filter(term=>text.includes(term.toLowerCase()))})).filter(t=>t.matched_terms.length);
+    const feedback=profile.feedback.filter(f=>overlaps(keys(f),g.keys)).map(f=>({doi:f.doi,verdict:f.verdict}));
+    let status='needs_semantic_review';
+    if(!g.keys.length)status='needs_identifier';
+    if(related.length||titleOnlyEvents.length)status='related_version_review';
+    if(current.length)status='already_in_library';
+    if(saved.length)status='previously_saved';
+    if(dismissed)status='previously_dismissed';
+    if(uncertain.length)status='reconcile_before_write';
+    const candidateRelated=groups.filter(other=>other!==g&&other.observations.some(o=>titles.includes(titleKey(o.title))));
+    if(status==='needs_semantic_review'&&candidateRelated.length)status='related_candidate_review';
+    const activeSaved=saved.filter(e=>!saved.some(s=>s.resolves.includes(e.event_id)));
+    // Equal titles without identifiers are separate unresolved observations, not
+    // proven paper identities. Their run-local ordinal keeps IDs distinct and
+    // deterministic without merging them or changing identified-paper IDs.
+    const candidateIdentity=g.keys.length?[g.keys,titles]:[g.keys,titles,'unresolved-observation',groupIndex];
+    return {candidate_id:hash(JSON.stringify(candidateIdentity)).slice(0,24),...g,titles,status,library_record_ids:current.map(p=>p.id),related_record_ids:related.map(p=>p.id),related_candidate_keys:candidateRelated.map(other=>other.keys),history_event_ids:matchedEvents.map(e=>e.event_id),pending_file_tasks:activeSaved.flatMap(e=>e.pending_files.map(f=>({record_id:e.record_id,...f}))),interest_signals:signals,explicit_feedback:feedback,review:null};
+  });
+  // Signals explain possible interest; no numeric relevance threshold or import quota.
+  return {schema_version:1,run_id:runId,window,discovery_policy,library_observation_time:library.observationTime,profile,source_runs:batches.flatMap(b=>b.source_runs),candidates,network_writes:false,limitations:['Input library freshness is caller-attested; MCP must recheck before writes.','Term matches are screening hints, not relevance decisions.','Dates, access and related versions require documented review.','Unknown and pending writes require exact reconciliation, never reimport.']};
+}
+export function plan(reviewed,settings){
+  assertDiscoveryWindow(settings,reviewed.window.start,reviewed.window.end);
+  requireValue(JSON.stringify(reviewed.discovery_policy)===JSON.stringify(validateDiscovery(settings)),'changed_discovery_policy_reprepare');
+  requireValue(settings.intake?.import_relevant_open_access_on_requested_run===true&&settings.intake.attach_available_open_access_documents===true&&settings.intake.non_open_access_mode==='bibliographic_only_no_purchase'&&settings.acquisition?.allow_paid_acquisition===false&&settings.acquisition.require_purchase_confirmation===true,'unsupported_or_missing_policy');
+  const candidateIds=reviewed.candidates.map(c=>c.candidate_id);
+  requireValue(new Set(candidateIds).size===candidateIds.length,'duplicate_candidate_id_reprepare');
+  return reviewed.candidates.map(c=>{
+    if(c.status!=='needs_semantic_review')return {candidate_id:c.candidate_id,action:'hold',reason:c.status};
+    const r=c.review;
+    if(!r||r.decision!=='select')return {candidate_id:c.candidate_id,action:'hold',reason:r?.decision==='skip'?'reviewed_skip':'review_needed'};
+    requireValue(typeof r.reason==='string'&&r.reason.trim()&&r.identity_verified===true&&r.related_versions_checked===true,'review_evidence_required');
+    requireValue(validDate(r.first_publication_date)&&typeof r.date_source==='string'&&/^https:\/\//.test(r.date_source),'date_evidence_required');
+    requireValue(r.first_publication_date>=reviewed.window.start&&r.first_publication_date<=reviewed.window.end,'outside_window');
+    requireValue(['open_access','not_open_access','unknown'].includes(r.access),'access_evidence_required');
+    requireValue(r.access!=='open_access'||(typeof r.access_source==='string'&&/^https:\/\//.test(r.access_source)),'oa_source_required');
+    requireValue(c.keys.some(k=>k.startsWith('doi:')),'verified_doi_required_for_import');
+    return {candidate_id:c.candidate_id,action:r.access==='open_access'?'guarded_save_with_documents':'guarded_bibliographic_save_pdf_pending',reason:r.reason,before_dispatch:'Persist outcome_unknown checkpoint; then use existing MCP preview/confirm with fresh duplicate checks.',after_dispatch:'Persist full receipt and exact readback; checkpoint saved or pending. No automatic retry.',purchase_allowed:false};
+  });
+}
+export function validateEvent(e,evidence){
+  requireValue(e.schema_version===1&&/^[a-zA-Z0-9_-]+$/.test(e.event_id)&&typeof e.run_id==='string'&&typeof e.title==='string'&&e.title.trim()&&Array.isArray(e.keys)&&e.keys.length&&Array.isArray(e.resolves)&&Array.isArray(e.pending_files),'invalid_event');
+  requireValue(['saved','pending','outcome_unknown','dismissed','deferred'].includes(e.status),'invalid_event_status');
+  requireValue(e.keys.every(k=>typeof k==='string')&&eventKeys(e).length>0,'invalid_event_identity');
+  requireValue(e.status==='saved'||e.resolves.length===0,'only_verified_save_can_resolve');
+  if(e.status==='saved'){
+    const p=evidence;
+    requireValue(p&&p.deleted===false&&p.id===e.record_id&&p.collection_id===e.library_id&&Array.isArray(p.list_ids)&&p.list_ids.includes(e.intake_list_id)&&overlaps(keys(paperRow(p)),e.keys),'saved_readback_mismatch');
+    requireValue(Array.isArray(p.files),'missing_file_inventory');
+    // Saved means verified bibliographic intake, not that every desired file exists.
+  }
+  if(e.status==='dismissed')requireValue(typeof e.user_evidence==='string'&&e.user_evidence.trim(),'explicit_dismissal_required');
+  return e;
+}
+export function writeNew(file,value){
+  const fd=fs.openSync(file,'wx',0o600);
+  try{fs.writeFileSync(fd,JSON.stringify(value,null,2)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+}
+export function loadEvents(directory){
+  const entries=fs.readdirSync(directory).filter(n=>n.endsWith('.json')).sort().map(n=>read(path.join(directory,n)));
+  const seen=new Set();
+  for(const e of entries){requireValue(!seen.has(e.event_id),'duplicate_event_id');seen.add(e.event_id);requireValue(typeof e.evidence_path==='string'&&typeof e.evidence_sha256==='string','missing_evidence_binding');const bytes=fs.readFileSync(e.evidence_path);requireValue(hash(bytes)===e.evidence_sha256,'changed_checkpoint_evidence');validateEvent(e,JSON.parse(bytes));}
+  return entries;
+}
+export function checkpoint(event,evidencePath,directory){
+  const bytes=fs.readFileSync(evidencePath),existing=loadEvents(directory);
+  validateEvent(event,JSON.parse(bytes));
+  for(const id of event.resolves){const prior=existing.find(e=>e.event_id===id);requireValue(prior&&overlaps(eventKeys(prior),eventKeys(event)),'invalid_resolution_target');}
+  const result={...event,evidence_path:path.resolve(evidencePath),evidence_sha256:hash(bytes)};
+  writeNew(path.join(directory,event.event_id+'.json'),result);return result;
+}
+export function validatePreparedInputs(input){
+  requireValue(Array.isArray(input.input_bindings)&&input.input_bindings.length>=3&&input.history_binding,'missing_input_bindings');
+  for(const b of input.input_bindings)requireValue(hash(fs.readFileSync(b.path))===b.sha256,'changed_prepared_input');
+  requireValue(hash(JSON.stringify(loadEvents(input.history_binding.path)))===input.history_binding.sha256,'changed_history_reprepare');
+}
+export async function prepareStored(input,settings,store){
+  const {validateStorage,snapshotBinding}=await import('./pocketbase-store.mjs');
+  const config=validateStorage(settings);
+  const snapshot=config.backend==='pocketbase'?await store.snapshot():null;
+  const events=snapshot?snapshot.intake_events.map(r=>JSON.parse(r.content)):loadEvents(input.history);
+  const profile=snapshot?JSON.parse(snapshot.profile.content):read(input.profile);
+  const result=prepare({library:read(input.library),batches:input.batches.map(read),profile,events,start:input.start,end:input.end,runId:input.run_id,settings});
+  const files=snapshot?[input.library,...input.batches]:[input.library,input.profile,...input.batches];
+  result.input_bindings=files.map(p=>({path:path.resolve(p),sha256:hash(fs.readFileSync(p))}));
+  if(snapshot)result.storage_binding=snapshotBinding(snapshot);
+  else {result.storage_binding={backend:'files'};result.history_binding={path:path.resolve(input.history),sha256:hash(JSON.stringify(events))};}
+  return result;
+}
+export async function validateStoredInputs(input,settings,store){
+  const {validateStorage,snapshotBinding}=await import('./pocketbase-store.mjs');
+  const config=validateStorage(settings);
+  requireValue(input.storage_binding?.backend===config.backend,'prepared_storage_backend_mismatch');
+  if(config.backend==='files'){validatePreparedInputs(input);return;}
+  requireValue(Array.isArray(input.input_bindings)&&input.input_bindings.length>=2,'missing_input_bindings');
+  for(const b of input.input_bindings)requireValue(hash(fs.readFileSync(b.path))===b.sha256,'changed_prepared_input');
+  const binding=snapshotBinding(await store.snapshot());
+  requireValue(JSON.stringify(binding)===JSON.stringify(input.storage_binding),'changed_storage_reprepare');
+}
+export async function checkpointStored(input,directory,settings,store){
+  const {validateStorage,evidenceRow,eventRow}=await import('./pocketbase-store.mjs');
+  if(validateStorage(settings).backend==='files')return checkpoint(input.event,input.evidence_path,directory);
+  requireValue(input.storage_binding?.backend==='pocketbase','checkpoint_storage_binding_required');
+  const evidence=evidenceRow(input.evidence_path);
+  validateEvent(input.event,JSON.parse(evidence.content));
+  const event={...input.event,evidence_path:evidence.path,evidence_sha256:evidence.sha256};
+  const bundle={schema_version:1,evidence:[evidence],intake_events:[eventRow(event,directory,'intake')],download_events:[],expected_history_version:input.storage_binding.expected_history_version,expected_profile_version:input.storage_binding.expected_profile_version};
+  const after=await store.append(bundle);
+  requireValue(!(['outcome_unknown','pending'].includes(event.status)&&after.append_outcome==='already_present'),'existing_checkpoint_requires_external_reconciliation');
+  const {snapshotBinding}=await import('./pocketbase-store.mjs');
+  return {event,storage_binding:snapshotBinding(after)};
+}
+async function main(){
+  const [command,inputPath,output]=process.argv.slice(2);
+  requireValue(command&&inputPath&&output&&process.argv.length===5,'usage_command_request_output');
+  const input=read(inputPath);
+  const settings=readDiscoverySettings();
+  const {validateStorage,liveStore}=await import('./pocketbase-store.mjs');
+  const config=validateStorage(settings),store=config.backend==='pocketbase'?await liveStore(settings):null;
+  if(command==='prepare'){
+    const result=await prepareStored(input,settings,store);
+    writeNew(output,result);console.log(JSON.stringify({candidates:result.candidates.length,status_counts:result.candidates.reduce((a,c)=>(a[c.status]=(a[c.status]??0)+1,a),{})}));
+  }else if(command==='plan'){await validateStoredInputs(input,settings,store);writeNew(output,{run_id:input.run_id,window:input.window,discovery_policy:input.discovery_policy,actions:plan(input,settings),storage_binding:input.storage_binding,network_writes:false});}
+  else if(command==='checkpoint'){const result=await checkpointStored(input,output,settings,store);console.log(JSON.stringify({status:'checkpoint_saved',storage_binding:result.storage_binding}));}
+  else throw new Error('unknown_command');
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){main().catch(()=>{console.error('intake_workflow_failed; no external mutation is authorized without a verified checkpoint');process.exitCode=1;});}
