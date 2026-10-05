@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {project,paginationDistinct,datedQuery,repositoryEvidence,recommendationParams,validateRecommendationLists} from './dimensions-pilot.ts';
+import fs from 'node:fs';
+import {project,paginationDistinct,datedQuery,repositoryEvidence,recommendationParams,validateRecommendationLists,collectorWorkflow,collectorRequestUrl,collectPages} from './dimensions-pilot.ts';
+test('actual request builder and page runner honor custom query/window and bounded budget without subscriptions',async()=>{
+ const settings=JSON.parse(fs.readFileSync(new URL('../plugins/readcube/skills/readcube-discovery-intake/workflow-settings.example.json',import.meta.url),'utf8'));
+ settings.composition.collector.page_size=17;settings.composition.collector.max_pages=3;
+ const before=JSON.stringify(settings),topic={topic:'custom NMR',query:'(NMR AND diffusion)',list:null};
+ const w=collectorWorkflow(settings,{kind:'discovery',topics:[topic],desired_count:1,window:{start:'2010-01-01',end:'2026-01-01'}},'2026-10-05');
+ const url=collectorRequestUrl(settings,w,'library',topic,'search')!;
+ assert.equal(url.searchParams.get('query'),'(NMR AND diffusion) AND publication_date:[2010-01-01 TO 2026-01-01]');assert.equal(url.searchParams.get('size'),'17');assert.equal(collectorRequestUrl(settings,w,'library',topic,'recommended'),null);
+ const calls:string[]=[],candidates:any[]=[],progress={count:0,pages:0,providerTotal:null,pageIdentities:[]};
+ await collectPages(url,w.effective.collector.max_pages,r=>project(r,'test',topic.topic,w.effective.window.start,w.effective.window.end),async u=>{calls.push(u.href);return {results:[{doi:`10.1234/${calls.length}`,title:'NMR result'}],total:20,scroll_id:`cursor${calls.length}`};},candidates,progress);
+ assert.equal(calls.length,3);assert.equal(candidates.length,3,'Target count is selection request, not premature collection cutoff');assert.equal(progress.pages,3);assert.ok(calls.every(u=>u.startsWith('https://services.readcube.com/articles/search?')));assert.equal(new URL(calls[2]).searchParams.get('scroll_id'),'cursor2');assert.equal(JSON.stringify(settings),before);assert.equal(w.persistent_interest_update,false);
+ const rec=collectorRequestUrl(settings,w,'library',{...topic,list:'seed'},'recommended')!;assert.equal(rec.searchParams.has('from_date'),false,'Custom date ranges request all years before exact screening');
+});
+test('arbitrary collector topic and budgets resolve from request and central settings without mutation',()=>{
+ const settings=JSON.parse(fs.readFileSync(new URL('../plugins/readcube/skills/readcube-discovery-intake/workflow-settings.example.json',import.meta.url),'utf8'));
+ settings.composition.collector.page_size=25;settings.composition.collector.max_pages=4;
+ const before=JSON.stringify(settings),request={kind:'discovery',topics:[{topic:'custom',query:'protein NMR',list:null}],desired_count:7};
+ const w=collectorWorkflow(settings,request,'2026-10-05');assert.deepEqual(w.effective.topics,request.topics);assert.equal(w.effective.collector.page_size,25);assert.equal(w.effective.collector.max_pages,4);assert.equal(w.effective.desired_count,7);assert.equal(JSON.stringify(settings),before);
+ assert.throws(()=>collectorWorkflow(settings,{kind:'maintenance'},'2026-10-05'),/discovery_request_required/);
+});
 test('retired or wrong-library recommendation lists fail; explicit none needs no list',()=>{
  validateRecommendationLists([],'library',['none','none']);
  validateRecommendationLists([{id:'current',collection_id:'library',deleted:false}],'library',['current','none']);

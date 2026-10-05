@@ -7,7 +7,7 @@ import {PocketBaseStore,digest,validateStorage,validateSnapshot,snapshotBinding,
 import {checkpointStored,prepareStored,validateStoredInputs,writeNew} from './intake-workflow.mjs';
 import {recordStored,readStoredHistory,recommend} from './download-history.mjs';
 const config={backend:'pocketbase',base_url:'http://127.0.0.1:8091',auth_collection:'discovery_workflows',onepassword_vault_id:'test_vault',onepassword_item_id:'test_item',identity_field:'username',password_field:'password'};
-const settings={discovery:{lookback_months:24},workflow_state:{storage:config}};
+const settings={...JSON.parse(fs.readFileSync(new URL('../workflow-settings.example.json',import.meta.url),'utf8')),workflow_state:{storage:config}};
 const profile={schema_version:1,feedback:[],themes:[]};
 const row=(content,p)=>({content,path:p,sha256:digest(content)});
 function empty(){const p=row(JSON.stringify(profile),'/private/profile.json');return {schema_version:1,head:{version:1,history_version:0,profile_sha256:p.sha256},profile:p,evidence:[],intake_events:[],download_events:[]};}
@@ -133,7 +133,7 @@ test('preparation reads PocketBase, never old profile/history, and changed stora
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pb-prepare-test-'));
   try{
     const library=path.join(dir,'library.json'),batch=path.join(dir,'batch.json');writeNew(library,{complete:true,observationTime:'2026-10-04T12:00:00Z',papers:[]});writeNew(batch,{source_runs:[],candidates:[]});
-    const f=fixture('normal'),input={library,batches:[batch],profile:'/not/present',history:'/not/present',start:'2024-10-04',end:'2026-10-04',run_id:'test'};
+    const f=fixture('normal'),input={library,batches:[batch],profile:'/not/present',history:'/not/present',start:'2024-10-04',end:'2026-10-04',run_id:'test',request:{kind:'discovery'}};
     const prepared=await prepareStored(input,settings,f.store);assert.deepEqual(prepared.profile,profile);await validateStoredInputs(prepared,settings,f.store);
     await f.store.append(bundle());await assert.rejects(validateStoredInputs(prepared,settings,f.store),/changed_storage_reprepare/);
   }finally{fs.rmSync(dir,{recursive:true});}

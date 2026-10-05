@@ -3,9 +3,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,fileURLToPath} from 'node:url';
 import {assertDiscoveryWindow,validateDiscovery,readDiscoverySettings} from './discovery-window.mjs';
 import continuation from './intake-continuation.cjs';
+import {resolveWorkflowRequest} from './workflow-request.mjs';
+import {loadTopicVocabulary,reviewTopicVocabulary} from './topic-vocabulary.mjs';
+const skillRoot=fileURLToPath(new URL('..',import.meta.url));
+function vocabularyFor(settings,library){
+ const vocabulary=loadTopicVocabulary(settings.topic_vocabulary_path,skillRoot);
+ const unknown=library.papers.filter(p=>!Array.isArray(p.user_data?.tags)).map(p=>p.id);
+ return {sha256:hash(JSON.stringify(vocabulary)),review:reviewTopicVocabulary(vocabulary,{complete:library.complete===true&&unknown.length===0,tags:[...new Set(library.papers.flatMap(p=>Array.isArray(p.user_data?.tags)?p.user_data.tags:[]))],unknownTagRecordIds:unknown})};
+}
 
 const requireValue=(condition,message)=>{if(!condition)throw new Error(message);};
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
@@ -49,11 +57,15 @@ export function mergeCandidates(batches){
   }
   return groups;
 }
-export function prepare({library,batches,profile,events,start,end,runId,settings}){
-  const window=assertDiscoveryWindow(settings,start,end),discovery_policy=validateDiscovery(settings);
+export function prepare({library,batches,profile,events,start,end,runId,settings,request}){
+  requireValue(request!==undefined,'explicit_workflow_request_required');
+  const workflow=resolveWorkflowRequest(settings,request,end);
+  const window=workflow.effective.window,discovery_policy=validateDiscovery(settings);
+  requireValue(window===null?(start===undefined||start===null):((start===undefined||start===window.start)&&end===window.end),'input_window_conflicts_with_request');
   requireValue(library.complete===true&&Array.isArray(library.papers)&&typeof library.observationTime==='string','complete_dated_library_required');
-  requireValue(validDate(start)&&validDate(end)&&start<=end&&/^[a-zA-Z0-9_-]+$/.test(runId),'invalid_run_window');
+  requireValue((window===null||(validDate(window.start)&&validDate(window.end)&&window.start<=window.end))&&/^[a-zA-Z0-9_-]+$/.test(runId),'invalid_run_window');
   requireValue(profile.schema_version===1&&Array.isArray(profile.feedback)&&Array.isArray(profile.themes),'invalid_profile');
+  const topicVocabulary=vocabularyFor(settings,library);
   const groups=mergeCandidates(batches);
   const candidates=groups.map((g,groupIndex)=>{
     const titles=[...new Set(g.observations.map(o=>titleKey(o.title)).filter(Boolean))];
@@ -70,7 +82,7 @@ export function prepare({library,batches,profile,events,start,end,runId,settings
     const uncertain=matchedEvents.filter(e=>['outcome_unknown','pending'].includes(e.status)&&!events.some(s=>s.status==='saved'&&s.resolves.includes(e.event_id)&&overlaps(eventKeys(s),eventKeys(e))));
     const dismissed=exactEvents.some(e=>e.status==='dismissed');
     const text=g.observations.map(o=>[o.title,o.abstract].filter(x=>typeof x==='string').join(' ')).join(' ').toLowerCase();
-    const signals=profile.themes.map(t=>({id:t.id,basis:t.basis,matched_terms:t.terms.filter(term=>text.includes(term.toLowerCase()))})).filter(t=>t.matched_terms.length);
+    const signals=workflow?.effective.reuse_preferences===false?[]:profile.themes.map(t=>({id:t.id,basis:t.basis,matched_terms:t.terms.filter(term=>text.includes(term.toLowerCase()))})).filter(t=>t.matched_terms.length);
     const feedback=profile.feedback.filter(f=>overlaps(keys(f),g.keys)).map(f=>({doi:f.doi,verdict:f.verdict}));
     let status='needs_semantic_review';
     if(!g.keys.length)status='needs_identifier';
@@ -89,26 +101,43 @@ export function prepare({library,batches,profile,events,start,end,runId,settings
     return {candidate_id:hash(JSON.stringify(candidateIdentity)).slice(0,24),...g,titles,status,library_record_ids:current.map(p=>p.id),related_record_ids:related.map(p=>p.id),related_candidate_keys:candidateRelated.map(other=>other.keys),history_event_ids:matchedEvents.map(e=>e.event_id),pending_file_tasks:activeSaved.flatMap(e=>e.pending_files.map(f=>({record_id:e.record_id,...f}))),interest_signals:signals,explicit_feedback:feedback,review:null};
   });
   // Signals explain possible interest; no numeric relevance threshold or import quota.
-  return {schema_version:1,run_id:runId,window,discovery_policy,library_observation_time:library.observationTime,profile,source_runs:batches.flatMap(b=>b.source_runs),candidates,network_writes:false,limitations:['Input library freshness is caller-attested; MCP must recheck before writes.','Term matches are screening hints, not relevance decisions.','Dates, access and related versions require documented review.','Unknown and pending writes require exact reconciliation, never reimport.']};
+  return {schema_version:1,run_id:runId,window,discovery_policy,...(workflow===null?{}:{workflow,topic_vocabulary:topicVocabulary}),library_observation_time:library.observationTime,profile,source_runs:batches.flatMap(b=>b.source_runs),candidates,network_writes:false,limitations:['Input library freshness is caller-attested; MCP must recheck before writes.','Term matches are screening hints, not relevance decisions.','Dates, access and related versions require documented review.','Unknown and pending writes require exact reconciliation, never reimport.']};
 }
 export function plan(reviewed,settings){
-  assertDiscoveryWindow(settings,reviewed.window.start,reviewed.window.end);
+  if(reviewed.workflow){
+    const fresh=resolveWorkflowRequest(settings,reviewed.workflow.request,reviewed.workflow.run_end);
+    requireValue(JSON.stringify(fresh)===JSON.stringify(reviewed.workflow),'changed_workflow_policy_reprepare');
+    requireValue(JSON.stringify(reviewed.window)===JSON.stringify(fresh.effective.window),'changed_request_window_reprepare');
+    requireValue(hash(JSON.stringify(loadTopicVocabulary(settings.topic_vocabulary_path,skillRoot)))===reviewed.topic_vocabulary?.sha256,'changed_topic_vocabulary_reprepare');
+    requireValue(fresh.effective.kind!=='maintenance','use_library_enrichment_planner');
+    requireValue(fresh.effective.destination.intake_tag==='reading-list','intake_receipt_requires_reading_list');
+  }else assertDiscoveryWindow(settings,reviewed.window.start,reviewed.window.end);
   requireValue(JSON.stringify(reviewed.discovery_policy)===JSON.stringify(validateDiscovery(settings)),'changed_discovery_policy_reprepare');
   requireValue(settings.intake?.import_relevant_open_access_on_requested_run===true&&settings.intake.attach_available_open_access_documents===true&&settings.intake.non_open_access_mode==='bibliographic_only_no_purchase'&&settings.acquisition?.allow_paid_acquisition===false&&settings.acquisition.require_purchase_confirmation===true,'unsupported_or_missing_policy');
   const candidateIds=reviewed.candidates.map(c=>c.candidate_id);
   requireValue(new Set(candidateIds).size===candidateIds.length,'duplicate_candidate_id_reprepare');
+  const target=reviewed.workflow?.effective.desired_count;
+  requireValue(target===undefined||target===null||reviewed.candidates.filter(c=>c.status==='needs_semantic_review'&&c.review?.decision==='select').length<=target,'selection_exceeds_requested_count_review_needed');
   return reviewed.candidates.map(c=>{
     if(c.status!=='needs_semantic_review')return {candidate_id:c.candidate_id,action:'hold',reason:c.status};
     const r=c.review;
     if(!r||r.decision!=='select')return {candidate_id:c.candidate_id,action:'hold',reason:r?.decision==='skip'?'reviewed_skip':'review_needed'};
     requireValue(typeof r.reason==='string'&&r.reason.trim()&&r.identity_verified===true&&r.related_versions_checked===true,'review_evidence_required');
-    requireValue(validDate(r.first_publication_date)&&typeof r.date_source==='string'&&/^https:\/\//.test(r.date_source),'date_evidence_required');
-    requireValue(r.first_publication_date>=reviewed.window.start&&r.first_publication_date<=reviewed.window.end,'outside_window');
+    if(reviewed.window!==null){
+      requireValue(validDate(r.first_publication_date)&&typeof r.date_source==='string'&&/^https:\/\//.test(r.date_source),'date_evidence_required');
+      requireValue(r.first_publication_date>=reviewed.window.start&&r.first_publication_date<=reviewed.window.end,'outside_window');
+    }
     requireValue(['open_access','not_open_access','unknown'].includes(r.access),'access_evidence_required');
     requireValue(r.access!=='open_access'||(typeof r.access_source==='string'&&/^https:\/\//.test(r.access_source)),'oa_source_required');
     requireValue(c.keys.some(k=>k.startsWith('doi:')),'verified_doi_required_for_import');
-    return {candidate_id:c.candidate_id,action:r.access==='open_access'?'guarded_save_with_documents':'guarded_bibliographic_save_pdf_pending',intake_tag:'reading-list',reason:r.reason,before_dispatch:'Persist outcome_unknown checkpoint; then use existing MCP preview/confirm with fresh duplicate checks. Add reading-list through a guarded additive tag change; do not add to the retired intake folder.',after_dispatch:'Persist full receipt and exact readback including reading-list tag; checkpoint saved or pending. No automatic retry.',purchase_allowed:false};
+    const destinationList=reviewed.workflow?.effective.destination.list_id;
+    const afterIntakeSave=typeof destinationList==='string'?[{operation:'add-list-items',list_id:destinationList,scope:'exact_saved_record',requires:'Fresh live ordinary-list identity, guarded organization preview/confirmation, then exact record list_ids readback.',preserve:['tags','read_state','other_list_memberships'],verification:'Separate organization receipt; intake saved checkpoint does not verify list membership.',unknown_outcome:'Reconcile exact organization receipt; never blind retry.'}]:[];
+    return {candidate_id:c.candidate_id,action:reviewed.workflow?.effective.processing.main_pdf===false?'guarded_bibliographic_save_pdf_not_requested':r.access==='open_access'?'guarded_save_with_documents':'guarded_bibliographic_save_pdf_pending',intake_tag:'reading-list',...(reviewed.workflow?{destination:reviewed.workflow.effective.destination,processing:reviewed.workflow.effective.processing,metadata:reviewed.workflow.effective.metadata,after_intake_save:afterIntakeSave}:{}),reason:r.reason,before_dispatch:'Persist outcome_unknown checkpoint; then use existing MCP preview/confirm with fresh duplicate checks. Add reading-list through a guarded additive tag change; do not add to the retired intake folder.',after_dispatch:'Persist full receipt and exact readback including reading-list tag; checkpoint saved or pending. No automatic retry.',purchase_allowed:false};
   });
+}
+export function planSummary(reviewed,actions){
+ const requested=reviewed.workflow?reviewed.workflow.effective.desired_count:null,selected=actions.filter(a=>a.action!=='hold').length;
+ return {requested_count:requested,selected_count:selected,selection_shortfall:requested===null?null:Math.max(0,requested-selected),selection_target_met:requested===null?null:selected===requested,saved_count:null,quality_gate_relaxed:false};
 }
 export function validateEvent(e,evidence){
   requireValue([1,2].includes(e.schema_version)&&/^[a-zA-Z0-9_-]+$/.test(e.event_id)&&typeof e.run_id==='string'&&typeof e.title==='string'&&e.title.trim()&&Array.isArray(e.keys)&&e.keys.length&&Array.isArray(e.resolves)&&Array.isArray(e.pending_files),'invalid_event');
@@ -161,7 +190,7 @@ export async function prepareStored(input,settings,store){
   const snapshot=config.backend==='pocketbase'?await store.snapshot():null;
   const events=snapshot?snapshot.intake_events.map(r=>JSON.parse(r.content)):loadEvents(input.history);
   const profile=snapshot?JSON.parse(snapshot.profile.content):read(input.profile);
-  const result=prepare({library:read(input.library),batches:input.batches.map(read),profile,events,start:input.start,end:input.end,runId:input.run_id,settings});
+  const result=prepare({library:read(input.library),batches:input.batches.map(read),profile,events,start:input.start,end:input.end,runId:input.run_id,settings,...(Object.hasOwn(input,'request')?{request:input.request}:{})});
   const files=snapshot?[input.library,...input.batches]:[input.library,input.profile,...input.batches];
   result.input_bindings=files.map(p=>({path:path.resolve(p),sha256:hash(fs.readFileSync(p))}));
   if(snapshot)result.storage_binding=snapshotBinding(snapshot);
@@ -208,7 +237,7 @@ async function main(){
   if(command==='prepare'){
     const result=await prepareStored(input,settings,store);
     writeNew(output,result);console.log(JSON.stringify({candidates:result.candidates.length,status_counts:result.candidates.reduce((a,c)=>(a[c.status]=(a[c.status]??0)+1,a),{})}));
-  }else if(command==='plan'){await validateStoredInputs(input,settings,store);writeNew(output,{run_id:input.run_id,window:input.window,discovery_policy:input.discovery_policy,actions:plan(input,settings),storage_binding:input.storage_binding,network_writes:false});}
+  }else if(command==='plan'){await validateStoredInputs(input,settings,store);const actions=plan(input,settings);writeNew(output,{run_id:input.run_id,window:input.window,discovery_policy:input.discovery_policy,...(input.workflow?{workflow:input.workflow}:{}),actions,summary:planSummary(input,actions),storage_binding:input.storage_binding,network_writes:false});}
   else if(command==='checkpoint'){const result=await checkpointStored(input,output,settings,store);console.log(JSON.stringify({status:'checkpoint_saved',storage_binding:result.storage_binding}));}
   else throw new Error('unknown_command');
 }

@@ -1,6 +1,16 @@
 {
   "schema_version": 1,
+  "topic_vocabulary_path": "references/topic-vocabulary.json",
   "discovery": {"lookback_months": 24},
+  "composition": {
+    "metadata": {"fields":["authors","title","journal","year","abstract","doi"],"source_order":["openalex","scite","main_pdf"]},
+    "collector": {"topics": [{"topic":"scientific_agents","query":"(\"scientific agents\" OR \"AI scientist\" OR \"autonomous research\")","list":null},{"topic":"retrosynthesis","query":"(retrosynthesis AND (\"language model\" OR agent OR reasoning))","list":null}],"page_size":10,"max_pages":2},
+    "processing": {"metadata":true,"main_pdf":true,"ocr":"if_needed","topic_tags":true,"supplements":false},
+    "maintenance": {"batch_size":5,"snapshot_max_age_ms":300000},
+    "destination": {"intake_tag":"reading-list","list_id":null},
+    "reuse_preferences": true,
+    "desired_count": null
+  },
   "credential_reader": {
     "op_binary": "/opt/homebrew/bin/op",
     "security_binary": "/usr/bin/security",

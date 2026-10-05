@@ -9,10 +9,11 @@ const row={doi:'10.48550/arxiv.2604.17745',title:'Scientific agent evaluation',a
 const profile={schema_version:1,feedback:[{doi:row.doi,verdict:'interesting'}],themes:[{id:'evaluation',basis:'inferred_from_positive_examples',terms:['expert','reproducibility']}]};
 const batch=rows=>({source_runs:[{source:'fixture_source',status:'error',coverage_complete:false}],candidates:rows});
 const discovery={lookback_months:24};
-const input=()=>({library:{complete:true,observationTime:'2026-10-04T12:00:00Z',papers:[]},batches:[batch([row])],profile,events:[],start:'2024-10-04',end:'2026-10-04',runId:'test_run',settings:{discovery}});
+const central=JSON.parse(fs.readFileSync(new URL('../workflow-settings.example.json',import.meta.url),'utf8'));
+const input=()=>({library:{complete:true,observationTime:'2026-10-04T12:00:00Z',papers:[]},batches:[batch([row])],profile,events:[],start:'2024-10-04',end:'2026-10-04',runId:'test_run',settings:structuredClone(central),request:{kind:'discovery'}});
 const event=status=>({schema_version:1,event_id:'e1',run_id:'run1',title:row.title,keys:keys(row),status,resolves:[],pending_files:[],record_id:'p1',library_id:'l1',intake_list_id:'intake'});
 const paper={id:'p1',collection_id:'l1',deleted:false,article:{title:row.title},ext_ids:{doi:row.doi},list_ids:['intake'],files:[]};
-const policy={discovery,intake:{import_relevant_open_access_on_requested_run:true,attach_available_open_access_documents:true,non_open_access_mode:'bibliographic_only_no_purchase'},acquisition:{allow_paid_acquisition:false,require_purchase_confirmation:true}};
+const policy=structuredClone(central);
 const review={decision:'select',reason:'Relevant evaluation',identity_verified:true,related_versions_checked:true,first_publication_date:'2026-04-20',date_source:'https://arxiv.org/abs/2604.17745',access:'open_access',access_source:'https://arxiv.org/abs/2604.17745'};
 test('new intake plans explicitly select reading-list tagging',()=>{const p=prepare(input());p.candidates[0].review=review;assert.equal(plan(p,policy)[0].intake_tag,'reading-list');});
 test('tag-based saved evidence is independent of old folder membership',()=>{
@@ -122,7 +123,20 @@ test('explicit related version held for review',()=>{const i=input();i.library.p
 test('OA plan reuses guarded save and never purchases',()=>{const p=prepare(input());p.candidates[0].review=review;const a=plan(p,policy)[0];assert.equal(a.action,'guarded_save_with_documents');assert.equal(a.purchase_allowed,false);});
 test('non-OA and unknown access remain bibliography only',()=>{for(const access of ['not_open_access','unknown']){const p=prepare(input());p.candidates[0].review={...review,access};assert.equal(plan(p,policy)[0].action,'guarded_bibliographic_save_pdf_pending');}});
 test('invalid or old first date blocks save',()=>{for(const date of ['2026-02-30','2024-10-03']){const p=prepare(input());p.candidates[0].review={...review,first_publication_date:date};assert.throws(()=>plan(p,policy));}});
-test('central window is enforced at preparation and planning',()=>{const i=input();i.start='2025-10-04';assert.throws(()=>prepare(i),/conflicts_with_settings/);const p=prepare(input());p.window.start='2025-10-04';assert.throws(()=>plan(p,policy),/conflicts_with_settings/);assert.throws(()=>prepare({...input(),settings:undefined}),/explicit_discovery/);});
+test('central window is enforced at preparation and planning',()=>{const i=input();i.start='2025-10-04';assert.throws(()=>prepare(i),/conflicts_with_request/);const p=prepare(input());p.window.start='2025-10-04';assert.throws(()=>plan(p,policy),/changed_workflow|changed_request_window/);assert.throws(()=>prepare({...input(),settings:undefined}),/explicit_composition/);});
+test('new preparation requires explicit request and shared vocabulary; historical plans remain readable',()=>{
+ const i=input();delete i.request;assert.throws(()=>prepare(i),/explicit_workflow_request/);
+ const p=prepare(input());assert.ok(p.topic_vocabulary.sha256);p.candidates[0].review=review;
+ delete p.workflow;delete p.topic_vocabulary;assert.equal(plan(p,policy)[0].intake_tag,'reading-list');
+});
+test('ordinary-list destination is a separate guarded and separately verified followup',()=>{
+ const i=input();i.request.destination={intake_tag:'reading-list',list_id:'ordinary-list'};
+ const p=prepare(i);p.candidates[0].review=review;const action=plan(p,policy)[0];
+ assert.equal(action.after_intake_save[0].operation,'add-list-items');assert.equal(action.after_intake_save[0].list_id,'ordinary-list');assert.match(action.after_intake_save[0].verification,/does not verify/);assert.deepEqual(action.after_intake_save[0].preserve,['tags','read_state','other_list_memberships']);
+});
+test('addition excludes recency and requires no misleading start window',()=>{
+ const i=input();i.request={kind:'addition'};assert.throws(()=>prepare(i),/input_window/);i.start=null;assert.equal(prepare(i).window,null);
+});
 test('inclusive month-window boundaries and future dates gate final selection',()=>{for(const [date,allowed] of [['2024-10-04',true],['2026-10-04',true],['2026-10-05',false]]){const p=prepare(input());p.candidates[0].review={...review,first_publication_date:date};if(allowed)assert.equal(plan(p,policy)[0].action,'guarded_save_with_documents');else assert.throws(()=>plan(p,policy),/outside_window/);}});
 test('missing policy fails closed',()=>assert.throws(()=>plan(prepare(input()),{})));
 test('saved checkpoint requires exact record library identifier and intake',()=>{validateEvent(event('saved'),paper);for(const p of [{...paper,id:'wrong'},{...paper,collection_id:'wrong'},{...paper,list_ids:[]},{...paper,deleted:true}])assert.throws(()=>validateEvent(event('saved'),p));});

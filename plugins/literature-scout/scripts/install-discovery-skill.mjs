@@ -6,6 +6,8 @@ import {pathToFileURL} from 'node:url';
 import {inventory,copyTree,digest,writeNew,absolute,privateDirectory} from '../pocketbase-pilot/scripts/deployment.mjs';
 import {validateStorage} from '../skills/readcube-discovery-intake/scripts/pocketbase-store.mjs';
 import {validateDiscovery} from '../skills/readcube-discovery-intake/scripts/discovery-window.mjs';
+import {validateComposition} from '../skills/readcube-discovery-intake/scripts/workflow-request.mjs';
+import {loadTopicVocabulary} from '../skills/readcube-discovery-intake/scripts/topic-vocabulary.mjs';
 const check=(ok,code)=>{if(!ok)throw new Error(code);};
 export function installSkill(source,destination,settingsPath,backup){
   [source,destination,settingsPath,backup].forEach(absolute);
@@ -13,7 +15,8 @@ export function installSkill(source,destination,settingsPath,backup){
   check(!fs.existsSync(backup),'backup_must_be_new');privateDirectory(path.dirname(backup));
   const parent=fs.lstatSync(path.dirname(destination));check(parent.isDirectory()&&!parent.isSymbolicLink()&&parent.uid===process.getuid()&&(parent.mode&0o022)===0,'owned_install_parent_required');
   const settingsBytes=fs.readFileSync(settingsPath),settings=JSON.parse(settingsBytes);
-  validateDiscovery(settings);validateStorage(settings);
+  validateDiscovery(settings);validateComposition(settings);validateStorage(settings);
+  loadTopicVocabulary(settings.topic_vocabulary_path,source);
   check(settings.credential_reader&&['op_binary','security_binary'].every(k=>typeof settings.credential_reader[k]==='string'&&path.isAbsolute(settings.credential_reader[k]))&&typeof settings.credential_reader.keychain_service==='string'&&settings.credential_reader.keychain_service,'explicit_credential_reader_required');
   const sources=inventory(source);check(sources.some(f=>f.path==='SKILL.md')&&!sources.some(f=>f.path==='workflow-settings.json'),'source_skill_with_no_private_settings_required');
   const existed=fs.existsSync(destination);

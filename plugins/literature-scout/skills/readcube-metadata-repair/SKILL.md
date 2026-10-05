@@ -1,21 +1,23 @@
 ---
 name: readcube-metadata-repair
-description: Fill missing bibliographic information in selected Papers by ReadCube records or newly imported intake papers, using OpenAlex first, scite only if needed, then an available main PDF. Leave unresolved fields empty.
+description: Verify and repair bibliographic metadata in selected Papers by ReadCube records or newly imported papers, using shared field/source settings and exact-version evidence. Preserve correct values and report unresolved fields.
 ---
 
 # ReadCube Metadata Repair
 
-Use the installed ReadCube research-workflows skill for connection, current records, guarded edits and verification. Run this skill when core information is missing from papers saved during a requested discovery/intake run, or when the owner requests repairs to selected records. It does not authorize library-wide cleanup, new imports, merging, file replacement, purchases or scheduling.
+Use the installed ReadCube research-workflows skill for connection, current records, guarded edits and verification. Run this skill for missing information during requested intake, or for user-requested verification and repairs on selected records. It does not authorize expanding that scope to the whole library, new imports, merging, file replacement, purchases or scheduling.
+
+When metadata repair is one stage of a requested one-off save or scoped cleanup, follow [composable workflows](../readcube-discovery-intake/references/composable-workflows.md). Verification includes identifying suspect nonempty fields; preserve and flag conflicts unless an evidence-backed correction is explicitly in scope. Topic enrichment uses the same [shared vocabulary and tagging phase](../readcube-discovery-intake/references/topic-tagging.md), never a metadata-specific taxonomy.
 
 ## Targets and scope
 
-Try to obtain the ordered authors, title, journal or conference venue, year, abstract and DOI. Last author is derived from the final entry in the verified ordered author list, not a separately researched or invented value. An incomplete or truncated author list does not establish the last author; group authorship must remain as credited.
+Use the resolved workflow's `effective.metadata.fields` and `source_order`, sourced from `composition.metadata` in central settings. A request can override `metadata_fields`, including optional `url`, without changing the settings. The maintained targets cover ordered authors, title, journal/conference venue, year, abstract and DOI; do not silently restore these when configured fields are missing. Last author is derived from the final entry in the verified ordered author list, not a separately researched or invented value. An incomplete or truncated author list does not establish the last author; group authorship must remain as credited.
 
 Read current capabilities and exact library/record IDs, then capture existing metadata, file hashes, tags, memberships, notes and unread state. Preserve correct nonempty values. Missing fields are absent, null, blank or obvious import placeholders; do not treat a legitimate DOI-less paper as a failed import. Ask if the requested records cannot be identified unambiguously.
 
 ## Source order and stopping rule
 
-Use sources in this order, stopping once the target fields are resolved:
+Use the explicitly configured source order, stopping once the selected fields are resolved. The maintained order is OpenAlex, scite, then the available main PDF; each source retains these evidence boundaries:
 
 1. **OpenAlex first.** Use an existing verified DOI when available; otherwise search the title and compare author, venue, year and version evidence. A matching title alone is insufficient. Reuse adequate current evidence already collected during this run rather than repeating a lookup.
 2. **Scite only if needed.** Query unresolved fields or identity conflicts. Prefer the scite MCP when it supplies the needed metadata; direct API access is a fallback for an actual capability gap, not a duplicate check.
@@ -34,7 +36,8 @@ A source match must describe the same work and version. Do not assign a preprint
 - Use the publication year for this version, not a revision date or repository-ID guess.
 - Copy a verified source abstract, repairing PDF extraction artifacts without summarizing or embellishing it.
 - Add a DOI only when verified for this exact version. Reference-list DOIs and a related preprint's DOI are not substitutes. Lack of a DOI does not block the other repairs.
-- Preserve existing URLs and other accurate metadata. Source URL, publication type, exact date, volume/issue/pages and alternate identifiers are useful extras when already supported by evidence, but are not required targets or reasons for additional searches. PDF page count is not bibliographic pagination.
+- Preserve existing URLs and other accurate metadata. URL is a target when selected in `metadata_fields`; publication type, exact date, volume/issue/pages and alternate identifiers are useful extras when already supported by evidence, not reasons for extra searches. PDF page count is not bibliographic pagination.
+- For requested optional URL enrichment, preserve an existing public URL. When the supported `custom_metadata.url` field is missing, a verified same-version DOI can supply a copyable `https://doi.org/<DOI>` URL through the guarded record-field repair. DOI syntax alone is not registration or identity verification. Never save signed download links, credential-bearing URLs or private acquisition tokens as bibliographic URLs. This optional field is separate from the DOI field; do not claim its app UI presentation was verified or fill it library-wide without that scope.
 
 For PDF inspection, columns, small caps, affiliations, superscripts and line-end hyphens can corrupt extraction. An anonymous submission must not acquire guessed authors, and “under review” does not establish acceptance. Avoid opening the app's reader merely to inspect metadata because it can mark the paper read.
 
