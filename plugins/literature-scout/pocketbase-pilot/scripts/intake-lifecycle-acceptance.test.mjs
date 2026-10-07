@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
+import { spawnFixtureServer } from './fixture-server.mjs';
 
 // Real disposable PocketBase + installed coordinator modules. The external
 // provider boundary is deliberately simulated; no production service is used.
@@ -40,15 +41,18 @@ async function fixture(t) {
     const r = new Record(app.findCollectionByNameOrId('discovery_workflows'));
     r.set('email', ${JSON.stringify(login.identity)}); r.set('password', ${JSON.stringify(login.password)});
     r.set('active', true); app.save(r);
+    const admin = new Record(app.findCollectionByNameOrId('_superusers'));
+    admin.set('email', 'lifecycle-admin@example.test');
+    admin.set('password', ${JSON.stringify(randomBytes(32).toString('hex'))}); app.save(admin);
   });`, { flag: 'wx', mode: 0o600 });
   const hooks = path.join(pilot, 'pb_hooks');
   const migrated = spawnSync(binary, ['migrate', 'up', `--dir=${data}`, `--migrationsDir=${migrations}`, `--hooksDir=${hooks}`, '--automigrate=0'], { encoding: 'utf8', env: { PATH: process.env.PATH, READCUBE_PILOT_MANIFEST: manifest } });
   assert.ifError(migrated.error); assert.equal(migrated.status, 0, migrated.stderr);
   const reservation = net.createServer(); reservation.listen(0, '127.0.0.1'); await once(reservation, 'listening');
   const port = reservation.address().port; await new Promise(resolve => reservation.close(resolve));
-  const server = spawn(binary, ['serve', `--http=127.0.0.1:${port}`, `--dir=${data}`, `--migrationsDir=${migrations}`, `--hooksDir=${hooks}`, '--automigrate=0', '--hooksWatch=0'], { env: { PATH: process.env.PATH }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const { server, assertNoInstallerOutput } = spawnFixtureServer(binary, ['serve', `--http=127.0.0.1:${port}`, `--dir=${data}`, `--migrationsDir=${migrations}`, `--hooksDir=${hooks}`, '--automigrate=0', '--hooksWatch=0'], { env: { PATH: process.env.PATH }, stdio: ['ignore', 'pipe', 'pipe'] }, data);
   const closed = once(server, 'close');
-  t.after(async () => { if (server.exitCode === null && server.signalCode === null) server.kill('SIGTERM'); await closed; fs.rmSync(root, { recursive: true }); });
+  t.after(async () => { if (server.exitCode === null && server.signalCode === null) server.kill('SIGTERM'); await closed; fs.rmSync(root, { recursive: true }); assertNoInstallerOutput(); });
   await new Promise((resolve, reject) => {
     let output = '';
     const consume = bytes => { output += bytes.toString(); if (output.includes('Server started at')) resolve(); };
