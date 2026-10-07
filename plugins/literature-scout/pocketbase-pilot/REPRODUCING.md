@@ -85,13 +85,15 @@ Do not rewrite applied migration files and expect PocketBase to rerun them. Back
 
 ## Tests and acceptance
 
-Run all local code checks with one command from the checkout root:
+Run all local code checks with the canonical package command from `plugins/readcube`:
 
 ```text
-node plugins/readcube/pocketbase-pilot/scripts/test-reproducibility.mjs ABS_PINNED_BINARY NEW_PRIVATE_VERIFICATION_DIRECTORY
+npm run verify -- ABS_PINNED_BINARY NEW_PRIVATE_VERIFICATION_DIRECTORY
 ```
 
-This requires the already installed `uv` and package dependencies. It runs the suites below plus MCP typecheck/tests/build, stops on a failed suite, and saves private logs and a hash-bound source/test report. It adds no job timeouts or packages. The isolated service-restoration readback is separate because it uses the existing private database and credential reader.
+This delegates to `scripts/test-reproducibility.mjs`; the direct script entrypoint remains available. Supply absolute paths, with a new verification directory under an existing owner-only parent. It requires the already installed `uv`, the pinned PocketBase binary, locked package development dependencies, and the pinned Chromium test browser (`npx playwright install chromium` in `plugins/readcube`). It typechecks and builds before running bundled MCP and real-browser HTML tests, then automatically discovers every Node test in the coordinator, package-script, repository-script and PocketBase-script directories, runs offline migrations and both Python suites. Missing prerequisites fail rather than skip. It stops on a failed suite and saves private logs plus hashes of the tested source, fixtures, configuration, lockfile and built bundles. It adds no job timeouts or packages while running.
+
+PocketBase API acceptance here starts only disposable loopback fixture services, with generated test accounts and fresh temporary databases. No existing service, production database, private credentials, authenticated browser profile or live ReadCube library is used. Real service-restoration readback, live library/provider acceptance and scheduled end-to-end runs remain separately authorized gates; a green offline result does not claim those outcomes.
 
 Set the two non-secret test paths explicitly:
 
@@ -109,7 +111,7 @@ uv run plugins/readcube/scripts/test-discovery-feeds.py
 
 The suites use disposable data, fixture accounts and simulated provider boundaries. They test permission denial, version conflicts, immutable replay, lost acknowledgements, worker interruption, invalid evidence, stopped-copy restoration, private copying and installation. They do not perform production imports, paid acquisition, real provider-failure injection, or scheduled discovery.
 
-Also run the MCP package's existing `npm run check`, `npm test` and `npm run build` in `plugins/readcube`. This operational source checkpoint does not itself upgrade or activate the MCP in existing chats.
+The MCP package's `npm test` is a focused core suite, not the full gate; use `npm run check && npm run build && npm test` for local iteration. The canonical `npm run verify` already includes those checks in that order. This source checkpoint does not itself upgrade or activate the MCP in existing chats.
 
 ## First-round baseline
 
