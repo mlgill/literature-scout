@@ -2,6 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {readAuthoritativeConfig,validateMachineConfig,assertRuntimeBytes} from './verify-machine-config.mjs';
+import {resolveWorkflowRequest} from '../skills/readcube-discovery-intake/scripts/workflow-request.mjs';
+import {validateWorkflowSettings} from '../skills/readcube-discovery-intake/scripts/workflow-settings-schema.mjs';
+test('machine checks and request resolution consume the same canonical composition contract',()=>{
+  const config=readAuthoritativeConfig();
+  assert.equal(validateWorkflowSettings(config.workflow),config.workflow);
+  assert.equal(config.workflow.topic_vocabulary_path,'references/topic-vocabulary.json');
+  const before=JSON.stringify(config);
+  const resolved=resolveWorkflowRequest(config.workflow,{kind:'discovery'},'2026-10-07');
+  assert.deepEqual(resolved.effective.metadata,config.workflow.composition.metadata);
+  assert.equal(JSON.stringify(config),before);
+  for(const change of [c=>delete c.metadata,c=>c.collector.page_size=101,c=>c.processing.topic_tags='true',c=>c.metadata.fields.push('invented'),c=>c.maintenance.extra=true]){
+    const altered=structuredClone(config);change(altered.workflow.composition);
+    assert.throws(()=>validateMachineConfig(altered));
+    assert.throws(()=>resolveWorkflowRequest(altered.workflow,{kind:'discovery'},'2026-10-07'));
+  }
+  for(const value of [undefined,null,'',42]){
+    const altered=structuredClone(config);altered.workflow.topic_vocabulary_path=value;
+    assert.throws(()=>validateMachineConfig(altered));
+  }
+});
 test('named Mac policy and deployment are explicit, complete and mutually consistent',()=>{
   const c=readAuthoritativeConfig();
   assert.equal(c.workflow.discovery.lookback_months,24);

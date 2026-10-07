@@ -403,8 +403,9 @@ test('real PocketBase adapter reconciliation, fail-closed access and file-backen
   const config = { backend: 'pocketbase', base_url: f.base, auth_collection: 'discovery_workflows', onepassword_vault_id: 'fixture', onepassword_item_id: 'fixture', identity_field: 'username', password_field: 'password' };
   const credentials = async () => ({ identity: f.identity, password: f.password });
   const store = new PocketBaseStore({ config, credentials, fetch: globalThis.fetch });
-  const settings = { discovery: { lookback_months: 24 }, workflow_state: { storage: config } };
-  const fileSettings = { discovery: { lookback_months: 24 }, workflow_state: { storage: { backend: 'files' } } };
+  const policy = JSON.parse(fs.readFileSync(path.join(source, '../workflow-settings.example.json'), 'utf8'));
+  const settings = { ...policy, workflow_state: { storage: config } };
+  const fileSettings = { ...policy, workflow_state: { storage: { backend: 'files' } } };
   await t.test('post-commit lost acknowledgement reconciles without repeating append or profile writes', async () => {
     let appendDispatches = 0, profileDispatches = 0;
     const lossy = new PocketBaseStore({ config, credentials, fetch: async (url, options) => {
@@ -462,7 +463,7 @@ test('real PocketBase adapter reconciliation, fail-closed access and file-backen
     const library = path.join(f.root, 'library.json'), batch = path.join(f.root, 'batch.json');
     write(library, JSON.stringify({ complete: true, observationTime: '2026-10-04T00:00:00Z', papers: [] }));
     write(batch, JSON.stringify({ source_runs: [], candidates: [{ source: 'synthetic', doi: '10.5555/lost-ack', title: 'Synthetic lost-ack', abstract: 'reasoning' }, { source: 'synthetic', doi: '10.5555/new-candidate', title: 'New synthetic reasoning paper' }] }));
-    const input = { profile: profilePath, history, library, batches: [batch], start: '2024-10-04', end: '2026-10-04', run_id: 'parity' };
+    const input = { profile: profilePath, history, library, batches: [batch], start: '2024-10-04', end: '2026-10-04', run_id: 'parity', request: { kind: 'discovery' } };
     const local = await prepareStored(input, fileSettings, null);
     const remote = await prepareStored(input, settings, store);
     assert.deepEqual(remote.candidates, local.candidates);

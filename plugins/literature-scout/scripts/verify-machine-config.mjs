@@ -2,26 +2,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {validateWorkflowSettings} from '../skills/readcube-discovery-intake/scripts/workflow-settings-schema.mjs';
 const directory=fileURLToPath(new URL('../config/example-mac/',import.meta.url));
 const check=(ok,code)=>{if(!ok)throw new Error(code);};
 const literal=value=>input=>input===value;
-const oneOf=values=>input=>values.includes(input);
 const reference=input=>typeof input==='string'&&/^[a-z0-9]{26}$/.test(input);
 const absolute=input=>typeof input==='string'&&path.isAbsolute(input)&&path.normalize(input)===input;
 const text=input=>typeof input==='string'&&input.trim().length>0;
 const origin=input=>{try{const u=new URL(input);return !u.username&&!u.password&&u.origin===input&&(u.protocol==='https:'||(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)));}catch{return false;}};
 function object(fields){return input=>input!==null&&typeof input==='object'&&!Array.isArray(input)&&Object.keys(input).length===Object.keys(fields).length&&Object.entries(fields).every(([key,valid])=>Object.hasOwn(input,key)&&valid(input[key]));}
 const array=valid=>input=>Array.isArray(input)&&input.length>0&&input.every(valid);
-const bool=input=>typeof input==='boolean';
-const workflowSchema=object({
-  schema_version:literal(1),discovery:object({lookback_months:n=>Number.isSafeInteger(n)&&n>0}),
-  downloads:object({history:absolute,allowed_methods:array(oneOf(['direct','playwright-headless','playwright-visible','desktop'])),desktop_requires_explicit_request:bool,desktop_policy:literal('last_resort_for_authorized_paper_downloads')}),
-  workflow_state:object({storage:object({backend:literal('pocketbase'),base_url:origin,auth_collection:literal('discovery_workflows'),onepassword_vault_id:reference,onepassword_item_id:reference,identity_field:literal('username'),password_field:literal('password')}),profile:absolute,history:absolute,runs:absolute,accepted_baseline:absolute}),
-  intake:object({import_relevant_open_access_on_requested_run:bool,attach_available_open_access_documents:bool,non_open_access_mode:literal('bibliographic_only_no_purchase')}),
-  scite_recommendations:object({onepassword_vault_id:reference,onepassword_item_id:reference,credential_field:literal('credential'),required_title_capability:literal('Recommend')}),
-  acquisition:object({provider:literal('article-galaxy'),allow_paid_acquisition:bool,require_purchase_confirmation:bool}),
-  credential_reader:object({op_binary:absolute,security_binary:absolute,keychain_service:literal('readcube-vault-reader')}),
-});
+const workflowSchema=input=>{validateWorkflowSettings(input);return true;};
 const deploymentSchema=object({schema_version:literal(1),provision:absolute,binary:absolute,data:absolute,hooks:absolute,migrations:absolute,public:absolute,logs:absolute,working_directory:absolute,plist:absolute,settings:absolute,skill_directory:absolute,uid:n=>Number.isSafeInteger(n)&&n>=0,port:n=>Number.isInteger(n)&&n>=1024&&n<=65535,label:s=>typeof s==='string'&&/^[a-zA-Z][a-zA-Z0-9.-]+$/.test(s),origins:array(origin),additional_state:array(object({name:s=>typeof s==='string'&&/^[a-z][a-z0-9-]+$/.test(s),path:absolute}))});
 const provisionSchema=object({schema_version:literal(1),vault_id:reference,admin_item_id:reference,op_binary:absolute,email:s=>typeof s==='string'&&/^[^\s@]+@[^\s@]+$/.test(s),workflow_title:text,base_url:origin,tailnet_url:origin});
 function noSecretMaterial(value){

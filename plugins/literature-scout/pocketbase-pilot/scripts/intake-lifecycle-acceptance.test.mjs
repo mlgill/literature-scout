@@ -56,7 +56,8 @@ async function fixture(t) {
     server.once('close', code => reject(new Error(`fixture_start_failed:${code}:${output}`)));
   });
   const config = { backend: 'pocketbase', base_url: `http://127.0.0.1:${port}`, auth_collection: 'discovery_workflows', onepassword_vault_id: 'fixture', onepassword_item_id: 'fixture', identity_field: 'username', password_field: 'password' };
-  const settings = { discovery: { lookback_months: 24 }, workflow_state: { storage: config }, intake: { import_relevant_open_access_on_requested_run: true, attach_available_open_access_documents: true, non_open_access_mode: 'bibliographic_only_no_purchase' }, acquisition: { allow_paid_acquisition: false, require_purchase_confirmation: true } };
+  const policy = JSON.parse(fs.readFileSync(path.join(source, '../workflow-settings.example.json'), 'utf8'));
+  const settings = { ...policy, workflow_state: { storage: config } };
   const freshStore = fetcher => new PocketBaseStore({ config, credentials: async () => login, fetch: fetcher });
   const store = freshStore(globalThis.fetch);
   const batch = path.join(root, 'batch.json');
@@ -65,7 +66,7 @@ async function fixture(t) {
   const input = papers => {
     const library = path.join(root, `library-${sequence++}.json`);
     write(library, { complete: true, observationTime: '2026-10-04T00:00:00Z', papers });
-    return { profile: profilePath, history, library, batches: [batch], start: '2024-10-04', end: '2026-10-04', run_id: 'synthetic-lifecycle' };
+    return { profile: profilePath, history, library, batches: [batch], start: '2024-10-04', end: '2026-10-04', run_id: 'synthetic-lifecycle', request: { kind: 'discovery' } };
   };
   const preview = path.join(root, 'preview.json'); write(preview, { synthetic: true, approved_record: 'synthetic-record' });
   const event = { schema_version: 1, event_id: 'before-dispatch', run_id: 'synthetic-lifecycle', title: 'Synthetic reasoning lifecycle', keys: ['doi:10.5555/lifecycle'], status: 'outcome_unknown', resolves: [], pending_files: [] };
