@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
+import { spawnFixtureServer } from './fixture-server.mjs';
 
 // Explicit binary selection; this never connects to an existing pilot service.
 const binary = process.env.READCUBE_TEST_POCKETBASE_BINARY;
@@ -80,9 +81,9 @@ async function fixture(t) {
   const port = reservation.address().port;
   await new Promise((resolve, reject) => reservation.close(error => error ? reject(error) : resolve()));
   const base = `http://127.0.0.1:${port}`;
-  const child = spawn(binary, ['serve', `--http=127.0.0.1:${port}`, `--dir=${data}`, `--migrationsDir=${migrations}`, `--hooksDir=${hooks}`, '--automigrate=0', '--hooksWatch=0'], {
+  const { server: child, assertNoInstallerOutput } = spawnFixtureServer(binary, ['serve', `--http=127.0.0.1:${port}`, `--dir=${data}`, `--migrationsDir=${migrations}`, `--hooksDir=${hooks}`, '--automigrate=0', '--hooksWatch=0'], {
     env: { PATH: process.env.PATH }, stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  }, data);
   const closed = once(child, 'close');
   let stopped = false;
   const stop = async () => {
@@ -90,6 +91,7 @@ async function fixture(t) {
     stopped = true;
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
     await closed;
+    assertNoInstallerOutput();
   };
   cleanupServer = stop;
   await new Promise((resolve, reject) => {
@@ -373,9 +375,9 @@ test('synthetic real PocketBase workflow permissions, immutable transactions and
     for (const relative of ['profile.json', 'workflow-head.json', ...archivedNames.map(name => `profile_snapshots/${name}`), ...expected.intake_events.map(e => `intake_events/${e.event_id}.json`), ...expected.evidence.map(e => `evidence/${e.sha256}.blob`)]) {
       assert.deepEqual(fs.readFileSync(path.join(restoreExport, relative)), fs.readFileSync(path.join(destination, relative)), `Stopped-copy restore parity: ${relative}`);
     }
-    const restoredServer = spawn(binary, ['serve', `--http=${new URL(f.base).host}`, `--dir=${restored}`, `--migrationsDir=${f.migrations}`, `--hooksDir=${f.hooks}`, '--automigrate=0', '--hooksWatch=0'], {
+    const { server: restoredServer, assertNoInstallerOutput: assertRestoredNoInstallerOutput } = spawnFixtureServer(binary, ['serve', `--http=${new URL(f.base).host}`, `--dir=${restored}`, `--migrationsDir=${f.migrations}`, `--hooksDir=${f.hooks}`, '--automigrate=0', '--hooksWatch=0'], {
       env: { PATH: process.env.PATH }, stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    }, restored);
     const restoredClosed = once(restoredServer, 'close');
     try {
       await new Promise((resolve, reject) => {
@@ -389,6 +391,7 @@ test('synthetic real PocketBase workflow permissions, immutable transactions and
     } finally {
       if (restoredServer.exitCode === null && restoredServer.signalCode === null) restoredServer.kill('SIGTERM');
       await restoredClosed;
+      assertRestoredNoInstallerOutput();
     }
   });
 });
