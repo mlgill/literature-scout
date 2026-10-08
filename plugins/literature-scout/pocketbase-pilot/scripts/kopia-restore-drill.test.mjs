@@ -9,6 +9,7 @@ import {restoreDrill,checkPort} from './kopia-restore-drill.mjs';
 function fixture(t){
   const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'readcube-drill-test-')));t.after(()=>fs.rmSync(root,{recursive:true}));
   const c=JSON.parse(fs.readFileSync(new URL('../readcube-backup.example.json',import.meta.url)));
+  c.execution_host='fixture';
   c.deployment_config=path.join(root,'deployment.json');c.staging_root=path.join(root,'staging');c.reports_root=path.join(root,'reports');c.restore_drill.root=path.join(root,'drills');
   for(const dir of [c.staging_root,c.reports_root,c.restore_drill.root])fs.mkdirSync(dir,{mode:0o700});
   for(const key of ['password_reference','access_key_reference','secret_key_reference'])c.repository[key]=`op://${'a'.repeat(26)}/${'b'.repeat(26)}/password`;
@@ -25,6 +26,13 @@ test('drill restores exact root, verifies application and retains evidence witho
   const {c,dependencies,events}=fixture(t);const result=await restoreDrill(c,'kabcdef',dependencies);
   assert.equal(result.status,'verified');assert.equal(result.clone_promoted,false);assert.ok(fs.existsSync(result.report));
   assert.deepEqual(events,['connect','restore:kabcdef','verify-bundle','clone','verify-application','verify-bundle']);
+});
+
+test('wrong-host drill rejects before filesystem, credentials, port checks or repo access',async t=>{
+  const {c}=fixture(t);fs.unlinkSync(c.deployment_config);
+  const dependencies=new Proxy({hostname:'another-host'},{get(target,key){if(key!=='hostname')throw new Error('dependencies_must_not_be_accessed');return target[key];}});
+  await assert.rejects(restoreDrill(c,'kabcdef',dependencies),/^Error: backup_execution_host_mismatch$/);
+  assert.deepEqual(fs.readdirSync(c.restore_drill.root),[]);
 });
 
 test('application failure preserves all evidence and never promotes',async t=>{

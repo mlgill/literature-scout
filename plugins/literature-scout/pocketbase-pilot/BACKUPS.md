@@ -26,6 +26,10 @@ node plugins/readcube/pocketbase-pilot/scripts/kopia-backup.mjs /ABSOLUTE_PRIVAT
 
 It owns backup settings: Kopia binary, staging/reports roots, stable source identity, host-to-network routing, MinIO endpoints/bucket/prefix/region, explicit HTTP/TLS selection, repository identity, vault references, verification and retention. `schedule: null` explicitly means platform/time remain undecided; the tool cannot silently select a time or install a scheduler.
 
+`execution_host` is required and must match the invoking machine's exact OS hostname; the current host is `example-mac.local`. Both backup and restore-drill entry points reject a mismatch before filesystem preflight, credentials, service control or repository access. Missing execution ownership also fails closed. `lan_machine` is a separate network-route selector: it does not authorize execution. A database move requires an explicit execution-host update alongside the existing deployment/service configuration and verification, not a silent fallback to another host.
+
+Scheduled backups and other host maintenance belong to a separate maintenance project, not the research chat. ReadCube owns the backup engine and its restore tests; the maintenance project's wrapper passes this same central configuration to the installed ReadCube engine. It must not copy the engine, introduce a second configuration, or reimplement snapshot, retention or cleanup logic. Installing this package does not change chat ownership or create a schedule; those integration changes are managed separately.
+
 ### Scheduling, after live backup acceptance
 
 Daily frequency is approved. Deployment uses a Codex heartbeat at a configured daily time. During preparation the explicit metadata was:

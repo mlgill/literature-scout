@@ -8,7 +8,7 @@ import {randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {absolute,canonicalPath,privateDirectory,assertSeparatePaths,inventory,verifyBackup,restoreCopy,writeNew} from './deployment.mjs';
-import {preflight,kopiaClient,loadCredentials} from './kopia-backup.mjs';
+import {preflight,kopiaClient,loadCredentials,assertExecutionHost} from './kopia-backup.mjs';
 const check=(ok,code)=>{if(!ok)throw new Error(code);};
 
 export function verifyBundle(directory){
@@ -28,6 +28,7 @@ export function checkPort(port){
 }
 
 export async function restoreDrill(c,rootId,dependencies){
+  assertExecutionHost(c,dependencies.hostname);
   const source=preflight(c),root=c.restore_drill.root;
   check(typeof rootId==='string'&&/^k[a-z0-9]+$/.test(rootId),'exact_kopia_directory_root_required');
   privateDirectory(root);check(canonicalPath(root)===root,'symlinked_restore_root');

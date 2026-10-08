@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
+  "execution_host": "example-mac.local",
   "deployment_config": "/ABSOLUTE_PRIVATE_SERVICE/deployment.json",
   "staging_root": "/ABSOLUTE_PRIVATE_BACKUPS/staging",
   "reports_root": "/ABSOLUTE_PRIVATE_BACKUPS/reports",
   "kopia_binary": "/opt/homebrew/bin/kopia",
   "source_identity": "readcube@workflow:/pocketbase",
-  "lan_machine": "example-mac",
+  "lan_machine": "example-mac.local",
   "repository": {
     "lan_endpoint": "REPLACE_VERIFIED_LAN_ENDPOINT:443",
     "tailscale_endpoint": "REPLACE_VERIFIED_TAILSCALE_ENDPOINT:443",

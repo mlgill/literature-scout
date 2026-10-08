@@ -11,6 +11,7 @@ function fixture(t){
   const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'readcube-kopia-test-')));
   t.after(()=>fs.rmSync(root,{recursive:true}));
   const c=JSON.parse(fs.readFileSync(new URL('../readcube-backup.example.json',import.meta.url)));
+  c.execution_host='example-mac';c.lan_machine='example-mac';
   c.deployment_config=path.join(root,'deployment.json');c.staging_root=path.join(root,'staging');c.reports_root=path.join(root,'reports');
   for(const dir of [c.staging_root,c.reports_root])fs.mkdirSync(dir,{mode:0o700});
   c.repository.password_reference=`op://${'a'.repeat(26)}/${'b'.repeat(26)}/password`;c.repository.unique_id='abcdef';
@@ -26,10 +27,17 @@ function fixture(t){
 
 test('strict explicit config and no schedule/retention defaults',t=>{
   const {c}=fixture(t);assert.equal(validateBackupConfig(c),c);
-  for(const key of ['schedule','retention','lan_machine']){const changed=structuredClone(c);delete changed[key];assert.throws(()=>validateBackupConfig(changed));}
+  for(const key of ['schedule','retention','lan_machine','execution_host']){const changed=structuredClone(c);delete changed[key];assert.throws(()=>validateBackupConfig(changed));}
   assert.throws(()=>validateBackupConfig({...c,schedule:'daily'}));
   assert.throws(()=>validateBackupConfig({...c,unknown:true}));
   assert.throws(()=>validateBackupConfig({...c,repository:{...c.repository,tls:null}}),/explicit_transport_tls/);
+});
+
+test('execution host mismatch blocks before filesystem preflight, credentials or mutations',async t=>{
+  const {c,dep}=fixture(t);fs.unlinkSync(c.deployment_config);
+  const dependencies=new Proxy({...dep,hostname:'Another-Mac.local'},{get(target,key){if(key!=='hostname')throw new Error('dependencies_must_not_be_accessed');return target[key];}});
+  await assert.rejects(runBackup(c,dependencies),/^Error: backup_execution_host_mismatch$/);
+  assert.deepEqual(fs.readdirSync(c.staging_root),[]);assert.deepEqual(fs.readdirSync(c.reports_root),[]);
 });
 
 test('explicit scheduler metadata allows either backend without installing or altering one-shot behavior',async t=>{
