@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "deployment_config": "/ABSOLUTE_PRIVATE_SERVICE/deployment.json",
+  "staging_root": "/ABSOLUTE_PRIVATE_BACKUPS/staging",
+  "reports_root": "/ABSOLUTE_PRIVATE_BACKUPS/reports",
+  "kopia_binary": "/opt/homebrew/bin/kopia",
+  "source_identity": "readcube@workflow:/pocketbase",
+  "lan_machine": "example-mac",
+  "repository": {
+    "lan_endpoint": "REPLACE_VERIFIED_LAN_ENDPOINT:443",
+    "tailscale_endpoint": "REPLACE_VERIFIED_TAILSCALE_ENDPOINT:443",
+    "bucket": "replace-verified-bucket",
+    "prefix": "",
+    "region": "REPLACE_VERIFIED_REGION",
+    "tls": true,
+    "access_key_reference": "op://REPLACE_VAULT_ID/REPLACE_ITEM_ID/access_key",
+    "secret_key_reference": "op://REPLACE_VAULT_ID/REPLACE_ITEM_ID/secret_key",
+    "password_reference": "op://REPLACE_VAULT_ID/REPLACE_ITEM_ID/password",
+    "unique_id": "REPLACE_WITH_VERIFIED_KOPIA_REPOSITORY_ID"
+  },
+  "credential_reader": {
+    "op_binary": "/opt/homebrew/bin/op",
+    "security_binary": "/usr/bin/security",
+    "keychain_service": "readcube-vault-reader"
+  },
+  "schedule": null,
+  "retention": {"daily": 14, "weekly": 8, "monthly": 12, "latest": 0, "hourly": 0, "annual": 0},
+  "verification": "full-restore-manifest",
+  "readiness": {"mode": "fresh-log-and-new-running-pid", "probe_interval_ms": 250},
+  "maintenance": {"enabled": false, "mode": "full-after-verified-backup", "safety": "full", "owner": "REPLACE@VERIFIED-KOPIA-OWNER"},
+  "restore_drill": {"root": "/ABSOLUTE_PRIVATE_BACKUPS/restore-drills", "port": 18091, "label_prefix": "com.example.readcube-restore"}
+}
