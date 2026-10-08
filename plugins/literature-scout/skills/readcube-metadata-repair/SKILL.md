@@ -5,9 +5,9 @@ description: Verify and repair bibliographic metadata in selected Papers by Read
 
 # ReadCube Metadata Repair
 
-Use the installed ReadCube research-workflows skill for connection, current records, guarded edits and verification. Run this skill for missing information during requested intake, or for user-requested verification and repairs on selected records. It does not authorize expanding that scope to the whole library, new imports, merging, file replacement, purchases or scheduling.
+Use the installed ReadCube research-workflows skill for connection, current records, guarded edits and verification. Run this skill for missing or outdated information during requested intake, or for user-requested verification and repairs on selected records. It does not authorize expanding that scope to the whole library, new imports, merging, file replacement, purchases or scheduling.
 
-When metadata repair is one stage of a requested one-off save or scoped cleanup, follow [composable workflows](../readcube-discovery-intake/references/composable-workflows.md). Verification includes identifying suspect nonempty fields; preserve and flag conflicts unless an evidence-backed correction is explicitly in scope. Topic enrichment uses the same [shared vocabulary and tagging phase](../readcube-discovery-intake/references/topic-tagging.md), never a metadata-specific taxonomy.
+When metadata repair is one stage of a requested one-off save or scoped cleanup, follow [composable workflows](../readcube-discovery-intake/references/composable-workflows.md). Verification includes identifying suspect nonempty fields. Requested intake and cleanup include updating metadata proven outdated by a verified newer revision of the same work; do not preserve stale values merely because they are nonempty. Preserve and flag genuinely unresolved conflicts. Topic enrichment uses the same [shared vocabulary and tagging phase](../readcube-discovery-intake/references/topic-tagging.md), never a metadata-specific taxonomy.
 
 ## Targets and scope
 
@@ -28,6 +28,12 @@ Keep field-level source URLs/IDs, observation times and PDF page/hash evidence p
 
 A source match must describe the same work and version. Do not assign a preprint's DOI, date or venue to a conference record, merge versions, or replace accurate existing values merely because another source differs. Leave conflicting missing fields empty; preserve and flag disputed existing values rather than silently clearing them.
 
+## Newer revisions
+
+When authoritative revision evidence or the identity-verified main PDF establishes that a selected record's metadata is outdated, refresh the affected supported fields to that newer revision through the guarded repair workflow. This is included in requested intake and cleanup, without another approval solely because an old field is populated. Reuse adequate evidence already collected; an older index entry does not override an inspected newer revision. Copy the newer abstract accurately rather than blending versions or summarizing it.
+
+Record the old and new field values, revision identifier/date, source, and PDF hash/page when used. Update only demonstrated stale fields; preserve accurate values and publication dates that remain valid. A related published article is not automatically a revision of its preprint record: do not mix their DOI, venue or year, merge records, or replace attachments under this rule. Unclear identity, chronology, or conflicting same-revision evidence remains flagged for review. Preserve annotations, files, tags (including `reading-list`), memberships, ratings and reading state, and verify the exact changes and preservation after writing.
+
 ## Field handling
 
 - Preserve complete author order and diacritics. OpenAlex display names can include disambiguation suffixes or corrupted accents; unresolved names can fall through to scite and the PDF. Do not infer a senior or corresponding author in place of the actual last author.
@@ -45,7 +51,7 @@ If the PDF is unavailable, keep the bibliographic record and all verified metada
 
 ## Apply and verify
 
-A requested intake run includes these scoped missing-information repairs on its newly saved records. Review-only requests do not authorize writes, and discovering incomplete older records does not authorize repairing the whole library.
+A requested intake run includes these scoped missing-information and verified newer-revision repairs on its newly saved records. Review-only requests do not authorize writes, and discovering incomplete older records does not authorize repairing the whole library.
 
 Use explicit supported metadata previews; inspect exact old/new values before confirmation. `repair-metadata` supports title/authors/venue and `repair-record-fields` supports the fields in its live schema. DOI and publication-type changes require a capability that actually supports them; do not force them through arbitrary custom fields. If an app-assisted edit is necessary, follow the research skill's assisted-access guidance and verify the selected record.
 
