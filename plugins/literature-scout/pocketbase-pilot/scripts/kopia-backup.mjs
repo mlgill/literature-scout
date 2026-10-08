@@ -17,8 +17,9 @@ const exact=(value,keys)=>check(value&&Object.keys(value).sort().join(',')===[..
 const safeWord=value=>typeof value==='string'&&/^[A-Za-z0-9_.:@/-]+$/.test(value);
 
 export function validateBackupConfig(c){
-  exact(c,['schema_version','deployment_config','staging_root','reports_root','kopia_binary','source_identity','lan_machine','repository','credential_reader','schedule','retention','verification','readiness','maintenance','restore_drill']);
+  exact(c,['schema_version','execution_host','deployment_config','staging_root','reports_root','kopia_binary','source_identity','lan_machine','repository','credential_reader','schedule','retention','verification','readiness','maintenance','restore_drill']);
   check(c.schema_version===1,'backup_config_version_required');
+  check(typeof c.execution_host==='string'&&/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(c.execution_host),'explicit_execution_host_required');
   for(const key of ['deployment_config','staging_root','reports_root','kopia_binary'])absolute(c[key]);
   check(typeof c.lan_machine==='string'&&c.lan_machine.length>0&&safeWord(c.source_identity),'explicit_source_and_lan_machine_required');
   if(c.schedule!==null){
@@ -127,6 +128,11 @@ export function loadCredentials(c){
   return Object.fromEntries([['password','password_reference'],['access_key','access_key_reference'],['secret_key','secret_key_reference']].map(([key,reference])=>[key,readOnePasswordCredential(c.repository[reference],spawnSync,process.env,c.credential_reader)]));
 }
 
+export function assertExecutionHost(c,hostname){
+  validateBackupConfig(c);
+  check(hostname===c.execution_host,'backup_execution_host_mismatch');
+}
+
 export function removeOwnedRun(directory,root,identity){
   check(path.dirname(directory)===root&&canonicalPath(directory)===directory,'cleanup_scope_mismatch');
   privateDirectory(directory);
@@ -168,6 +174,7 @@ export async function waitForRestart(deployment,marker,readiness,run){
 }
 
 export async function runBackup(c,dependencies){
+  assertExecutionHost(c,dependencies.hostname);
   const deployment=preflight(c),id=randomUUID();
   const lock=path.join(c.staging_root,'backup.lock');
   writeNew(lock,JSON.stringify({run_id:id,pid:process.pid,host:dependencies.hostname})+'\n',0o600);
