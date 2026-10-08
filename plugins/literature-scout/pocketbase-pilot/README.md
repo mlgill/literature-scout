@@ -2,6 +2,8 @@
 
 For current source-controlled setup, backup and recovery, use [REPRODUCING.md](REPRODUCING.md). The sections below document the original deployment and cutover; their initial record counts are historical, not current database or intake-list counts. Preserve the real service and accepted paper/tag baseline when recreating the setup. Do not rerun the initial import against the active database.
 
+For encrypted incremental NAS backups, the central configuration and staged rollout plan are in [BACKUPS.md](BACKUPS.md). Full ReadCube library backup remains out of scope.
+
 This Mac-hosted service is the authoritative discovery workflow-state store after the verified 2026-10-04 cutover. It is accessible locally and through private Tailscale HTTPS. ReadCube remains authoritative for library records and attachments. Original preference/history files are retained read-only for recovery; they are not a writable mirror. Private run receipts and downloaded documents remain outside the database.
 
 ## Data and service boundaries

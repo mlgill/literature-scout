@@ -20,9 +20,10 @@ export function verificationChecks(binary){return [
   ['legacy-feeds','uv',['run','plugins/readcube/scripts/test-discovery-feeds.py'],root],
 ];}
 export function verifyReproducibility(binary,output){
-  absolute(binary);absolute(output);verifyBinary(binary);newDirectory(output);
+  absolute(binary);absolute(output);const kopia=absolute(process.env.READCUBE_KOPIA_TEST_BINARY);verifyBinary(binary);newDirectory(output);
   const env={};for(const key of ['PATH','HOME','USER','LOGNAME','SHELL','LANG','LC_ALL','TERM','TMPDIR','TZ','PLAYWRIGHT_BROWSERS_PATH'])if(Object.hasOwn(process.env,key))env[key]=process.env[key];
   env.READCUBE_TEST_POCKETBASE_BINARY=binary;env.READCUBE_TEST_COORDINATOR_DIRECTORY=path.join(skill,'scripts');
+  env.READCUBE_KOPIA_TEST_BINARY=kopia;
   const checks=verificationChecks(binary);
   const results=[];
   for(const [name,command,args,cwd]of checks){
