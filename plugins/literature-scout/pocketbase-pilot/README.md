@@ -31,6 +31,23 @@ Manual recovery command, only after unloading the LaunchAgent to avoid a second 
 
 On this Mac, open `http://localhost:8091/_/` (or `http://127.0.0.1:8091/_/`). Other computers use `https://example-mac.tailnet-example.ts.net/_/`. Local access does not depend on Tailscale, MagicDNS or internet connectivity. PocketBase authentication and collection rules still apply to tailnet clients.
 
+### Additional LAN access
+
+The owner authorized an additional LAN endpoint on 2026-10-14: `http://10.0.0.29:8091`, with the admin dashboard at `http://10.0.0.29:8091/_/`. A separate Node HTTP proxy listens on that exact LAN address and forwards to the existing loopback PocketBase process. The discovery skill continues using `http://127.0.0.1:8091`; its HTTPS-or-loopback client validation, PocketBase deployment configuration and Tailscale route are unchanged. LAN access uses HTTP; use the existing Tailscale HTTPS address for encrypted access.
+
+The maintained proxy configuration is `../config/example-mac/lan-proxy.json`. From the checkout root, deploy or redeploy it with explicit absolute configuration and a new backup directory whose parent already exists:
+
+```text
+node plugins/readcube/pocketbase-pilot/scripts/install-lan-proxy.mjs ABS_CHECKOUT/plugins/readcube/config/example-mac/lan-proxy.json NEW_PRIVATE_BACKUP_DIRECTORY
+node --test plugins/readcube/pocketbase-pilot/scripts/lan-proxy.test.mjs
+```
+
+The installer preserves previous proxy files, copies the maintained script into the private runtime directory, and registers `com.example.pocketbase-lan-proxy` as a RunAtLoad/KeepAlive LaunchAgent. It restarts only that proxy during redeployment, using `kickstart -k` when its registered arguments match. If listener/upstream arguments change, unload the proxy first and confirm `launchctl print` reports it absent before installing the new configuration. It does not restart PocketBase or change its database, credentials, collection rules, Tailscale settings or the discovery workflow. The listener rejects wildcard/public addresses and forwards only to an explicit loopback upstream; bodies and realtime SSE responses are streamed. WebSocket upgrades are unsupported; PocketBase realtime uses SSE.
+
+Verify LAN `/api/health` and `/_/` return 200, anonymous `/api/collections` remains 401, and localhost/Tailscale health still succeeds. Check `lsof -nP -iTCP:8091 -sTCP:LISTEN` for separate listeners on `127.0.0.1:8091` and `10.0.0.29:8091`. A NAS LAN health check also returned 200 on 2026-10-14. Login startup is configured; a full logout/reboot cycle has not been tested. The exact address must remain assigned to this Mac; an address change requires an explicit configuration update and redeployment.
+
+Inspect with `launchctl print gui/501/com.example.pocketbase-lan-proxy`. Disable only LAN access with `launchctl bootout gui/501/com.example.pocketbase-lan-proxy` and remove its plist from `~/Library/LaunchAgents` to prevent loading at next login. Restore the saved proxy files and bootstrap its plist to undo a redeployment. The existing database backup remains independent of this stateless proxy; recreate the proxy from this checkout after recovery only when LAN access is desired.
+
 The persistent Tailscale route was configured with `tailscale serve --bg --https=443 http://127.0.0.1:8091`; inspect it with `tailscale serve status --json`. Disable only this route with `tailscale serve --https=443 off`. Do not reset other Tailscale services. To stop PocketBase, use `launchctl bootout gui/501/com.example.pocketbase-pilot`; reload with `launchctl bootstrap gui/501 /Users/example/Library/LaunchAgents/com.example.pocketbase-pilot.plist`. Killing a supervised process alone causes it to restart.
 
 On 2026-10-04, localhost and tailnet health checks returned 200, and a second computer independently reached the HTTPS admin page (200) while anonymous collection access returned 403. The backend listener remained loopback-only. No public Funnel route or tailnet ACL change was added. Login startup is configured, but a full logout/reboot cycle was not tested.
