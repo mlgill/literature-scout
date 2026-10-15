@@ -122,6 +122,9 @@ test('unsafe URLs are rejected in every link-bearing field', () => {
 test('verification and acquisition status cannot be invented from a requested action', () => {
   const { request, evidence } = fixtures();
   request.attachPdf = true;
+  // A new discovery is eligible for an attachment only when saving it is authorized.
+  request.importNew = true;
+  evidence.papers[1].outcomes.import = { status: 'pending', detail: null, verification: null, cost: null };
   assert.throws(() => validateEvidence(request, evidence), /requested operation/);
   for (const paper of evidence.papers) paper.outcomes.pdfAttachment = { status: 'pending', detail: null, verification: null, cost: null };
   validateEvidence(request, evidence);
@@ -132,6 +135,37 @@ test('verification and acquisition status cannot be invented from a requested ac
   validateEvidence(request, evidence);
   evidence.papers[1].outcomes.pdfAttachment = verified();
   assert.throws(() => validateEvidence(request, evidence), /recordId/);
+});
+
+test('both-mode library writes apply to saved records while no-import discoveries remain untouched', () => {
+  const { request, evidence } = fixtures();
+  request.tagsToAdd = ['synthetic-topic'];
+  request.destinationList = { id: 'synthetic-destination' };
+  request.attachPdf = true;
+  for (const operation of ['tags', 'destinationList', 'pdfAttachment']) evidence.papers[0].outcomes[operation] = verified();
+  evidence.coverage.discovery.status = 'complete'; evidence.coverage.discovery.matchedCount = 1;
+  evidence.papers[1].sourceCoverage.level = 'full-text';
+  validateEvidence(request, evidence);
+  assert.equal(briefStatus(evidence), 'complete');
+  assert.equal(request.importNew, false);
+  for (const operation of ['import', 'tags', 'destinationList', 'pdfAttachment', 'readingList']) {
+    assert.equal(evidence.papers[1].outcomes[operation].status, 'not-requested');
+    const altered = structuredClone(evidence);
+    altered.papers[1].outcomes[operation] = { status: 'pending', detail: null, verification: null, cost: null };
+    assert.throws(() => validateEvidence(request, altered), /outside the resolved request/);
+  }
+});
+
+test('authorized PDF purchases can be recorded for reading without importing the paper', () => {
+  const { request, evidence } = fixtures();
+  request.purchasing = { mode: 'authorized', authorization: 'Synthetic permission for reading this quoted paper', currency: 'USD', maxPerArticle: 10, maxTotal: 10, maxArticles: 1 };
+  evidence.papers[1].outcomes.purchase = { ...verified(), cost: { amount: 5, currency: 'USD' } };
+  validateEvidence(request, evidence);
+  assert.equal(request.importNew, false);
+  assert.equal(evidence.papers[1].libraryStatus, 'not-saved');
+  assert.equal(evidence.papers[1].recordId, null);
+  assert.equal(evidence.papers[1].outcomes.import.status, 'not-requested');
+  assert.equal(evidence.papers[1].outcomes.pdfAttachment.status, 'not-requested');
 });
 
 test('uncertain imports remain partial and do not claim newly imported records', () => {

@@ -85,11 +85,14 @@ function validatePaper(paper, request, path) {
 }
 
 function operationRequested(operation, request, paper) {
+  // An unsaved discovery is evidence, not permission to create or modify a record.
+  const libraryTarget = ['existing', 'newly-imported'].includes(paper.libraryStatus)
+    || (request.importNew && paper.origin === 'new');
   switch (operation) {
     case 'import': return request.importNew && paper.origin === 'new' && paper.libraryStatus !== 'existing';
-    case 'pdfAttachment': return request.attachPdf;
-    case 'tags': return request.tagsToAdd.length > 0;
-    case 'destinationList': return request.destinationList !== null;
+    case 'pdfAttachment': return libraryTarget && request.attachPdf;
+    case 'tags': return libraryTarget && request.tagsToAdd.length > 0;
+    case 'destinationList': return libraryTarget && request.destinationList !== null;
     case 'readingList': return request.readingList.action === 'add' && paper.origin === 'new' && paper.libraryStatus !== 'existing';
     case 'purchase': return request.purchasing.mode === 'authorized';
   }
