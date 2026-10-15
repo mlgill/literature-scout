@@ -11,6 +11,7 @@ export function verificationChecks(binary){return [
   ['mcp-typecheck','npm',['run','check'],pkg],
   ['mcp-build','npm',['run','build'],pkg],
   ['mcp-tests','npm',['test'],pkg],
+  ['research-brief',process.execPath,['--test',...tests(path.join(pkg,'skills/readcube-research-brief/scripts'))],root],
   ['coordinator',process.execPath,['--test',...tests(path.join(skill,'scripts'))],root],
   ['project-scripts',process.execPath,['--test',...tests(path.join(pkg,'scripts'))],root],
   ['repository-scripts',process.execPath,['--test',...tests(path.join(root,'scripts'))],root],
@@ -34,7 +35,7 @@ export function verifyReproducibility(binary,output){
     results.push(row);console.log(JSON.stringify(row));
     if(row.status!=='pass')break;
   }
-  const directories=['scripts','plugins/readcube/src','plugins/readcube/test','plugins/readcube/dist','plugins/readcube/scripts','plugins/readcube/config','plugins/readcube/pocketbase-pilot','plugins/readcube/skills/readcube-discovery-intake'];
+  const directories=['scripts','plugins/readcube/src','plugins/readcube/test','plugins/readcube/dist','plugins/readcube/scripts','plugins/readcube/config','plugins/readcube/pocketbase-pilot','plugins/readcube/skills/readcube-discovery-intake','plugins/readcube/skills/readcube-research-brief'];
   const source_files=directories.flatMap(directory=>inventory(path.join(root,directory)).filter(row=>!row.path.split(path.sep).includes('__pycache__')).map(row=>({...row,path:directory+'/'+row.path})));
   for(const relative of ['plugins/readcube/package.json','plugins/readcube/package-lock.json','plugins/readcube/tsconfig.json','plugins/readcube/tsup.config.ts']){
     const bytes=fs.readFileSync(path.join(root,relative));source_files.push({path:relative,bytes:bytes.length,sha256:digest(bytes)});

@@ -16,7 +16,7 @@ test('full gate requires an explicit Kopia binary before any output or PocketBas
 test('canonical verification builds the bundle before tests and covers every offline test directory',()=>{
   const checks=verificationChecks('/explicit/test/pocketbase');
   assert.deepEqual(checks.slice(0,3).map(([name])=>name),['mcp-typecheck','mcp-build','mcp-tests']);
-  for(const [name,directory]of [['coordinator','plugins/readcube/skills/readcube-discovery-intake/scripts'],['project-scripts','plugins/readcube/scripts'],['repository-scripts','scripts'],['pocketbase','plugins/readcube/pocketbase-pilot/scripts']]){
+  for(const [name,directory]of [['research-brief','plugins/readcube/skills/readcube-research-brief/scripts'],['coordinator','plugins/readcube/skills/readcube-discovery-intake/scripts'],['project-scripts','plugins/readcube/scripts'],['repository-scripts','scripts'],['pocketbase','plugins/readcube/pocketbase-pilot/scripts']]){
     const actual=checks.find(([label])=>label===name)[2].slice(1);
     const expected=fs.readdirSync(path.join(root,directory)).filter(file=>/\.test\.(?:mjs|ts)$/.test(file)).sort().map(file=>path.join(root,directory,file));
     assert.ok(expected.length>0);assert.deepEqual(actual,expected);
