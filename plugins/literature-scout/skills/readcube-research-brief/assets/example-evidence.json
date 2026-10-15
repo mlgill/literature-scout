@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "requestId": "synthetic-assay-brief",
+  "title": "Synthetic evidence brief: assay answers and explanations",
+  "preparedAt": null,
+  "summary": "A wholly fictional worked example illustrates how observations, interpretations and boundaries remain separate. These papers and numbers are synthetic test data, not research findings.",
+  "papers": [
+    {
+      "id": "assay-a", "recordId": "synthetic-record-a", "origin": "existing", "libraryStatus": "existing",
+      "title": "Synthetic study A: answer and explanation checks",
+      "authors": ["Example Researcher"],
+      "publicationDate": "2025-01-15", "publicationStatus": "Fictional demonstration",
+      "version": "synthetic v1", "versionDate": null,
+      "sourceUrl": "https://example.org/synthetic-assay-a", "pdfUrl": null,
+      "sourceCoverage": {"level": "full-text", "detail": "Synthetic full-text evidence for this offline fixture only.", "sourceFingerprint": null, "inspectedAt": null},
+      "locations": [{"id": "results", "label": "Synthetic results, Table 1", "url": null, "physicalPage": 3}],
+      "observations": [{"id": "answer-check", "text": "In the fictional set of 20 responses, 12 answers passed the answer check; 3 of those 12 failed a separate explanation check.", "locationIds": ["results"]}],
+      "interpretation": "Separate checks could reveal defects hidden by the answer score in this fictional example.",
+      "limitations": ["The data are synthetic and establish no empirical rate or real-world effectiveness."],
+      "outcomes": {
+        "import": {"status": "not-requested", "detail": null, "verification": null, "cost": null},
+        "pdfAttachment": {"status": "not-requested", "detail": null, "verification": null, "cost": null},
+        "tags": {"status": "not-requested", "detail": null, "verification": null, "cost": null},
+        "destinationList": {"status": "not-requested", "detail": null, "verification": null, "cost": null},
+        "readingList": {"status": "not-requested", "detail": null, "verification": null, "cost": null},
+        "purchase": {"status": "not-requested", "detail": null, "verification": null, "cost": null}
+      }
+    },
+    {
+      "id": "assay-b", "recordId": null, "origin": "new", "libraryStatus": "not-saved",
+      "title": "Synthetic study B: a counterexample under limited access",
+      "authors": [], "publicationDate": null, "publicationStatus": null,
+      "version": null, "versionDate": null,
+      "sourceUrl": "https://example.org/synthetic-assay-b", "pdfUrl": null,
+      "sourceCoverage": {"level": "abstract-only", "detail": "Only a fictional abstract was available; methods and full results were not inspected.", "sourceFingerprint": null, "inspectedAt": null},
+      "locations": [{"id": "abstract", "label": "Synthetic abstract", "url": "https://example.org/synthetic-assay-b", "physicalPage": null}],
+      "observations": [{"id": "different-setting", "text": "The fictional abstract reports that answer and explanation checks agreed in its tested setting, without a sample size.", "locationIds": ["abstract"]}],
+      "interpretation": "The agreement in this description may depend on the setting or the checks used.",
+      "limitations": ["Abstract-only support; the missing full text prevents checking definitions, denominators and experimental details."],
+      "outcomes": {
+        "import": {"status": "not-requested", "detail": "Discovery alone did not authorize import.", "verification": null, "cost": null},
+        "pdfAttachment": {"status": "not-requested", "detail": null, "verification": null, "cost": null},
+        "tags": {"status": "not-requested", "detail": null, "verification": null, "cost": null},
+        "destinationList": {"status": "not-requested", "detail": null, "verification": null, "cost": null},
+        "readingList": {"status": "not-requested", "detail": null, "verification": null, "cost": null},
+        "purchase": {"status": "not-requested", "detail": null, "verification": null, "cost": null}
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "separate-checks",
+      "text": "Answer and explanation checks measure potentially different properties in the synthetic examples.",
+      "citations": [{"paperId": "assay-a", "observationIds": ["answer-check"]}, {"paperId": "assay-b", "observationIds": ["different-setting"]}],
+      "boundary": "The second source provides only an abstract. Neither example supports a general failure rate."
+    }
+  ],
+  "examples": [
+    {
+      "id": "conditional-rate",
+      "text": "Synthetic study A has 3 explanation failures among 12 correct answers: 25% conditional on a correct answer, versus 15% of all 20 responses.",
+      "citations": [{"paperId": "assay-a", "observationIds": ["answer-check"]}],
+      "boundary": "Both denominators belong only to this fictional worked example."
+    }
+  ],
+  "synthesis": [
+    {
+      "id": "retain-denominators",
+      "text": "An evaluation report can state which check was run, its denominator and the scope of the supporting evidence.",
+      "citations": [{"paperId": "assay-a", "observationIds": ["answer-check"]}],
+      "boundary": "This is an illustrative recommendation, not evidence that one check validates the other."
+    }
+  ],
+  "coverage": {
+    "library": {"status": "complete", "matchedCount": 1, "screenedCount": 1, "detail": "Synthetic selected-record readback.", "recordIds": ["synthetic-record-a"], "snapshot": "synthetic-snapshot-a"},
+    "discovery": {"status": "partial", "matchedCount": null, "screenedCount": 1, "detail": "Fictional discovery returned one screened item; total results are unknown.", "queries": ["synthetic assay explanation checks"]},
+    "limitations": ["This fixture is not a literature search. One source is abstract-only, and discovery coverage is incomplete."]
+  }
+}

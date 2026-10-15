@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "synthetic-assay-brief",
+  "libraryId": "synthetic-library",
+  "question": "Which checks help distinguish a correct assay answer from a valid explanation?",
+  "scope": {
+    "include": ["Synthetic assay evaluation examples"],
+    "exclude": ["Clinical recommendations"],
+    "dateFrom": null,
+    "dateTo": null
+  },
+  "sourceMode": "both",
+  "selection": {"type": "records", "recordIds": ["synthetic-record-a"]},
+  "tagsToAdd": [],
+  "destinationList": null,
+  "readingList": {"action": "preserve", "tag": null},
+  "purchasing": {
+    "mode": "forbid", "authorization": null, "currency": null,
+    "maxPerArticle": null, "maxTotal": null, "maxArticles": null
+  },
+  "importNew": false,
+  "attachPdf": false,
+  "maxPapers": null
+}
