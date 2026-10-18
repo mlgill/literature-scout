@@ -1,6 +1,6 @@
 # Local collector and ranking
 
-Run from the agent-plugins checkout root. Set `READCUBE_WORKFLOW_SETTINGS` to the absolute path of the authoritative `plugins/readcube/config/example-mac/workflow.json`, or the installed settings verified to match it. Examples are for other installations and are never selected automatically.
+Run from the mlgill/readcube checkout root. Set `READCUBE_WORKFLOW_SETTINGS` to the absolute path of the authoritative `plugins/readcube/config/example-mac/workflow.json`, or the installed settings verified to match it. Examples are for other installations and are never selected automatically.
 
 Read the current script and tests before modifying or running it. The read-only collector is `scripts/dimensions-pilot.ts`; run with the installed Node runtime supporting TypeScript stripping:
 

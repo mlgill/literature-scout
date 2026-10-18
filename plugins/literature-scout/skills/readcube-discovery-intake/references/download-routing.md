@@ -10,7 +10,7 @@ Desktop control is permitted but last-resort for this download workflow, not gen
 
 ## Standalone direct downloader
 
-The local implementation is `/Users/example/Documents/Codex/2026-08-30/i-use-an-app-called-papers/plugins/readcube`. From that package run:
+The maintained implementation is `plugins/readcube` in the `mlgill/readcube` checkout. From that package, with locked dependencies installed, run:
 
 `node --import tsx scripts/acquire-document.ts REQUEST_JSON EXISTING_PRIVATE_OUTPUT_DIRECTORY`
 
@@ -22,7 +22,7 @@ This CLI uses the existing DNS/redirect restrictions and parser, makes no librar
 
 ### Interrupted-attempt recovery
 
-ReadCube 0.9.2 writes schema-2 journals with a durable validated checkpoint before publishing the file, then a finished receipt. This release is installed on this Mac; its exact installed recovery bundle passed an offline process-kill acceptance check. For an interrupted attempt, use `node /Users/example/.codex/plugins/cache/mlgill-agent-plugins/readcube/0.9.2/dist/reconcile-acquisition.js ABSOLUTE_ATTEMPT_DIRECTORY NEW_ABSOLUTE_REPORT_JSON`, or run `node --import tsx scripts/reconcile-acquisition.ts ABSOLUTE_ATTEMPT_DIRECTORY NEW_ABSOLUTE_REPORT_JSON` from the development package. Recheck the installed version/path after future upgrades. The new private report must be outside the attempt directory. The helper is offline: it never downloads, retries, attaches, or changes the original file/journal.
+ReadCube 0.9.2 introduced schema-2 journals with a durable validated checkpoint before publishing the file, then a finished receipt. Its installed recovery bundle passed an offline process-kill acceptance check on the service-host Mac at that historical release; that result does not establish the current installed version on any computer. For an interrupted attempt, resolve the active installed plugin root and use `node ABS_INSTALLED_PLUGIN_ROOT/dist/reconcile-acquisition.js ABSOLUTE_ATTEMPT_DIRECTORY NEW_ABSOLUTE_REPORT_JSON`, or run `node --import tsx scripts/reconcile-acquisition.ts ABSOLUTE_ATTEMPT_DIRECTORY NEW_ABSOLUTE_REPORT_JSON` from the explicitly selected development package. Check the installed version and helper path before use. The new private report must be outside the attempt directory. The helper is offline: it never downloads, retries, attaches, or changes the original file/journal.
 
 Recovery binds exact local bytes/hash, canonical paths, file/directory/journal identity and checkpoint provenance. Preserve the original directory; copying it invalidates identity-based recovery. Missing, truncated, conflicting or legacy schema-1 evidence remains uncertain under this contract. An uncertain recovery report does not invalidate a separately verified historical receipt, nor authorize retry.
 
