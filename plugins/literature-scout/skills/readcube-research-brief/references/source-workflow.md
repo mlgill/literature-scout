@@ -1,6 +1,6 @@
 # Source selection and acquisition
 
-Use [ReadCube research workflows](../../readcube-research-workflows/SKILL.md) and inspect live `get_status` before relying on an installed capability. Source checkout tests do not prove installed or live availability. Follow the user's maintained browser-access progression and authenticated-profile restrictions when a service needs browser access; the brief workflow adds no browser, credential or access-control bypass.
+Use [ReadCube research workflows](../../readcube-research-workflows/SKILL.md) and inspect live `get_status` before relying on an installed capability. Source checkout tests do not prove installed or live availability. Follow the bundled [internet-access policy and local restrictions](../../readcube-discovery-intake/references/internet-access.md) when a service needs browser access; the brief workflow adds no browser, credential or access-control bypass.
 
 ## Existing sources
 

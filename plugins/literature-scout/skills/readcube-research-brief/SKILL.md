@@ -5,6 +5,8 @@ description: Create a source-grounded, printable research evidence brief from se
 
 # Research evidence briefs
 
+Before internet-service work, read [internet access](../readcube-discovery-intake/references/internet-access.md), including the bundled shared policy and its browser restriction for managed computers.
+
 Turn a research question into a bounded, inspectable brief with broader claims, concrete supporting examples, paper-specific findings and limitations, and an honest account of the sources examined. Use the existing ReadCube tools for library work; the local brief helper validates and renders explicit JSON. It does not discover papers, retrieve evidence, make purchases, or judge scientific truth.
 
 ## Resolve the request
