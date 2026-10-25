@@ -25,8 +25,15 @@ function fixture(t, initiallyLoaded) {
   const original = new Map([config.plist, path.join(config.directory, 'lan-proxy.mjs'), path.join(config.directory, 'config.json')]
     .map(file => [file, fs.readFileSync(file)]));
   fs.writeFileSync(configPath, JSON.stringify(config));
-  const state = {spec: initiallyLoaded ? oldSpec : null, failures: 0, calls: [], wrongPath: false, inspectionError: false};
+  const state = {spec: initiallyLoaded ? oldSpec : null, failures: 0, calls: [], wrongPath: false, inspectionError: false,
+    bootoutDelay: 0, pendingPrints: null, pauses: 0, pauseFailures: 0};
   function runner(binary, args, options) {
+    if (binary === '/bin/sleep') {
+      assert.deepEqual(args, ['0.1']);
+      state.pauses++;
+      if (state.pauseFailures > 0) { state.pauseFailures--; return {status: 1, stdout: '', stderr: 'synthetic wait failure'}; }
+      return {status: 0, stdout: '', stderr: ''};
+    }
     if (binary !== '/bin/launchctl') {
       assert(['/usr/bin/env', '/usr/bin/plutil'].includes(binary));
       return spawnSync(binary, args, options);
@@ -36,15 +43,18 @@ function fixture(t, initiallyLoaded) {
     const absent = () => ({status: 113, stdout: '', stderr: 'Could not find service'});
     if (args[0] === 'print') {
       if (state.inspectionError) return {status: 1, stdout: '', stderr: 'Operation not permitted'};
+      if (state.pendingPrints === 0) { state.spec = null; state.pendingPrints = null; }
+      else if (state.pendingPrints !== null) state.pendingPrints--;
       if (!state.spec) return absent();
       return ok(`service = {\n path = ${config.plist}\n arguments = {\n${state.spec.ProgramArguments.join('\n')}\n }\n environment = {\n PATH => ${state.wrongPath ? '/wrong/path' : state.spec.EnvironmentVariables?.PATH}\n }\n}`);
     }
     if (args[0] === 'bootout') {
       assert.equal(args[1], `gui/${config.uid}/${config.label}`);
-      state.spec = null;
+      state.pendingPrints = state.bootoutDelay;
       return ok('');
     }
     assert.deepEqual(args, ['bootstrap', `gui/${config.uid}`, config.plist]);
+    assert.equal(state.spec, null, 'bootstrap must wait until launchd removes the old registration');
     if (state.failures > 0) { state.failures--; return {status: 1, stdout: '', stderr: 'synthetic failure'}; }
     const parsed = spawnSync('/usr/bin/plutil', ['-convert', 'json', '-o', '-', config.plist], {encoding: 'utf8'});
     assert.equal(parsed.status, 0, parsed.stderr);
@@ -72,6 +82,49 @@ test('reloads a changed PATH even when the generic arguments remain unchanged', 
   installLanProxy(f.configPath, f.backup + '-second', f.runner);
   assert.equal(f.state.spec.EnvironmentVariables.PATH, f.config.launch_path);
   assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap']);
+});
+
+test('waits for delayed bootout before replacing any original deployment file', mac, t => {
+  const f = fixture(t, true); f.state.bootoutDelay = 3;
+  const runner = (binary, args, options) => {
+    if (binary === '/bin/sleep') {
+      for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
+    }
+    return f.runner(binary, args, options);
+  };
+  assert.equal(installLanProxy(f.configPath, f.backup, runner).status, 'proxy_deployed_health_unverified');
+  assert.equal(f.state.pauses, 3);
+  assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap']);
+});
+
+test('recovers an interrupted wait using the old identity without issuing a second bootout', mac, t => {
+  const f = fixture(t, true); f.state.bootoutDelay = 4; f.state.pauseFailures = 1;
+  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), error =>
+    error.message === 'proxy_deployment_failed_previous_restored' && error.cause.message === 'proxy_bootout_wait_failed');
+  for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
+  assert.equal(f.state.spec.ProgramArguments[0], '/opt/homebrew/bin/node');
+  assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap']);
+});
+
+test('waits for the new registration to disappear before restoring the previous registration', mac, t => {
+  const f = fixture(t, true); f.state.bootoutDelay = 3; f.state.wrongPath = true;
+  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /proxy_deployment_failed_previous_restored/);
+  assert.equal(f.state.pauses, 6);
+  for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
+  assert.equal(f.state.spec.ProgramArguments[0], '/opt/homebrew/bin/node');
+  assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap', 'bootout', 'bootstrap']);
+});
+
+test('refuses to stop a different job that appears while waiting for bootout', mac, t => {
+  const f = fixture(t, true); f.state.bootoutDelay = 3;
+  const runner = (binary, args, options) => {
+    const result = f.runner(binary, args, options);
+    if (binary === '/bin/sleep') f.state.spec.ProgramArguments[1] = '/unrelated/service.mjs';
+    return result;
+  };
+  assert.throws(() => installLanProxy(f.configPath, f.backup, runner), /proxy_deployment_failed_recovery_required/);
+  for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
+  assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout']);
 });
 
 test('restores exact previous files and old registration when new bootstrap fails', mac, t => {

@@ -116,13 +116,31 @@ export function installLanProxy(configPath, backupPath, runner) {
   fs.mkdirSync(backupPath, {mode: 0o700});
   for (const [file, saved] of previous) if (saved) fs.writeFileSync(path.join(backupPath, path.basename(file)), saved.bytes, {mode: 0o600, flag: 'wx'});
   if (!fs.existsSync(config.directory)) fs.mkdirSync(config.directory, {mode: 0o700});
-  if (loaded !== null) launch(['bootout', target]);
+  let registeredConfig = loaded !== null ? oldConfig : config;
+  let bootoutPending = false;
+  function stopRegistration(description) {
+    assertIdentity(description, registeredConfig);
+    if (!bootoutPending) {
+      launch(['bootout', target]);
+      bootoutPending = true;
+    }
+    // bootout can return while launchd is still terminating the old job.
+    // Wait without a deadline; never replace files or bootstrap over that job.
+    for (let remaining = inspect(); remaining !== null; remaining = inspect()) {
+      assertIdentity(remaining, registeredConfig);
+      const pause = runner('/bin/sleep', ['0.1'], {encoding: 'utf8'});
+      check(!pause.error && pause.status === 0, 'proxy_bootout_wait_failed');
+    }
+    bootoutPending = false;
+  }
   try {
+    if (loaded !== null) stopRegistration(loaded);
     check(inspect() === null, 'proxy_service_still_loaded');
     const source = path.join(path.dirname(fileURLToPath(import.meta.url)), 'lan-proxy.mjs');
     replaceFile(deployed, fs.readFileSync(source), 0o600);
     replaceFile(settings, JSON.stringify(config, null, 2) + '\n', 0o600);
     replaceFile(config.plist, renderPlist(config), 0o600);
+    registeredConfig = config;
     launch(['bootstrap', domain, config.plist]);
     const registered = inspect();
     assertIdentity(registered, config);
@@ -130,7 +148,7 @@ export function installLanProxy(configPath, backupPath, runner) {
   } catch (error) {
     try {
       const current = inspect();
-      if (current !== null) { assertIdentity(current, config); launch(['bootout', target]); }
+      if (current !== null) stopRegistration(current);
       for (const [file, saved] of previous) {
         if (saved) replaceFile(file, saved.bytes, saved.mode);
         else if (fs.existsSync(file)) fs.unlinkSync(file);
