@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "repository": "example/private-archive",
+  "repository": "mlgill/mlgill-agent-plugins",
   "sourceRoot": "plugins/agent-access",
-  "commit": "f6549be8ab33213c377b9adde214918bec5b99d9",
-  "manifest_sha256": "275e1d59311bbef77827128c0b654ce90a12a65ca861adf1d8fb760bb3bef797",
+  "commit": "c6c0970190f0b6b56048b1444a952626973c3ad3",
+  "manifest_sha256": "e1137f18550b6ad1fabbd82dbae08a283442e8a4a2029e1e86922cedd039e156",
   "files": {
     "SKILL.md": "720b2b8e4cf6c777e3381ff9277b60739f5d3ab730e4ffe446ea9f334565afc0",
     "references/browser-access.md": "bcb635bcb3971d3d1cb1713ad566035b8e5514619509efa31416ae496ff53872",

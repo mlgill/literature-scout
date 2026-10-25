@@ -8,7 +8,7 @@ A client on another computer can use the existing service-host PocketBase servic
 
 ## Minimal remote client
 
-The client needs Node.js 22.18 or later, read access to the `example/private-archive`
+The client needs Node.js 22.18 or later, read access to the `mlgill/mlgill-agent-plugins`
 catalog and `mlgill/readcube` source, the ReadCube plugin, the approved native
 1Password CLI/Keychain integration, and network access to the existing service host.
 The installed discovery skill includes its credential reader and a pinned
@@ -62,7 +62,7 @@ The installer verifies source hashes and settings, preserves an existing install
 ## Updating the shared browser policy
 
 `references/agent-access` is a generated browser-only dependency. Make reusable
-policy changes in `example/private-archive/plugins/agent-access`, review and merge them
+policy changes in `mlgill/mlgill-agent-plugins/plugins/agent-access`, review and merge them
 there, then sync from that immutable source commit. Do not hand-edit the copy or
 add personal account/browser configuration upstream. From the ReadCube checkout:
 

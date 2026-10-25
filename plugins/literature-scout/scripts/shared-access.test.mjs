@@ -11,7 +11,7 @@ function fixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'readcube-shared-access-'));t.after(()=>fs.rmSync(root,{recursive:true}));
   const source=path.join(root,'source'),skill=path.join(root,'skill');fs.mkdirSync(source);fs.mkdirSync(skill);
   const git=(...args)=>execFileSync('git',['-C',source,...args],{encoding:'utf8'}).trim();
-  git('init','--quiet');git('remote','add','origin','git@github.com:example/private-archive.git');
+  git('init','--quiet');git('remote','add','origin','git@github.com:mlgill/mlgill-agent-plugins.git');
   const payload=path.join(source,'plugins/agent-access');
   const manifest={schema:1,groups:{browser:browserFiles.map(f=>'skills/browser-access/'+f),credentials:['scripts/onepassword-reader.mjs']},files:{}};
   for(const file of [...manifest.groups.browser,...manifest.groups.credentials]){
