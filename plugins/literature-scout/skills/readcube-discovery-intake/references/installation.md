@@ -2,7 +2,7 @@
 
 The maintained source is `plugins/readcube/skills/readcube-discovery-intake` in the mlgill/readcube checkout. PocketBase schema, hooks and service-management scripts are in `plugins/readcube/pocketbase-pilot`. The actual non-secret example-mac configuration is committed under `plugins/readcube/config/example-mac`. Keep passwords, tokens, databases, papers, receipts and exports outside Git.
 
-For this Mac, `plugins/readcube/config/example-mac/workflow.json` is the authoritative policy and settings file, including exact paths and 1Password item references. The adjacent `deployment.json` and `provision.json` preserve the service and account-provisioning configuration. `workflow-settings.example.json` is only a template for other installations. Missing fields are not defaults. The installed skill reads its adjacent `workflow-settings.json`; checkout commands must set `READCUBE_WORKFLOW_SETTINGS` to an explicit configuration file. Neither the named Mac configuration nor the sample is selected silently.
+For the named example-mac host, `plugins/readcube/config/example-mac/workflow.json` is the authoritative policy and settings file, including exact paths and 1Password item references. The adjacent `deployment.json` and `provision.json` preserve the service and account-provisioning configuration. `workflow-settings.example.json` is only a template for other installations. Missing fields are not defaults. The installed skill reads its adjacent `workflow-settings.json`; checkout commands must set `READCUBE_WORKFLOW_SETTINGS` to an explicit configuration file. Neither the named Mac configuration nor the sample is selected silently.
 
 A client on another computer can use the existing service-host PocketBase service without installing or hosting PocketBase locally. Supply a separately reviewed settings file with the approved private HTTPS service origin, restricted workflow account references, that computer's credential reader, and its own private run/download/baseline paths. Do not copy the named service-host Mac's loopback origin or absolute paths onto the second Mac. Missing reachability or authentication fails closed; never silently switch to local files. The service-host configuration remains authoritative only for its named host. Native credential approval and the managed computer's existing authenticated browser restriction still apply.
 
@@ -12,8 +12,7 @@ The client needs Node.js 22.18 or later, read access to the `mlgill/mlgill-agent
 catalog and `mlgill/readcube` source, the ReadCube plugin, the approved native
 1Password CLI/Keychain integration, and network access to the existing service host.
 The installed discovery skill includes its credential reader and a pinned
-browser-policy payload. It does not require other private maintenance repositories,
-or a separate `agent-access` installation. Other research
+browser-policy payload; no separate `agent-access` installation is needed. Other research
 connectors remain separately configured tools, as required by the requested work.
 
 For an existing managed-computer client, retain its reviewed settings file, endpoint,
