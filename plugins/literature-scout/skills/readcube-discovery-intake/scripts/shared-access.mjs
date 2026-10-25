@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 
-const repository='example/private-archive';
+const repository='mlgill/mlgill-agent-plugins';
 const sourceRoot='plugins/agent-access';
 const prefix='skills/browser-access/';
 export const browserFiles=['SKILL.md','references/browser-access.md','references/browser-access-tricks.md','references/browser-access-cases.md'];
@@ -35,7 +35,7 @@ export function verifySharedAccess(skill){
 export function syncSharedAccess(source,commit,skill){
   check(path.isAbsolute(source)&&path.isAbsolute(skill)&&/^[a-f0-9]{40}$/.test(commit),'explicit_source_commit_and_skill_required');
   const git=(...args)=>execFileSync('git',['-C',source,...args],{encoding:'utf8'});
-  check(['git@github.com:example/private-archive.git','https://github.com/example/private-archive.git'].includes(git('remote','get-url','origin').trim()),'shared_access_source_repository_mismatch');
+  check(['git@github.com:mlgill/mlgill-agent-plugins.git','https://github.com/mlgill/mlgill-agent-plugins.git'].includes(git('remote','get-url','origin').trim()),'shared_access_source_repository_mismatch');
   const read=file=>execFileSync('git',['-C',source,'show',`${commit}:${sourceRoot}/${file}`]);
   const manifestBytes=read('source-manifest.json'),manifest=JSON.parse(manifestBytes);
   check(manifest.schema===1&&Array.isArray(manifest.groups?.browser)&&
