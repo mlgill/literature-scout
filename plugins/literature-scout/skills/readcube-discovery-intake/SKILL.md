@@ -5,6 +5,8 @@ description: Discover and screen recent research with Dimensions, ReadCube and S
 
 # Research discovery and intake
 
+Before internet-service work, read [internet access](references/internet-access.md), including the bundled shared policy and its browser restriction for managed computers.
+
 Use the installed `readcube:readcube-research-workflows` skill for all library reads and guarded writes. Check live status first. A request to build or run this workflow does not authorize scheduling. Review-only requests do not authorize imports.
 
 For a custom-topic/count request, explicit one-off papers or incremental cleanup of an existing scope, read [composable workflows](references/composable-workflows.md). Request-local choices override configured defaults only for that request; established preferences may inform screening without committing the requested topic to ongoing interests.
@@ -13,7 +15,7 @@ For a custom-topic/count request, explicit one-off papers or incremental cleanup
 
 Routine intake obtains main-paper PDFs only. Skip all supplements: do not discover, download or attach them as a required intake step, and do not create pending supplement tasks. If the main PDF cannot be obtained for any reason (including browser/access failures or required purchase), retain a bibliographic entry with the main PDF pending; never substitute a supplement. Supplement retrieval remains an optional capability in the ReadCube research-workflows skill, used only when the owner explicitly requests supplements.
 
-Before obtaining a main paper, read [download-routing.md](references/download-routing.md). Downloads are independent of ReadCube records: identify by DOI or verified title, use isolated non-overwriting paths, and learn source-specific methods from verified download history. Prefer direct retrieval, headless Playwright, then visible Playwright. The owner permits desktop control for authorized paper downloads when needed, but wants it minimized and used last.
+Before obtaining a main paper, read [download-routing.md](references/download-routing.md). Downloads are independent of ReadCube records: identify by DOI or verified title, use isolated non-overwriting paths, and learn source-specific methods from verified download history. Follow the shared access hierarchy and local browser restrictions. The owner permits desktop control for authorized paper downloads when needed, but wants it minimized and used last.
 
 Before first attachment, inspect the downloaded main PDF's page text. If it contains textless scanned pages, use the ReadCube research-workflows skill's [local Nitro OCR preparation](../readcube-research-workflows/references/pdf-ocr.md), then check text and rendered appearance before uploading the processed copy. Leave healthy native-text PDFs unchanged and retain the original locally. If OCR is unavailable, fails or needs separate handling, report the PDF-preparation gap rather than claiming a fully searchable attachment. This conditional preparation does not authorize retrospective library replacement or a new discovery run.
 
