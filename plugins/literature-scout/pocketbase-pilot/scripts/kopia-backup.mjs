@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {absolute,canonicalPath,assertSeparatePaths,privateDirectory,writeNew,validateConfig,backupStopped,verifyBackup,inventory} from './deployment.mjs';
-import {backupService} from './backup-service.mjs';
+import {backupService,BackupServiceError} from './backup-service.mjs';
 import {readOnePasswordCredential} from '../../skills/readcube-discovery-intake/scripts/onepassword-reader.mjs';
 import {liveStore,snapshotBinding} from '../../skills/readcube-discovery-intake/scripts/pocketbase-store.mjs';
 
@@ -223,7 +223,7 @@ export async function runBackup(c,dependencies){
   }catch(error){
     const message=error instanceof Error?error.message:'';
     const reason=/^[a-z_]+$/.test(message)?message:'backup_phase_failed';
-    record('attention-required',{reason,action:'reconcile_service_repository_and_staging_before_retry'});
+    record('attention-required',{reason,...(error instanceof BackupServiceError?{service_outcomes:error.outcomes}:{}),action:'reconcile_service_repository_and_staging_before_retry'});
     throw new Error('backup_not_completed_staging_and_lock_retained');
   }
 }
