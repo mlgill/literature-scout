@@ -11,7 +11,7 @@ test('failed copy still reloads the exact service and refuses a changed launch d
  for(const key of ['binary','data','hooks','migrations','public','logs','working_directory','plist','settings','skill_directory','provision'])c[key]=path.join(root,key);
  const definition={Label:c.label,ProgramArguments:serviceArgs(c),WorkingDirectory:c.working_directory,KeepAlive:true,RunAtLoad:true};const calls=[];
  let loadedArgs=serviceArgs(c);
- const run=(exe,args)=>{calls.push([exe,args]);return {status:0,stdout:exe.endsWith('plutil')?JSON.stringify(definition):`state = running\narguments = {\n${loadedArgs.join('\n')}\n}\nworking directory = ${c.working_directory}\n`};};
+ const run=(exe,args)=>{calls.push([exe,args]);if(args[0]==='print'&&calls.some(([,a])=>a[0]==='bootout'))return {status:113,stderr:'Could not find service'};return {status:0,stdout:exe.endsWith('plutil')?JSON.stringify(definition):`state = running\narguments = {\n${loadedArgs.join('\n')}\n}\nworking directory = ${c.working_directory}\n`};};
  assert.throws(()=>backupService(c,path.join(root,'backup'),run,()=>{throw new Error('fixture failure');}),/backup_failed_service_reload_dispatched/);
  assert.equal(calls.at(-1)[1][0],'bootstrap');assert.equal(calls.at(-1)[1][2],c.plist);
  calls.length=0;loadedArgs=['/wrong/loaded/binary',...serviceArgs(c).slice(1)];
