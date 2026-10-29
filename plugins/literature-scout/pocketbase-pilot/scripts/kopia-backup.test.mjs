@@ -1,3 +1,5 @@
+import {backupService} from './backup-service.mjs';
+import {serviceArgs} from './deployment.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -180,4 +182,52 @@ test('real Kopia CLI snapshot, fresh-cache restore and changed-ID unpin', {skip:
   const result=await runBackup(c,dep);assert.equal(result.status,'verified');assert.match(result.snapshot_id,/^[a-f0-9]+$/);
   const snapshots=JSON.parse(call(['snapshot','list',c.source_identity,'--all','--json']));
   assert.equal(snapshots.length,1);assert.equal(snapshots[0].id,result.snapshot_id);assert.equal(snapshots[0].rootEntry.obj,result.root_id);assert.ok(!snapshots[0].pins?.length);
+});
+
+// Exercise the real lifecycle wrapper inside runBackup, replacing only native commands
+// and stopped-copy I/O. No launchd, credentials, network or production service is used.
+for(const scenario of ['delayed','copy','combined','identity','inspection','pause','saved','readiness'])test(`wrapper-to-runBackup ${scenario}`,async t=>{
+  const {c,dep,creates}=fixture(t);
+  const d=JSON.parse(fs.readFileSync(c.deployment_config));
+  const definition={Label:d.label,ProgramArguments:serviceArgs(d),WorkingDirectory:d.working_directory,KeepAlive:true,RunAtLoad:true};
+  let stopped=false,absent=false,prints=0,reloads=0,copies=0,ready=false;
+  const describe=()=>`state = running\narguments = {\n${serviceArgs(d).join('\n')}\n}\nworking directory = ${d.working_directory}\npid = 123\n`;
+  const run=(exe,args)=>{
+    if(exe.endsWith('plutil'))return {status:0,stdout:JSON.stringify(scenario==='saved'&&stopped?{...definition,Label:'other'}:definition)};
+    if(exe.endsWith('sleep'))return {status:scenario==='pause'?1:0};
+    if(args[0]==='bootout'){stopped=true;return {status:0};}
+    if(args[0]==='bootstrap'){assert.ok(absent);reloads++;return {status:scenario==='combined'?5:0,stderr:'TEST_SECRET private path'};}
+    if(!stopped)return {status:0,stdout:describe()};
+    if(absent)return {status:113,stderr:'Could not find service'};
+    prints++;
+    assert.equal(copies,0);assert.equal(reloads,0);
+    if(scenario==='inspection')return {status:1,stderr:'permission denied TEST_SECRET'};
+    if(scenario==='identity')return {status:0,stdout:describe().replace(d.binary,'/another/service')};
+    if(prints<=3)return {status:0,stdout:describe()};
+    absent=true;return {status:113,stderr:'Could not find service'};
+  };
+  const original=dep.backup;
+  dep.backup=(config,dest)=>backupService(config,dest,run,(...args)=>{
+    assert.ok(absent);assert.equal(reloads,0);copies++;
+    if(['copy','combined'].includes(scenario))throw new Error('TEST_SECRET raw copy failure');
+    return original(...args);
+  });
+  const originalClient=dep.client;
+  dep.client=(...args)=>{const client=originalClient(...args),create=client.create;client.create=(...a)=>{assert.ok(ready);return create(...a);};return client;};
+  dep.waitForRestart=async()=>{assert.equal(reloads,1);assert.equal(creates(),0);if(scenario==='readiness')throw new Error('readiness_failed');ready=true;};
+  if(scenario==='delayed'){
+    assert.equal((await runBackup(c,dep)).status,'verified');assert.equal(prints,4);assert.equal(creates(),1);return;
+  }
+  await assert.rejects(runBackup(c,dep),/staging_and_lock_retained/);
+  assert.equal(creates(),0);assert.ok(fs.existsSync(path.join(c.staging_root,'backup.lock')));
+  assert.ok(fs.readdirSync(c.staging_root).some(name=>name.startsWith('run-')));
+  const report=JSON.parse(fs.readFileSync(path.join(c.reports_root,fs.readdirSync(c.reports_root).find(f=>f.endsWith('attention-required.json')))));
+  assert.doesNotMatch(JSON.stringify(report),/TEST_SECRET|raw copy failure/);
+  if(['copy','combined'].includes(scenario)){
+    assert.equal(report.service_outcomes.primary.category,'copy_failed');
+    assert.deepEqual(report.service_outcomes.reload,{category:scenario==='combined'?'nonzero_exit':'succeeded',status:scenario==='combined'?5:0});
+  }
+  if(['identity','inspection','pause'].includes(scenario)){assert.equal(copies,0);assert.equal(reloads,0);assert.equal(report.service_outcomes.reload.category,'not_attempted');}
+  if(scenario==='saved'){assert.equal(reloads,0);assert.equal(report.service_outcomes.reload.category,'saved_identity_changed');}
+  const before=prints;await assert.rejects(runBackup(c,dep));assert.equal(prints,before);
 });
