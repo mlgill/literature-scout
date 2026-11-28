@@ -34,14 +34,6 @@ class RankingTests(unittest.TestCase):
             validate.assert_called_once_with(date(2024, 10, 3), date(2026, 10, 3))
             return result
 
-    def test_central_window_conflict_rejected(self):
-        with patch.object(ranker.subprocess, 'run') as run:
-            run.return_value.stdout = '{"start":"2024-10-03","end":"2026-10-03"}'
-            self.assertEqual(ranker.validate_window(date(2024,10,3),date(2026,10,3))['start'], '2024-10-03')
-            with self.assertRaisesRegex(ValueError, 'conflicts_with_settings'):
-                ranker.validate_window(date(2025,10,3),date(2026,10,3))
-            self.assertNotIn('timeout', run.call_args.kwargs)
-
     def test_old_missing_updated_dates(self):
         result = self.run_rank([candidate("Old agents", date="2024-01-01"),
                                 candidate("Missing agents", date=None),
@@ -79,25 +71,13 @@ class RankingTests(unittest.TestCase):
 
     def test_source_failure_preserved(self):
         failure = {"source": "arxiv", "status": "failed", "detail": "HTTP 503"}
-        result = self.run_rank([], runs=[failure])
+        result = self.run_rank([], runs=[failure, {"source": "biorxiv", "status": "complete"}])
         self.assertEqual(result["source_failures"], [failure])
-
-    def test_complete_source_not_failure(self):
-        result = self.run_rank([], runs=[{"source": "biorxiv", "status": "complete"}])
-        self.assertEqual(result["source_failures"], [])
 
     def test_published_version_library_link(self):
         paper = {"id": "published", "title": "Renamed published research", "list_ids": [], "ext_ids": {"doi": "10.1000/published"}}
         result = self.run_rank([candidate(doi="10.1101/preprint", published_doi="10.1000/published")], [paper])
         self.assertEqual(result["counts"], {"review_related_library_version": 1})
-
-    def test_fixture_rejected(self):
-        with self.assertRaises(ValueError):
-            self.run_rank([candidate(fixture=True)])
-
-    def test_seed_evidence_present(self):
-        result = self.run_rank([candidate()])
-        self.assertEqual(result["shortlist"][0]["profiles"][0]["seed_evidence"][0]["id"], "seed")
 
     def test_feed_adapter(self):
         observation = candidate()

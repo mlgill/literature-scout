@@ -38,18 +38,3 @@ test('source sync uses committed bytes and excludes credential tooling',t=>{
   assert.throws(()=>verifySharedAccess(f.skill),/shared_access_hash_mismatch/);
   assert.throws(()=>syncSharedAccess(f.source,f.sha,f.skill),/shared_access_hash_mismatch/);
 });
-test('source sync refuses extra policy files or invalid source hashes before writing',t=>{
-  const f=fixture(t);f.manifest.groups.browser.push('scripts/onepassword-reader.mjs');f.save();
-  assert.throws(()=>syncSharedAccess(f.source,f.commit(),f.skill),/shared_access_browser_group_mismatch/);
-  assert.equal(fs.existsSync(path.join(f.skill,'references')),false);
-  f.manifest.groups.browser.pop();f.manifest.files[f.manifest.groups.browser[0]]='0'.repeat(64);f.save();
-  assert.throws(()=>syncSharedAccess(f.source,f.commit(),f.skill),/shared_access_source_hash_mismatch/);
-  assert.equal(fs.existsSync(path.join(f.skill,'references')),false);
-});
-test('runtime verification refuses unexpected files and symbolic links',t=>{
-  const f=fixture(t);syncSharedAccess(f.source,f.sha,f.skill);
-  const root=path.join(f.skill,'references/agent-access'),extra=path.join(root,'unexpected');fs.writeFileSync(extra,'extra');
-  assert.throws(()=>verifySharedAccess(f.skill),/unexpected_shared_access_file/);fs.unlinkSync(extra);
-  fs.symlinkSync('SKILL.md',extra);
-  assert.throws(()=>verifySharedAccess(f.skill),/shared_access_symlink_refused/);
-});

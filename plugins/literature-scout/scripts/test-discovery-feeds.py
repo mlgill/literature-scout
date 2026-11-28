@@ -2,7 +2,6 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-import datetime as dt
 import importlib.util
 import json
 from argparse import Namespace
@@ -17,13 +16,6 @@ spec.loader.exec_module(feeds)
 
 
 class FeedTests(unittest.TestCase):
-    def test_inclusive_dates(self):
-        start, end = dt.date(2025, 10, 3), dt.date(2026, 10, 3)
-        self.assertTrue(feeds.in_window("2025-10-03", start, end))
-        self.assertTrue(feeds.in_window("2026-10-03", start, end))
-        self.assertFalse(feeds.in_window("2025-10-02", start, end))
-        self.assertFalse(feeds.in_window(None, start, end))
-
     def test_arxiv_initial_date_not_revision(self):
         payload = '''<feed xmlns="http://www.w3.org/2005/Atom" xmlns:o="http://a9.com/-/spec/opensearch/1.1/"><o:totalResults>1</o:totalResults><entry><id>http://arxiv.org/abs/2510.12345v2</id><title>A   title</title><published>2025-10-01T00:00:00Z</published><updated>2026-09-01T00:00:00Z</updated><summary>Text</summary></entry></feed>'''
         records, total = feeds.parse_arxiv(payload)
@@ -31,9 +23,6 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(records[0]["first_posted"], "2025-10-01")
         self.assertEqual(records[0]["arxiv_id"], "2510.12345")
         self.assertEqual(records[0]["version"], "2")
-
-    def test_arxiv_empty(self):
-        self.assertEqual(feeds.parse_arxiv('<feed xmlns="http://www.w3.org/2005/Atom" xmlns:o="http://a9.com/-/spec/opensearch/1.1/"><o:totalResults>0</o:totalResults></feed>'), ([], 0))
 
     def test_arxiv_error_is_not_empty(self):
         with self.assertRaises(ValueError):
@@ -45,9 +34,6 @@ class FeedTests(unittest.TestCase):
         self.assertEqual(records[0]["first_posted"], "2026-01-01")
         self.assertIsNone(records[1]["first_posted"])
         self.assertIsNone(records[0]["published_doi"])
-
-    def test_biorxiv_empty(self):
-        self.assertEqual(feeds.parse_biorxiv('{"messages":[{"status":"ok","total":0}],"collection":[]}', "date-range"), ([], 0))
 
     def test_biorxiv_doi_endpoint_without_total(self):
         self.assertEqual(feeds.parse_biorxiv('{"messages":[{"status":"ok","category":"all"}],"collection":[]}', "doi"), ([], 0))

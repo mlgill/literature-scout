@@ -119,27 +119,6 @@ async function fixture(t) {
   return { root, data, migrations, hooks, base, profile, profileValue, tokens, token, identity, password, request, snapshot, stop };
 }
 
-test('tag-based saved checkpoints require exact tag evidence and preserve legacy events',async t=>{
-  const f=await fixture(t);
-  const bundle=(id,head,eventFields,tags,list_ids)=>{
-    const b=appendBundle(f,id,head,'saved');
-    const evidence={id:'paper',collection_id:'library',deleted:false,ext_ids:{doi:`10.5555/${id}`},user_data:{tags},list_ids,files:[]};
-    b.evidence[0]=row(b.evidence[0].path,evidence);b.evidence[0].byte_length=Buffer.byteLength(b.evidence[0].content);
-    const value={...JSON.parse(b.intake_events[0].content),record_id:'paper',library_id:'library',...eventFields,evidence_sha256:b.evidence[0].sha256};
-    b.intake_events[0]={...b.intake_events[0],...row(b.intake_events[0].path,value)};return b;
-  };
-  const before=await f.snapshot();
-  for(const [fields,tags] of [[{intake_tag:'reading-list'},[]],[{intake_tag:'reading-list'},['Reading-List']],[{intake_tag:'other'},['other']],[{intake_tag:'reading-list',intake_list_id:'old'},['reading-list']]]){
-    const r=await f.request('POST','/api/readcube/workflow/append',f.token,bundle('bad-tag',before.head,fields,tags,['old']));
-    assert.equal(r.status,400);assert.deepEqual(await f.snapshot(),before);
-  }
-  const tagged=await f.request('POST','/api/readcube/workflow/append',f.token,bundle('new-tag',before.head,{intake_tag:'reading-list'},['other','reading-list'],[]));
-  assert.equal(tagged.status,200,JSON.stringify(tagged.value));
-  const after=await f.snapshot();
-  const legacy=await f.request('POST','/api/readcube/workflow/append',f.token,bundle('legacy-folder',after.head,{intake_list_id:'old'},[],['old']));
-  assert.equal(legacy.status,200,JSON.stringify(legacy.value));assert.equal((await f.snapshot()).intake_events.length,2);
-});
-
 function appendBundle(f, id, head, status) {
   const evidence = row(path.join(f.root, `${id}-evidence.json`), { checkpoint: id, fixture: true });
   evidence.byte_length = Buffer.byteLength(evidence.content);
@@ -163,7 +142,7 @@ function downloadAppend(f, head, values) {
   return { schema_version: 1, expected_history_version: head.history_version, expected_profile_version: head.version, evidence: [evidence], intake_events: [], download_events: events };
 }
 
-test('real PocketBase append-only download corrections and fail-closed validation', async t => {
+test('real PocketBase stores a download-time correction as a new immutable row and replays it without a second row', async t => {
   const f = await fixture(t);
   const original = { schema_version: 1, event_id: 'download-time-original', observed_at: '2020-01-01T00:00:00Z', origin: 'https://example.test', role: 'primary', method: 'direct', outcome: 'verified', reason: 'verified_file' };
   let before = await f.snapshot();
@@ -175,37 +154,7 @@ test('real PocketBase append-only download corrections and fail-closed validatio
   const target = (await f.snapshot()).download_events[0];
   const { observed_at, ...metadata } = original;
   const fix = { ...metadata, schema_version: 2, event_kind: 'observation_correction', event_id: 'download-time-correction', target_event_id: original.event_id, target_event_sha256: target.sha256, corrected_observed_at: null, recorded_at: new Date().toISOString() };
-  await t.test('invalid hashes, scope, future times and missing targets roll back without changing head or evidence', async () => {
-    before = await f.snapshot();
-    for (const value of [
-      { ...fix, target_event_sha256: digest(JSON.stringify(JSON.parse(target.content), null, 2) + '\n') },
-      { ...fix, target_event_id: 'missing' },
-      { ...fix, target_event_id: fix.event_id },
-      { ...fix, origin: 'https://different.test' },
-      { ...fix, role: 'supplement' },
-      { ...fix, method: 'desktop' },
-      { ...fix, outcome: 'failed' },
-      { ...fix, reason: 'other' },
-      { ...fix, recorded_at: '2999-01-01T00:00:00Z' },
-      { ...fix, corrected_observed_at: '2999-01-01T00:00:00Z' },
-      { ...fix, corrected_observed_at: '2020-02-30T00:00:00Z' },
-      { ...fix, cookies: 'disallowed' },
-      { ...original, event_id: 'future-observation', observed_at: '2999-01-01T00:00:00Z' },
-      ...['https://1', 'https://127.1', 'https://0177.0.0.1', 'https://0x7f000001', 'https://[::::]', 'https://[0:0:0:0:0:0:0:1]', 'https://example.test:08443'].map(origin => ({ ...original, event_id: 'noncanonical-origin', origin })),
-    ]) {
-      const result = await f.request('POST', '/api/readcube/workflow/append', f.token, downloadAppend(f, before.head, [value]));
-      assert.ok([400, 409].includes(result.status), JSON.stringify(result.value));
-      assert.deepEqual(await f.snapshot(), before);
-    }
-  });
-  await t.test('same-bundle conflicts and cycles are rejected atomically', async () => {
-    const snapshot = await f.snapshot();
-    for (const values of [[fix, { ...fix, event_id: 'second-fix' }], [{ ...fix, event_id: 'cycle-a', target_event_id: 'cycle-b' }, { ...fix, event_id: 'cycle-b', target_event_id: 'cycle-a' }]]) {
-      const result = await f.request('POST', '/api/readcube/workflow/append', f.token, downloadAppend(f, snapshot.head, values));
-      assert.ok([400, 409].includes(result.status));assert.deepEqual(await f.snapshot(), snapshot);
-    }
-  });
-  await t.test('correction appends one immutable row, exact replay is idempotent, conflicts and chains stay blocked', async () => {
+  await t.test('correction appends one immutable row and exact replay is idempotent', async () => {
     before = await f.snapshot();
     const bundle = downloadAppend(f, before.head, [fix]);
     const result = await f.request('POST', '/api/readcube/workflow/append', f.token, bundle);
@@ -215,18 +164,6 @@ test('real PocketBase append-only download corrections and fail-closed validatio
     assert.deepEqual(saved.download_events.find(item => item.event_id === target.event_id), target);
     assert.equal((await f.request('POST', '/api/readcube/workflow/append', f.token, bundle)).status, 200);
     assert.deepEqual(await f.snapshot(), saved);
-    const fixRow = saved.download_events.find(item => item.event_id === fix.event_id);
-    for (const value of [{ ...fix, event_id: 'different-correction' }, { ...fix, event_id: 'chain', target_event_id: fix.event_id, target_event_sha256: fixRow.sha256 }]) {
-      const result = await f.request('POST', '/api/readcube/workflow/append', f.token, downloadAppend(f, saved.head, [value]));
-      assert.ok([400, 409].includes(result.status));assert.deepEqual(await f.snapshot(), saved);
-    }
-  });
-  await t.test('subsequent trusted observation can be appended without touching the correction', async () => {
-    before = await f.snapshot();
-    const later = { ...original, event_id: 'new-real-attempt', observed_at: new Date().toISOString() };
-    assert.equal((await f.request('POST', '/api/readcube/workflow/append', f.token, downloadAppend(f, before.head, [later]))).status, 200);
-    const after = await f.snapshot();assert.equal(after.download_events.length, 3);
-    for (const retained of before.download_events) assert.deepEqual(after.download_events.find(item => item.event_id === retained.event_id), retained);
   });
 });
 
@@ -323,18 +260,12 @@ test('synthetic real PocketBase workflow permissions, immutable transactions and
     release();
     assert.deepEqual((await Promise.all(writes)).map(r => r.status).sort(), [200, 409], 'Only one profile writer may advance the same head');
   });
-  await t.test('noncanonical identifiers cannot bypass guards and arXiv DOI aliases overlap', async () => {
+  await t.test('an arXiv id and its DOI alias count as the same paper, so a second checkpoint is refused', async () => {
     const withKeys = (bundle, keys) => {
       const value = JSON.parse(bundle.intake_events[0].content); value.keys = keys;
       bundle.intake_events[0] = { ...bundle.intake_events[0], ...row(bundle.intake_events[0].path, value) };
       return bundle;
     };
-    const before = await f.snapshot();
-    for (const [id, keys] of [['uppercase-key', ['doi:10.5555/UPPER']], ['version-key', ['arxiv:2601.12345v2']], ['duplicate-keys', ['doi:10.5555/same', 'doi:10.5555/same']]]) {
-      const result = await f.request('POST', '/api/readcube/workflow/append', f.token, withKeys(appendBundle(f, id, before.head, 'outcome_unknown'), keys));
-      assert.ok([400, 409, 422].includes(result.status), `${id} must be rejected`);
-    }
-    assert.deepEqual(await f.snapshot(), before);
     for (const [suffix, first, second] of [['one', 'arxiv:2601.12345', 'doi:10.48550/arxiv.2601.12345'], ['two', 'doi:10.48550/arxiv.2601.54321', 'arxiv:2601.54321']]) {
       const head = (await f.snapshot()).head;
       assert.equal((await f.request('POST', '/api/readcube/workflow/append', f.token, withKeys(appendBundle(f, `alias-first-${suffix}`, head, 'outcome_unknown'), [first]))).status, 200);

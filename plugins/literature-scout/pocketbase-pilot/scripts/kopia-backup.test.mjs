@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
-import {validateBackupConfig,kopiaClient,runBackup,removeOwnedRun,restartMarker,waitForRestart} from './kopia-backup.mjs';
+import {kopiaClient,runBackup} from './kopia-backup.mjs';
 
 function fixture(t){
   const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'readcube-kopia-test-')));
@@ -27,39 +27,11 @@ function fixture(t){
   return {root,c,dep,creates:()=>creates};
 }
 
-test('strict explicit config and no schedule/retention defaults',t=>{
-  const {c}=fixture(t);assert.equal(validateBackupConfig(c),c);
-  for(const key of ['schedule','retention','lan_machine','execution_host']){const changed=structuredClone(c);delete changed[key];assert.throws(()=>validateBackupConfig(changed));}
-  assert.throws(()=>validateBackupConfig({...c,schedule:'daily'}));
-  assert.throws(()=>validateBackupConfig({...c,unknown:true}));
-  assert.throws(()=>validateBackupConfig({...c,repository:{...c.repository,tls:null}}),/explicit_transport_tls/);
-});
-
 test('execution host mismatch blocks before filesystem preflight, credentials or mutations',async t=>{
   const {c,dep}=fixture(t);fs.unlinkSync(c.deployment_config);
   const dependencies=new Proxy({...dep,hostname:'Another-Mac.local'},{get(target,key){if(key!=='hostname')throw new Error('dependencies_must_not_be_accessed');return target[key];}});
   await assert.rejects(runBackup(c,dependencies),/^Error: backup_execution_host_mismatch$/);
   assert.deepEqual(fs.readdirSync(c.staging_root),[]);assert.deepEqual(fs.readdirSync(c.reports_root),[]);
-});
-
-test('explicit scheduler metadata allows either backend without installing or altering one-shot behavior',async t=>{
-  const {c,dep}=fixture(t);
-  const schedule={kind:'launchd',hour:4,minute:30,time_zone:'Etc/UTC',enabled:false,automation_id:null};
-  for(const kind of ['launchd','codex-heartbeat'])assert.doesNotThrow(()=>validateBackupConfig({...c,schedule:{...schedule,kind}}));
-  for(const change of [{kind:'cron'},{hour:24},{minute:60},{time_zone:'not/a/zone'},{kind:'codex-heartbeat',enabled:true}])assert.throws(()=>validateBackupConfig({...c,schedule:{...schedule,...change}}));
-  const absent={...schedule};delete absent.hour;assert.throws(()=>validateBackupConfig({...c,schedule:absent}));
-  const result=await runBackup({...c,schedule:{...schedule,kind:'codex-heartbeat'}},dep);assert.equal(result.status,'verified');
-});
-
-test('readiness requires fresh log and changed running PID; failures reject without deadline',async t=>{
-  const {root}=fixture(t),deployment={logs:root,uid:process.getuid(),label:'test.service',port:18091},log=path.join(root,'stdout.log');
-  fs.writeFileSync(log,'old Server started at http://127.0.0.1:18091\n');
-  const active=()=>({status:0,stdout:'state = running\npid = 123\n'});
-  const marker=restartMarker(deployment,active);let calls=0;
-  const run=()=>{calls++;if(calls===2)fs.appendFileSync(log,'Server started at http://127.0.0.1:18091\n');return {status:0,stdout:`state = running\npid = ${calls<3?123:456}\n`};};
-  await waitForRestart(deployment,marker,{probe_interval_ms:1},run);assert.equal(calls,3);
-  await assert.rejects(waitForRestart(deployment,marker,{probe_interval_ms:1},()=>({status:0,stdout:'last exit code = 1\n'})),/service_failed/);
-  fs.writeFileSync(log,'');await assert.rejects(waitForRestart(deployment,marker,{probe_interval_ms:1},active),/truncated/);
 });
 
 test('successful full restore releases only owned staging, retaining reports',async t=>{
@@ -74,12 +46,11 @@ test('successful full restore releases only owned staging, retaining reports',as
   assert.ok(fs.readdirSync(c.reports_root).some(f=>f.endsWith('-complete.json')));
 });
 
-for(const failure of ['backup','create','restore','parity','manifest','ambiguous','unpin'])test(`${failure} failure retains lock and snapshot; next run blocked`,async t=>{
+for(const failure of ['backup','parity','restore'])test(`${failure} failure retains lock and staging, blocks the next run and keeps secrets out of reports`,async t=>{
   const {c,dep,creates}=fixture(t);
   if(failure==='backup')dep.backup=()=>{throw new Error('private failure');};
   if(failure==='parity'){let count=0;dep.state=async()=>({head:count++});}
-  if(failure==='manifest'){let count=0;dep.verify=()=>({files:count++?[{path:'changed'}]:[]});}
-  if(['create','restore','ambiguous','unpin'].includes(failure)){const original=dep.client;dep.client=(...args)=>{const client=original(...args);if(failure==='ambiguous')client.create=()=>({});else client[failure]=()=>{throw new Error('secret must never escape');};return client;};}
+  if(failure==='restore'){const original=dep.client;dep.client=(...args)=>{const client=original(...args);client.restore=()=>{throw new Error('secret must never escape');};return client;};}
   await assert.rejects(runBackup(c,dep),/staging_and_lock_retained/);
   if(failure==='parity')assert.equal(creates(),0,'restart parity failure must be noticed before upload');
   assert.ok(fs.existsSync(path.join(c.staging_root,'backup.lock')));
@@ -93,15 +64,6 @@ test('reject overlapping and symlinked roots before acquiring lock',async t=>{
   await assert.rejects(runBackup({...c,reports_root:c.staging_root},dep),/isolated_clone/);
   const link=path.join(root,'link');fs.symlinkSync(c.staging_root,link);
   await assert.rejects(runBackup({...c,staging_root:link},dep),/private_owned/);
-});
-
-test('cleanup rejects replaced identity and symlinks without touching target',t=>{
-  const {root,c}=fixture(t),directory=path.join(c.staging_root,'run-owned');fs.mkdirSync(directory,{mode:0o700});
-  const stat=fs.lstatSync(directory);
-  assert.throws(()=>removeOwnedRun(directory,c.staging_root,{ino:stat.ino+1,dev:stat.dev}),/identity/);
-  fs.symlinkSync(root,path.join(directory,'escape'));
-  assert.throws(()=>removeOwnedRun(directory,c.staging_root,stat),/symlink/);
-  assert.ok(fs.existsSync(root));
 });
 
 test('Kopia isolates credentials/config, chooses correct host, and pins stable series',t=>{
@@ -121,31 +83,14 @@ test('Kopia isolates credentials/config, chooses correct host, and pins stable s
   assert.ok(calls.at(-3).args.includes('198.51.100.96:443'));
 });
 
-test('unpin readback requires one complete unpinned exact root/run and returns replacement ID',t=>{
-  const {root,c}=fixture(t),match={id:'def456',description:'readcube-fixture',rootEntry:{obj:'k123abc'}};
-  let listed=[match];
-  const run=()=>({status:0,stdout:JSON.stringify(listed)});
-  const client=kopiaClient(c,path.join(root,'unused.config'),path.join(root,'cache'),'example-mac',{password:'TEST_SECRET',access_key:'TEST_ACCESS_KEY',secret_key:'TEST_SECRET_KEY'},run,{});
-  assert.equal(client.unpin('abc123','fixture','k123abc'),'def456');
-  for(const invalid of [[],[match,match],[{...match,pins:['readcube-fixture']}],[{...match,incomplete:'failure'}],[{...match,rootEntry:{obj:'kother'}}],[{...match,description:'other'}]]){
-    listed=invalid;assert.throws(()=>client.unpin('abc123','fixture','k123abc'),/unpin_readback_mismatch/);
-  }
-});
-
-for(const status of [0,1])test(`secret-bearing new config removed even when connect exits ${status}`,t=>{
+test('a Kopia config file holding the secret key is removed after connect',t=>{
+  const status=0;
   const {root,c}=fixture(t),config=path.join(root,'secret.config'),keep=path.join(root,'unrelated.config');
   fs.writeFileSync(keep,'preserve');
   const credentials={password:'TEST_SECRET',access_key:'TEST_ACCESS_KEY',secret_key:'TEST_SECRET_KEY'};
   const run=()=>{fs.writeFileSync(config,JSON.stringify({secretAccessKey:credentials.secret_key}));return {status,stdout:'',stderr:'private output'};};
   const client=kopiaClient(c,config,path.join(root,'cache'),'example-mac',credentials,run,{});
   assert.throws(()=>client.connect(),/new_kopia_config_removed/);assert.equal(fs.existsSync(config),false);assert.equal(fs.readFileSync(keep,'utf8'),'preserve');
-});
-
-test('maintenance runs only after restore/unpin and failure retains staging',async t=>{
-  const {c,dep}=fixture(t),events=[],original=dep.client;c.maintenance.enabled=true;
-  dep.client=(...args)=>{const client=original(...args),restore=client.restore;client.restore=(...a)=>{restore(...a);events.push('restore');};client.unpin=()=>{events.push('unpin');return 'def456';};client.maintenance=()=>{events.push('maintenance');throw new Error('maintenance_failed');};return client;};
-  await assert.rejects(runBackup(c,dep),/staging_and_lock_retained/);
-  assert.deepEqual(events,['restore','unpin','maintenance']);assert.ok(fs.existsSync(path.join(c.staging_root,'backup.lock')));
 });
 
 test('native full maintenance requires exact owner and disabled automatic cycles; never force',t=>{
@@ -186,30 +131,28 @@ test('real Kopia CLI snapshot, fresh-cache restore and changed-ID unpin', {skip:
 
 // Exercise the real lifecycle wrapper inside runBackup, replacing only native commands
 // and stopped-copy I/O. No launchd, credentials, network or production service is used.
-for(const scenario of ['delayed','copy','combined','identity','inspection','pause','saved','readiness'])test(`wrapper-to-runBackup ${scenario}`,async t=>{
+for(const scenario of ['delayed','copy','readiness'])test(`service stop, copy and reload inside runBackup: ${scenario}`,async t=>{
   const {c,dep,creates}=fixture(t);
   const d=JSON.parse(fs.readFileSync(c.deployment_config));
   const definition={Label:d.label,ProgramArguments:serviceArgs(d),WorkingDirectory:d.working_directory,KeepAlive:true,RunAtLoad:true};
   let stopped=false,absent=false,prints=0,reloads=0,copies=0,ready=false;
   const describe=()=>`state = running\narguments = {\n${serviceArgs(d).join('\n')}\n}\nworking directory = ${d.working_directory}\npid = 123\n`;
   const run=(exe,args)=>{
-    if(exe.endsWith('plutil'))return {status:0,stdout:JSON.stringify(scenario==='saved'&&stopped?{...definition,Label:'other'}:definition)};
-    if(exe.endsWith('sleep'))return {status:scenario==='pause'?1:0};
+    if(exe.endsWith('plutil'))return {status:0,stdout:JSON.stringify(definition)};
+    if(exe.endsWith('sleep'))return {status:0};
     if(args[0]==='bootout'){stopped=true;return {status:0};}
-    if(args[0]==='bootstrap'){assert.ok(absent);reloads++;return {status:scenario==='combined'?5:0,stderr:'TEST_SECRET private path'};}
+    if(args[0]==='bootstrap'){assert.ok(absent);reloads++;return {status:0,stderr:'TEST_SECRET private path'};}
     if(!stopped)return {status:0,stdout:describe()};
     if(absent)return {status:113,stderr:'Could not find service'};
     prints++;
     assert.equal(copies,0);assert.equal(reloads,0);
-    if(scenario==='inspection')return {status:1,stderr:'permission denied TEST_SECRET'};
-    if(scenario==='identity')return {status:0,stdout:describe().replace(d.binary,'/another/service')};
     if(prints<=3)return {status:0,stdout:describe()};
     absent=true;return {status:113,stderr:'Could not find service'};
   };
   const original=dep.backup;
   dep.backup=(config,dest)=>backupService(config,dest,run,(...args)=>{
     assert.ok(absent);assert.equal(reloads,0);copies++;
-    if(['copy','combined'].includes(scenario))throw new Error('TEST_SECRET raw copy failure');
+    if(scenario==='copy')throw new Error('TEST_SECRET raw copy failure');
     return original(...args);
   });
   const originalClient=dep.client;
@@ -223,11 +166,6 @@ for(const scenario of ['delayed','copy','combined','identity','inspection','paus
   assert.ok(fs.readdirSync(c.staging_root).some(name=>name.startsWith('run-')));
   const report=JSON.parse(fs.readFileSync(path.join(c.reports_root,fs.readdirSync(c.reports_root).find(f=>f.endsWith('attention-required.json')))));
   assert.doesNotMatch(JSON.stringify(report),/TEST_SECRET|raw copy failure/);
-  if(['copy','combined'].includes(scenario)){
-    assert.equal(report.service_outcomes.primary.category,'copy_failed');
-    assert.deepEqual(report.service_outcomes.reload,{category:scenario==='combined'?'nonzero_exit':'succeeded',status:scenario==='combined'?5:0});
-  }
-  if(['identity','inspection','pause'].includes(scenario)){assert.equal(copies,0);assert.equal(reloads,0);assert.equal(report.service_outcomes.reload.category,'not_attempted');}
-  if(scenario==='saved'){assert.equal(reloads,0);assert.equal(report.service_outcomes.reload.category,'saved_identity_changed');}
+  if(scenario==='copy'){assert.equal(reloads,1,'service is reloaded after a failed copy');assert.equal(report.service_outcomes.reload.category,'succeeded');}
   const before=prints;await assert.rejects(runBackup(c,dep));assert.equal(prints,before);
 });

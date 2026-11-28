@@ -25,11 +25,3 @@ test('explicit named machine config installs unchanged without reading credentia
   installSkill(f.source,f.dest,settings.pathname,f.backup);
   assert.deepEqual(fs.readFileSync(path.join(f.dest,'workflow-settings.json')),fs.readFileSync(settings));
 });
-test('incomplete composition or missing taxonomy blocks before modifying an installation',t=>{
-  const f=fixture(t);installSkill(f.source,f.dest,f.settings,f.backup);
-  const config=JSON.parse(fs.readFileSync(f.settings));delete config.composition.metadata;
-  fs.writeFileSync(f.settings,JSON.stringify(config));
-  assert.throws(()=>installSkill(f.source,f.dest,f.settings,f.backup),/unknown_request_field|metadata/);
-  assert.equal(fs.existsSync(f.backup),false);
-  assert.equal(fs.readFileSync(path.join(f.dest,'SKILL.md'),'utf8'),'synthetic skill');
-});

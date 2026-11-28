@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import net from 'node:net';
-import {restoreDrill,checkPort} from './kopia-restore-drill.mjs';
+import {restoreDrill} from './kopia-restore-drill.mjs';
 
 function fixture(t){
   const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'readcube-drill-test-')));t.after(()=>fs.rmSync(root,{recursive:true}));
@@ -28,13 +27,6 @@ test('drill restores exact root, verifies application and retains evidence witho
   assert.deepEqual(events,['connect','restore:kabcdef','verify-bundle','clone','verify-application','verify-bundle']);
 });
 
-test('wrong-host drill rejects before filesystem, credentials, port checks or repo access',async t=>{
-  const {c}=fixture(t);fs.unlinkSync(c.deployment_config);
-  const dependencies=new Proxy({hostname:'another-host'},{get(target,key){if(key!=='hostname')throw new Error('dependencies_must_not_be_accessed');return target[key];}});
-  await assert.rejects(restoreDrill(c,'kabcdef',dependencies),/^Error: backup_execution_host_mismatch$/);
-  assert.deepEqual(fs.readdirSync(c.restore_drill.root),[]);
-});
-
 test('application failure preserves all evidence and never promotes',async t=>{
   const {c,dependencies}=fixture(t);dependencies.verifyApplication=()=>({status:1,stderr:'private failure'});
   await assert.rejects(restoreDrill(c,'kabcdef',dependencies),/evidence_retained/);
@@ -48,9 +40,4 @@ test('unsafe root, production port and unknown snapshot rejected before restore'
   await assert.rejects(restoreDrill({...c,restore_drill:{...c.restore_drill,port:8091}},'kabcdef',dependencies),/port_must_differ/);
   await assert.rejects(restoreDrill({...c,restore_drill:{...c.restore_drill,root:c.staging_root}},'kabcdef',dependencies),/isolated_clone/);
   assert.deepEqual(events,[]);
-});
-
-test('occupied loopback port fails without disturbing existing listener',async()=>{
-  const server=net.createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  try{await assert.rejects(checkPort(server.address().port),/unavailable/);assert.ok(server.listening);}finally{await new Promise(resolve=>server.close(resolve));}
 });

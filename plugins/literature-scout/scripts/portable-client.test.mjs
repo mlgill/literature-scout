@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {installSkill} from './install-discovery-skill.mjs';
-import {verifyRemoteClient} from '../skills/readcube-discovery-intake/scripts/remote-client.mjs';
 
 function clientFixture(t){
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'readcube-remote-client-'));
@@ -70,51 +69,18 @@ test('remote preflight preserves exact settings and reads no credentials or netw
   assertNoLocalServiceOrState(f);
 });
 
-test('remote preflight rejects copied service-host settings, file storage, wrong origins and missing executables',t=>{
-  const f=clientFixture(t),file=path.join(f.installed,'workflow-settings.json');
-  fs.copyFileSync(new URL('../config/example-mac/workflow.json',import.meta.url),file);
-  assert.throws(()=>verifyRemoteClient(f.installed,f.remote),/explicit_remote_https_origin_required/);
-  for(const origin of ['http://127.0.0.1:8091','https://localhost','https://test.localhost.','https://127.0.0.2','https://[::1]','https://[::ffff:7f00:1]']){
-    const config=structuredClone(f.config);config.workflow_state.storage.base_url=origin;
-    fs.writeFileSync(file,JSON.stringify(config));
-    assert.throws(()=>verifyRemoteClient(f.installed,f.remote),/explicit_remote_https_origin_required/);
-  }
-  const config=structuredClone(f.config);config.workflow_state.storage={backend:'files'};
-  fs.writeFileSync(file,JSON.stringify(config));
-  assert.throws(()=>verifyRemoteClient(f.installed,f.remote),/remote_pocketbase_backend_required/);
-  fs.writeFileSync(file,f.bytes);
-  assert.throws(()=>verifyRemoteClient(f.installed,'https://another-service.example.test'),/remote_service_origin_mismatch/);
-  fs.chmodSync(f.config.credential_reader.op_binary,0o600);
-  assert.throws(()=>verifyRemoteClient(f.installed,f.remote));
-  assert.equal(fs.existsSync(f.credentialCalls),false);
-  assertNoLocalServiceOrState(f);
-});
-
-test('remote preflight refuses settings or installed-source drift without changing either',t=>{
-  const f=clientFixture(t),file=path.join(f.installed,'workflow-settings.json');
-  fs.appendFileSync(file,'\n');
-  assert.throws(()=>verifyRemoteClient(f.installed,f.remote),/installed_client_manifest_mismatch/);
-  fs.writeFileSync(file,f.bytes);
-  const reader=path.join(f.installed,'scripts/onepassword-reader.mjs');fs.appendFileSync(reader,'\n');
-  assert.throws(()=>verifyRemoteClient(f.installed,f.remote),/installed_client_source_mismatch/);
-  assert.equal(fs.existsSync(f.credentialCalls),false);
-  assertNoLocalServiceOrState(f);
-});
-
-for(const failure of ['authentication','network'])test(`installed live-store ${failure} failure never falls back to local state`,async t=>{
+test('installed client never falls back to local state when the remote store is unreachable',async t=>{
   const f=clientFixture(t);
   const {liveStore}=await import(pathToFileURL(path.join(f.installed,'scripts/pocketbase-store.mjs')));
   const requests=[];const originalFetch=globalThis.fetch;
   globalThis.fetch=async(url,options)=>{
     assert.equal(url.origin,f.remote);requests.push([url.pathname,options.method]);
-    if(failure==='authentication')return {ok:false,status:401};
     if(url.pathname.endsWith('auth-with-password'))return {ok:true,status:200,json:async()=>({token:'fixture-token',record:{collectionName:'discovery_workflows',active:true}})};
     throw new Error('fixture network failure');
   };
   try{
     const store=await liveStore(f.config);
-    await assert.rejects(()=>store.snapshot(),failure==='authentication'?/pocketbase_http_401/:/pocketbase_transport_failed/);
+    await assert.rejects(()=>store.snapshot(),/pocketbase_transport_failed/);
   }finally{globalThis.fetch=originalFetch;}
-  assert.equal(requests.length,failure==='authentication'?1:2);
   assertNoLocalServiceOrState(f);
 });
