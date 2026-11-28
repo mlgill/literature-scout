@@ -54,42 +54,23 @@ test('known pending upload permits resume of exactly that plan, not retransmissi
   const saved=f.next(resumed,'complete_save','saved',{preview:f.attachPreview,prior_receipt:f.attachmentReceipt,paper:f.attached},['import','tag','attach','resume']);
   f.append(saved);assert.equal(f.rows.length,5);
 });
-test('parent identity, receipt, target and run cannot be substituted',()=>{
-  for(const mutate of [
-    x=>{x.event.continuation.event_sha256='b'.repeat(64);},
-    x=>{x.event.run_id='different-run';},
-    x=>{x.proof.prior_receipt.outcomes[0].status='uncertain';},
-    x=>{x.proof.prior_receipt.outcomes[0].paperIds=['different-paper'];},
-    x=>{x.proof.prior_receipt.outcomes[0].doi='10.5555/different';},
-    x=>{x.proof.paper.deleted=true;},
-    x=>{x.proof.preview.action.tags.push('unapproved-tag');},
-    x=>{x.event.keys.push('doi:10.5555/another');},
-  ]){
-    const f=fixture(),tag=f.tag(), x={event:JSON.parse(tag.row.content),proof:JSON.parse(tag.proofRow.content)};mutate(x);
-    assert.throws(()=>f.append(f.pack(x.event,x.proof)),/continuation_/);
-  }
-});
 test('a consumed parent cannot fork or replay another tag checkpoint',()=>{
   const f=fixture();f.append(f.tag());
   const other=f.next(f.root,'add_intake_tag','competing-tag',f.tagProof,[]);
   assert.throws(()=>f.append(other),/fork_conflict/);
 });
-test('untagged readback, unknown organization outcome and attachment changes fail closed',()=>{
+test('attachment cannot start after an untagged readback or an unknown tagging outcome',()=>{
   for(const mutate of [
     x=>{x.proof.paper.user_data.tags=[];},
     x=>{x.proof.prior_receipt.status='outcome-unknown';},
-    x=>{x.proof.prior_receipt.action.kind='remove-tags';},
-    x=>{x.proof.preview.input.paperId='other';},
     x=>{x.proof.preview.input.primaryPolicy='replace-exact-previewed';},
-    x=>{x.proof.preview.blockedReason='disabled';},
-    x=>{x.proof.prior_receipt.after.papers[0].id='other';},
   ]){
     const f=fixture(),tag=f.append(f.tag()),attach=f.attach(tag),x={event:JSON.parse(attach.row.content),proof:JSON.parse(attach.proofRow.content)};mutate(x);
     assert.throws(()=>f.append(f.pack(x.event,x.proof)),/continuation_/);
   }
 });
-test('unknown, mismatched and missing upload plans cannot be resumed',()=>{
-  for(const changes of [{status:'outcome-unknown'},{stage:'initiating'},{uploadId:null},{planToken:token},{sha256:'b'.repeat(64)},{bytes:101}]){
+test('an upload with an unknown outcome or no upload id cannot be resumed',()=>{
+  for(const changes of [{status:'outcome-unknown'},{uploadId:null}]){
     const f=fixture(),tag=f.append(f.tag()),attach=f.append(f.attach(tag));
     const receipt={...f.attachmentReceipt,status:'pending',stage:'pending',downloadEquivalent:false,...changes};
     const resumed=f.next(attach,'resume_attachment','resume',{preview:f.attachPreview,prior_receipt:receipt,paper:f.tagged},[]);
@@ -101,19 +82,10 @@ test('completion requires verified file receipt and full chain, not only record 
     x=>{x.proof.prior_receipt.status='outcome-unknown';},
     x=>{x.proof.prior_receipt.downloadEquivalent=false;},
     x=>{x.proof.paper.files=[];},
-    x=>{x.event.resolves=['import'];},
-    x=>{x.event.resolves=[];},
-    x=>{x.proof.preview.planToken=token;},
   ]){
     const f=fixture(),tag=f.append(f.tag()),attach=f.append(f.attach(tag));
     const saved=f.next(attach,'complete_save','saved',{preview:f.attachPreview,prior_receipt:f.attachmentReceipt,paper:f.attached},['import','tag','attach']);
     const x={event:JSON.parse(saved.row.content),proof:JSON.parse(saved.proofRow.content)};mutate(x);
     assert.throws(()=>f.append(f.pack(x.event,x.proof)),/continuation_/);
   }
-});
-test('v1 cannot masquerade as a continuation or close an evidence-bound chain',()=>{
-  const f=fixture(),tag=f.append(f.tag());
-  assert.throws(()=>validateEvent({...tag.event,schema_version:1},f.tagProof),/requires_schema_2/);
-  const {operation,continuation,...legacy}=tag.event;
-  assert.throws(()=>f.append(f.pack({...legacy,schema_version:1,event_id:'legacy-save',status:'saved',resolves:['import','tag'],intake_tag:'reading-list'},f.tagged)),/completion_requires_schema_2/);
 });

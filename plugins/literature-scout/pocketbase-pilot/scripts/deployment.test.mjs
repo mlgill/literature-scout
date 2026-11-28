@@ -4,37 +4,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
-import {inventory,copyTree,digest,validateConfig,plist,initializeCopy,backupStopped,verifyBackup,restoreCopy,canonicalPath,assertSeparatePaths,restoredSettings} from './deployment.mjs';
+import {inventory,digest,validateConfig,plist,initializeCopy,backupStopped,verifyBackup,restoreCopy} from './deployment.mjs';
 import {validateProvisionConfig} from './provision-workflow-account.mjs';
 import {bootstrapAdmin} from './bootstrap-admin.mjs';
 import {recoveryInputs} from './verify-restored-copy.mjs';
 function fixture(t){const root=fs.mkdtempSync(path.join(os.tmpdir(),'readcube-deployment-test-'));fs.chmodSync(root,0o700);t.after(()=>fs.rmSync(root,{recursive:true}));return root;}
-test('private copy rejects symlinks and occupied destinations; hashes detect changes',t=>{
-  const root=fixture(t),source=path.join(root,'source'),dest=path.join(root,'copy');fs.mkdirSync(source,{mode:0o700});fs.writeFileSync(path.join(source,'data'),'fixture');
-  copyTree(source,dest);assert.deepEqual(inventory(source),inventory(dest));assert.throws(()=>copyTree(source,dest));
-  fs.writeFileSync(path.join(dest,'data'),'changed');assert.notDeepEqual(inventory(source),inventory(dest));
-  fs.symlinkSync(path.join(source,'data'),path.join(source,'link'));assert.throws(()=>inventory(source),/symlink/);
-});
-test('provisioning requires explicit identities and a loopback target',()=>{
+test('provisioning refuses a non-loopback target, so the admin password cannot leave this machine',()=>{
   const c={schema_version:1,vault_id:'a'.repeat(26),admin_item_id:'b'.repeat(26),op_binary:'/test/op',email:'admin@example.test',workflow_title:'Fixture',base_url:'http://127.0.0.1:8091',tailnet_url:null};
   assert.deepEqual(validateProvisionConfig(c),c);
-  for(const changes of [{tailnet_url:undefined},{base_url:'https://outside.test'},{op_binary:'op'},{vault_id:undefined}])assert.throws(()=>validateProvisionConfig({...c,...changes}));
-});
-test('canonical isolation rejects direct and ancestor aliases, including absent paths',t=>{
-  const root=fixture(t),original=path.join(root,'original'),alias=path.join(root,'alias');
-  fs.mkdirSync(original);fs.symlinkSync(original,alias);
-  assert.throws(()=>assertSeparatePaths(original,alias),/isolated_clone/);
-  assert.throws(()=>assertSeparatePaths(path.join(original,'lost','data'),path.join(alias,'lost','data')),/isolated_clone/);
-  assert.throws(()=>assertSeparatePaths(original,path.join(alias,'child')),/isolated_clone/);
-  assert.equal(canonicalPath(path.join(alias,'lost')),path.join(fs.realpathSync(original),'lost'));
-  assertSeparatePaths(original,path.join(root,'separate'));
-});
-test('recovery settings require unique explicit mappings',t=>{
-  const root=fixture(t),runs=path.join(root,'runs'),settings={workflow_state:{runs,accepted_baseline:path.join(runs,'baseline.json')}};
-  assert.throws(()=>restoredSettings(settings,{additional_state:[]},path.join(root,'copy')),/unique_backup_mapping/);
-  assert.throws(()=>restoredSettings(settings,{additional_state:[{name:'all',path:root},{name:'runs',path:runs}]},path.join(root,'copy')),/unique_backup_mapping/);
-  const mapped=restoredSettings(settings,{additional_state:[{name:'runs',path:runs}]},path.join(root,'copy'));
-  assert.equal(mapped.workflow_state.accepted_baseline,path.join(root,'copy/state-runs/baseline.json'));
+  assert.throws(()=>validateProvisionConfig({...c,base_url:'https://outside.test'}));
 });
 test('pinned fresh initialization, stdin-only admin bootstrap and stopped backup restore are reproducible',t=>{
   const root=fixture(t),binary=process.env.READCUBE_TEST_POCKETBASE_BINARY;

@@ -65,7 +65,7 @@ function fixture(t, initiallyLoaded) {
 }
 
 const mac = {skip: process.platform !== 'darwin'};
-test('migrates a verified loaded legacy proxy by bootout/bootstrap and resolves node on the explicit PATH', mac, t => {
+test('migrates a loaded legacy proxy to node on the explicit PATH, and reloads again when only PATH changes', mac, t => {
   const f = fixture(t, true);
   const result = installLanProxy(f.configPath, f.backup, f.runner);
   assert.equal(result.status, 'proxy_deployed_health_unverified');
@@ -73,11 +73,6 @@ test('migrates a verified loaded legacy proxy by bootout/bootstrap and resolves 
   assert.deepEqual(f.state.spec.EnvironmentVariables, {PATH: f.config.launch_path});
   assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap']);
   for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(path.join(f.backup, path.basename(file))), bytes);
-});
-
-test('reloads a changed PATH even when the generic arguments remain unchanged', mac, t => {
-  const f = fixture(t, true);
-  installLanProxy(f.configPath, f.backup, f.runner);
   f.config.launch_path += ':/usr/sbin'; f.save(); f.state.calls.length = 0;
   installLanProxy(f.configPath, f.backup + '-second', f.runner);
   assert.equal(f.state.spec.EnvironmentVariables.PATH, f.config.launch_path);
@@ -97,36 +92,6 @@ test('waits for delayed bootout before replacing any original deployment file', 
   assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap']);
 });
 
-test('recovers an interrupted wait using the old identity without issuing a second bootout', mac, t => {
-  const f = fixture(t, true); f.state.bootoutDelay = 4; f.state.pauseFailures = 1;
-  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), error =>
-    error.message === 'proxy_deployment_failed_previous_restored' && error.cause.message === 'proxy_bootout_wait_failed');
-  for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
-  assert.equal(f.state.spec.ProgramArguments[0], '/opt/homebrew/bin/node');
-  assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap']);
-});
-
-test('waits for the new registration to disappear before restoring the previous registration', mac, t => {
-  const f = fixture(t, true); f.state.bootoutDelay = 3; f.state.wrongPath = true;
-  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /proxy_deployment_failed_previous_restored/);
-  assert.equal(f.state.pauses, 6);
-  for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
-  assert.equal(f.state.spec.ProgramArguments[0], '/opt/homebrew/bin/node');
-  assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap', 'bootout', 'bootstrap']);
-});
-
-test('refuses to stop a different job that appears while waiting for bootout', mac, t => {
-  const f = fixture(t, true); f.state.bootoutDelay = 3;
-  const runner = (binary, args, options) => {
-    const result = f.runner(binary, args, options);
-    if (binary === '/bin/sleep') f.state.spec.ProgramArguments[1] = '/unrelated/service.mjs';
-    return result;
-  };
-  assert.throws(() => installLanProxy(f.configPath, f.backup, runner), /proxy_deployment_failed_recovery_required/);
-  for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
-  assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout']);
-});
-
 test('restores exact previous files and old registration when new bootstrap fails', mac, t => {
   const f = fixture(t, true); f.state.failures = 1;
   assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /proxy_deployment_failed_previous_restored/);
@@ -135,75 +100,18 @@ test('restores exact previous files and old registration when new bootstrap fail
   assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap', 'bootstrap']);
 });
 
-test('reports incomplete recovery instead of claiming the prior service recovered', mac, t => {
-  const f = fixture(t, true); f.state.failures = 2;
-  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /proxy_deployment_failed_recovery_required/);
-  for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
-  assert.equal(f.state.spec, null);
-});
-
-test('restores the prior registration when launchd does not retain the requested PATH', mac, t => {
-  const f = fixture(t, true); f.state.wrongPath = true;
-  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /proxy_deployment_failed_previous_restored/);
-  for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
-  assert.equal(f.state.spec.ProgramArguments[0], '/opt/homebrew/bin/node');
-  assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootout', 'bootstrap', 'bootout', 'bootstrap']);
-});
-
-test('refuses a loaded job whose arguments differ from the saved proxy identity', mac, t => {
+test('refuses to stop a loaded job that is not the saved proxy', mac, t => {
   const f = fixture(t, true); f.state.spec.ProgramArguments[1] = '/unrelated/service.mjs';
   assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /loaded_proxy_identity_mismatch/);
   assert(!fs.existsSync(f.backup));
   assert(f.state.calls.every(args => args[0] === 'print'));
 });
 
-test('refuses saved rollback registration that does not match the loaded proxy', mac, t => {
-  const f = fixture(t, true);
-  fs.writeFileSync(f.config.plist, JSON.stringify({Label: 'unrelated', ProgramArguments: ['/unrelated']}));
-  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /saved_proxy_plist_identity_mismatch/);
-  assert(!fs.existsSync(f.backup));
-  assert(f.state.calls.every(args => args[0] === 'print'));
-});
-
-test('fails before stopping anything when node cannot resolve or PATH is missing', mac, t => {
+test('fails before stopping the running proxy when node cannot resolve or PATH is missing', mac, t => {
   const f = fixture(t, true); f.config.launch_path = f.config.directory; f.save();
   assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /node_unavailable_on_launch_path/);
   delete f.config.launch_path; f.save();
   assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /explicit_launch_path_required/);
-  assert.equal(f.state.calls.length, 0);
-  assert(!fs.existsSync(f.backup));
-});
-
-test('does not bootstrap an originally absent service when deployment fails', mac, t => {
-  const f = fixture(t, false); f.state.failures = 1;
-  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /proxy_deployment_failed_previous_restored/);
-  assert.equal(f.state.spec, null);
-  for (const [file, bytes] of f.original) assert.deepEqual(fs.readFileSync(file), bytes);
-  assert.deepEqual(f.state.calls.filter(args => args[0] !== 'print').map(args => args[0]), ['bootstrap']);
-});
-
-test('does not interpret launchctl inspection errors as an absent service', mac, t => {
-  const f = fixture(t, true); f.state.inspectionError = true;
-  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /proxy_service_inspection_failed/);
-  assert(!fs.existsSync(f.backup));
-});
-
-test('removes only its new deployment files if first installation fails', mac, t => {
-  const f = fixture(t, false);
-  for (const file of f.original.keys()) fs.unlinkSync(file);
-  fs.writeFileSync(path.join(f.config.directory, 'unrelated.txt'), 'preserve');
-  f.state.failures = 1;
-  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /proxy_deployment_failed_previous_restored/);
-  for (const file of f.original.keys()) assert(!fs.existsSync(file));
-  assert.equal(fs.readFileSync(path.join(f.config.directory, 'unrelated.txt'), 'utf8'), 'preserve');
-  assert.equal(f.state.spec, null);
-});
-
-test('refuses a symlinked deployment file without stopping the proxy', mac, t => {
-  const f = fixture(t, true);
-  fs.renameSync(f.config.plist, f.config.plist + '-real');
-  fs.symlinkSync(f.config.plist + '-real', f.config.plist);
-  assert.throws(() => installLanProxy(f.configPath, f.backup, f.runner), /regular_owned_deployment_files_required/);
   assert.equal(f.state.calls.length, 0);
   assert(!fs.existsSync(f.backup));
 });

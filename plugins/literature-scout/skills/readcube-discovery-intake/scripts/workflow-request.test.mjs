@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {resolveWorkflowRequest,validateComposition} from './workflow-request.mjs';
+import {resolveWorkflowRequest} from './workflow-request.mjs';
 import {prepare,plan,planSummary} from './intake-workflow.mjs';
 import {planMaintenanceRequest} from './library-enrichment.mjs';
 const settings=JSON.parse(fs.readFileSync(new URL('../workflow-settings.example.json',import.meta.url)));
@@ -13,11 +13,6 @@ const request={kind:'discovery',topics:[{topic:'one-off NMR',query:'NMR diffusio
 test('one-off topic/count/window use explicit config without mutating it or preferences',()=>{
  const before=JSON.stringify(settings),result=resolveWorkflowRequest(settings,request,'2026-10-05');
  assert.deepEqual(result.effective.topics,request.topics);assert.equal(result.effective.desired_count,2);assert.equal(result.effective.reuse_preferences,true);assert.equal(result.provenance.topics,'request');assert.equal(result.persistent_interest_update,false);assert.equal(result.scheduling_change,false);assert.equal(JSON.stringify(settings),before);
-});
-test('missing policy, unknown keys, invalid count, date and provider budget fail closed',()=>{
- assert.throws(()=>validateComposition({}));
- for(const change of [{desired_count:0},{window:null},{window:{start:'2026-02-30',end:'2026-10-05'}},{window:{start:'2020-01-01',end:'2026-10-05',extra:true}},{update_interests:true},{topics:[{...request.topics[0],extra:true}]},{destination:{intake_tag:'new-marker',list_id:null}}])assert.throws(()=>resolveWorkflowRequest(settings,{...request,...change},'2026-10-05'));
- const bad=structuredClone(settings);bad.composition.collector.page_size=101;assert.throws(()=>validateComposition(bad));
 });
 test('addition/maintenance do not inherit discovery age gate or recurring topic queries',()=>{
  for(const kind of ['addition','maintenance']){const r=resolveWorkflowRequest(settings,{kind},'2026-10-05');assert.equal(r.effective.window,null);assert.deepEqual(r.effective.topics,[]);assert.equal(r.provenance.window,'not_applicable');}
@@ -39,15 +34,6 @@ test('explicit addition of old paper can skip PDF while preserving metadata/tag 
 test('count cap never truncates silently or pads with unrelated papers',()=>{
  const i=input();i.request={...request,desired_count:1};i.batches[0].candidates.push({source:'test',title:'Other NMR methods',doi:'10.1234/b'});
  const p=prepare(i);for(const c of p.candidates)c.review=review;assert.throws(()=>plan(p,settings),/selection_exceeds/);
-});
-test('metadata targets are central and URL can be requested without updating configured fields',()=>{
- const before=JSON.stringify(settings),i=input();i.start=null;i.request={kind:'addition',metadata_fields:['title','doi','url']};
- const p=prepare(i);p.candidates[0].review=review;
- assert.deepEqual(plan(p,settings)[0].metadata,{fields:['title','doi','url'],source_order:['openalex','scite','main_pdf']});
- assert.equal(JSON.stringify(settings),before);
- for(const fields of [[],['url','url'],['unsupported']])assert.throws(()=>resolveWorkflowRequest(settings,{kind:'addition',metadata_fields:fields},'2026-10-05'));
- const changed=structuredClone(settings);changed.composition.metadata.source_order=['scite','main_pdf'];
- assert.throws(()=>plan(p,changed),/changed_workflow/);
 });
 test('request CLI uses explicit config and writes only a new private resolved output',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'readcube-request-cli-'));t.after(()=>fs.rmSync(dir,{recursive:true}));

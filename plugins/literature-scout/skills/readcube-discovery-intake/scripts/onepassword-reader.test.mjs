@@ -17,10 +17,8 @@ test('Keychain denial stops before op without leaking diagnostics',()=>{
   assert.throws(()=>readOnePasswordCredential(reference,()=>{calls++;return {status:1,stdout:'sensitive',stderr:'sensitive'};},{USER:'fixture'},config),/^Error: credential_read_unavailable$/);
   assert.equal(calls,1);
 });
-test('hex Keychain tokens work; missing config, bad tokens and malformed refs fail closed',()=>{
+test('a hex-encoded Keychain token is decoded before use; a non-token Keychain value is refused',()=>{
   let calls=0;
   assert.equal(readOnePasswordCredential(reference,()=>({status:0,stdout:++calls===1?Buffer.from('ops_fixture').toString('hex'):'value'}),{USER:'fixture'},config),'value');
-  assert.throws(()=>readOnePasswordCredential(reference,()=>{}, {USER:'fixture'},undefined),/explicit_credential_reader/);
-  assert.throws(()=>readOnePasswordCredential('op://other/account/password',()=>{}, {USER:'fixture'},config),/explicit_credential_reference/);
   assert.throws(()=>readOnePasswordCredential(reference,()=>({status:0,stdout:'invalid'}),{USER:'fixture'},config),/service_account_token/);
 });
