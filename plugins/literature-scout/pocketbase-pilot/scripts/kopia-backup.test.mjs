@@ -8,6 +8,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { kopiaClient, runBackup } from "./kopia-backup.mjs";
+import { readOnePasswordCredential } from "../../skills/readcube-discovery-intake/scripts/onepassword-reader.mjs";
 
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "readcube-kopia-test-")));
@@ -94,6 +95,29 @@ test("execution host mismatch blocks before filesystem preflight, credentials or
   await assert.rejects(runBackup(c, dependencies), /^Error: backup_execution_host_mismatch$/);
   assert.deepEqual(fs.readdirSync(c.staging_root), []);
   assert.deepEqual(fs.readdirSync(c.reports_root), []);
+});
+
+test("an unreadable Keychain entry is reported as a credential read failure, not a generic backup failure", async (t) => {
+  const { c, dep } = fixture(t);
+  // The fake `security` fails and prints a would-be secret and a path; neither may reach the report.
+  const security = () => ({ status: 44, stdout: "TEST_SECRET", stderr: "TEST_SECRET /Users/example/keychain" });
+  dep.credentials = (config) =>
+    readOnePasswordCredential(
+      config.repository.password_reference,
+      security,
+      { USER: "fixture" },
+      config.credential_reader,
+    );
+  await assert.rejects(runBackup(c, dep), /staging_and_lock_retained/);
+  const text = fs.readFileSync(
+    path.join(
+      c.reports_root,
+      fs.readdirSync(c.reports_root).find((f) => f.endsWith("attention-required.json")),
+    ),
+    "utf8",
+  );
+  assert.equal(JSON.parse(text).reason, "credential_read_unavailable: credential_reader.keychain_service");
+  assert.doesNotMatch(text, /TEST_SECRET|\/Users\/example\/keychain/);
 });
 
 test("successful full restore releases only owned staging, retaining reports", async (t) => {
