@@ -4,11 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {inventory,copyTree,digest,writeNew,absolute,privateDirectory} from '../pocketbase-pilot/scripts/deployment.mjs';
-import {validateStorage} from '../skills/readcube-discovery-intake/scripts/pocketbase-store.mjs';
-import {validateDiscovery} from '../skills/readcube-discovery-intake/scripts/discovery-window.mjs';
-import {unreplacedPlaceholders} from '../skills/readcube-discovery-intake/scripts/workflow-settings-schema.mjs';
-import {validateComposition} from '../skills/readcube-discovery-intake/scripts/workflow-request.mjs';
-import {loadTopicVocabulary} from '../skills/readcube-discovery-intake/scripts/topic-vocabulary.mjs';
+import {checkWorkflowSettings,safeMessage} from '../skills/readcube-discovery-intake/scripts/check-settings.mjs';
 const check=(ok,code)=>{if(!ok)throw new Error(code);};
 export function installSkill(source,destination,settingsPath,backup){
   [source,destination,settingsPath,backup].forEach(absolute);
@@ -16,10 +12,7 @@ export function installSkill(source,destination,settingsPath,backup){
   check(!fs.existsSync(backup),'backup_must_be_new');privateDirectory(path.dirname(backup));
   const parent=fs.lstatSync(path.dirname(destination));check(parent.isDirectory()&&!parent.isSymbolicLink()&&parent.uid===process.getuid()&&(parent.mode&0o022)===0,'owned_install_parent_required');
   const settingsBytes=fs.readFileSync(settingsPath),settings=JSON.parse(settingsBytes);
-  const left=unreplacedPlaceholders(settings);check(left.length===0,`placeholder_not_replaced: ${left.join(', ')}`);
-  validateDiscovery(settings);validateComposition(settings);validateStorage(settings);
-  loadTopicVocabulary(settings.topic_vocabulary_path,source);
-  check(settings.credential_reader&&['op_binary','security_binary'].every(k=>typeof settings.credential_reader[k]==='string'&&path.isAbsolute(settings.credential_reader[k]))&&typeof settings.credential_reader.keychain_service==='string'&&settings.credential_reader.keychain_service,'explicit_credential_reader_required');
+  checkWorkflowSettings(settings,source); // The same check as scripts/check-settings.mjs and the remote-client check.
   const sources=inventory(source);check(sources.some(f=>f.path==='SKILL.md')&&!sources.some(f=>f.path==='workflow-settings.json'),'source_skill_with_no_private_settings_required');
   const existed=fs.existsSync(destination);
   if(existed){
@@ -39,4 +32,4 @@ export function installSkill(source,destination,settingsPath,backup){
   check(digest(fs.readFileSync(path.join(destination,'workflow-settings.json')))===digest(settingsBytes),'installed_settings_mismatch');
   return {status:'verified',source_files:sources.length,previous_installation:manifest.previous_installation,destination};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){try{check(process.argv.length===6,'four_absolute_paths_required');console.log(JSON.stringify(installSkill(...process.argv.slice(2))));}catch(error){console.error(error instanceof Error&&/^[a-z_]+(?:: [a-z0-9_., ]+)?$/.test(error.message)?error.message:'skill_install_failed; inspect preserved directories');process.exitCode=1;}}
+if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){try{check(process.argv.length===6,'four_absolute_paths_required');console.log(JSON.stringify(installSkill(...process.argv.slice(2))));}catch(error){console.error(safeMessage(error,'skill_install_failed; inspect preserved directories'));process.exitCode=1;}}
