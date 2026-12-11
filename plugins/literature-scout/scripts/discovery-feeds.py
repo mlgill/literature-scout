@@ -10,6 +10,7 @@ Bounded public preprint discovery; no ReadCube access or library mutation.
 Every operational setting is explicit. Budgets bound work, never elapsed time.
 Output is a new private directory, and API failures are not empty result sets.
 """
+
 import argparse
 import datetime as dt
 import json
@@ -20,7 +21,11 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-ATOM = {"a": "http://www.w3.org/2005/Atom", "o": "http://a9.com/-/spec/opensearch/1.1/", "x": "http://arxiv.org/schemas/atom"}
+ATOM = {
+    "a": "http://www.w3.org/2005/Atom",
+    "o": "http://a9.com/-/spec/opensearch/1.1/",
+    "x": "http://arxiv.org/schemas/atom",
+}
 
 
 def date(value):
@@ -46,18 +51,24 @@ def parse_arxiv(payload):
         if not title or not published:
             raise ValueError("arXiv entry lacks title or first submitted date")
         arxiv_id = identifier.split("/abs/")[-1]
-        records.append({"source": "arxiv", "source_id": arxiv_id,
-                        "arxiv_id": re.sub(r"v\d+$", "", arxiv_id),
-                        "version": re.search(r"v(\d+)$", arxiv_id).group(1) if re.search(r"v(\d+)$", arxiv_id) else None,
-                        "title": " ".join(title.split()),
-                        "abstract": entry.findtext("a:summary", namespaces=ATOM),
-                        "authors": [a.findtext("a:name", namespaces=ATOM) for a in entry.findall("a:author", ATOM)],
-                        "doi": entry.findtext("x:doi", namespaces=ATOM),
-                        "url": identifier, "first_posted": published[:10],
-                        "first_posted_evidence": "arXiv Atom published (initial submission)",
-                        "revision_date": entry.findtext("a:updated", namespaces=ATOM),
-                        "categories": [c.attrib["term"] for c in entry.findall("a:category", ATOM)],
-                        "published_doi": None})
+        records.append(
+            {
+                "source": "arxiv",
+                "source_id": arxiv_id,
+                "arxiv_id": re.sub(r"v\d+$", "", arxiv_id),
+                "version": re.search(r"v(\d+)$", arxiv_id).group(1) if re.search(r"v(\d+)$", arxiv_id) else None,
+                "title": " ".join(title.split()),
+                "abstract": entry.findtext("a:summary", namespaces=ATOM),
+                "authors": [a.findtext("a:name", namespaces=ATOM) for a in entry.findall("a:author", ATOM)],
+                "doi": entry.findtext("x:doi", namespaces=ATOM),
+                "url": identifier,
+                "first_posted": published[:10],
+                "first_posted_evidence": "arXiv Atom published (initial submission)",
+                "revision_date": entry.findtext("a:updated", namespaces=ATOM),
+                "categories": [c.attrib["term"] for c in entry.findall("a:category", ATOM)],
+                "published_doi": None,
+            }
+        )
     return records, int(total)
 
 
@@ -88,14 +99,24 @@ def parse_biorxiv(payload, endpoint):
         published = item.get("published")
         if published == "NA":
             published = None
-        records.append({"source": "biorxiv", "source_id": item["doi"] + "v" + str(item["version"]),
-                        "arxiv_id": None, "version": str(item["version"]), "title": item["title"],
-                        "abstract": item.get("abstract"), "authors": item.get("authors"),
-                        "doi": item["doi"], "url": "https://doi.org/" + item["doi"],
-                        "first_posted": first,
-                        "first_posted_evidence": "bioRxiv version 1" if first else "unknown: revision only",
-                        "revision_date": item["date"], "categories": [item.get("category")],
-                        "published_doi": published})
+        records.append(
+            {
+                "source": "biorxiv",
+                "source_id": item["doi"] + "v" + str(item["version"]),
+                "arxiv_id": None,
+                "version": str(item["version"]),
+                "title": item["title"],
+                "abstract": item.get("abstract"),
+                "authors": item.get("authors"),
+                "doi": item["doi"],
+                "url": "https://doi.org/" + item["doi"],
+                "first_posted": first,
+                "first_posted_evidence": "bioRxiv version 1" if first else "unknown: revision only",
+                "revision_date": item["date"],
+                "categories": [item.get("category")],
+                "published_doi": published,
+            }
+        )
     return records, int(total)
 
 
@@ -130,9 +151,18 @@ def collect(args):
     if "biorxiv" in args.sources:
         specs.append(("biorxiv", args.biorxiv_profile, args.biorxiv_category))
     for source, profile, query in specs:
-        report = {"source": source, "profile": profile, "query": query, "pages": [], "records_received": 0,
-                  "status": "pending", "total_reported": None, "coverage_complete": False,
-                  "errors": [], "selected_observations": 0}
+        report = {
+            "source": source,
+            "profile": profile,
+            "query": query,
+            "pages": [],
+            "records_received": 0,
+            "status": "pending",
+            "total_reported": None,
+            "coverage_complete": False,
+            "errors": [],
+            "selected_observations": 0,
+        }
         coverage.append(report)
         cursor = 0
         seen_ids = set()
@@ -141,11 +171,20 @@ def collect(args):
                 report["status"] = "budget_limited"
                 break
             if source == "arxiv":
-                params = {"search_query": query, "start": cursor, "max_results": min(args.page_size, args.max_records - report["records_received"]), "sortBy": "submittedDate", "sortOrder": "descending"}
+                params = {
+                    "search_query": query,
+                    "start": cursor,
+                    "max_results": min(args.page_size, args.max_records - report["records_received"]),
+                    "sortBy": "submittedDate",
+                    "sortOrder": "descending",
+                }
                 url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode(params)
                 parser = parse_arxiv
             else:
-                url = f"https://api.biorxiv.org/details/biorxiv/{args.biorxiv_start}/{args.biorxiv_end}/{cursor}?" + urllib.parse.urlencode({"category": query})
+                url = (
+                    f"https://api.biorxiv.org/details/biorxiv/{args.biorxiv_start}/{args.biorxiv_end}/{cursor}?"
+                    + urllib.parse.urlencode({"category": query})
+                )
                 parser = lambda payload: parse_biorxiv(payload, "date-range")
             report["pages"].append({"url": url, "cursor": cursor})
             try:
@@ -161,11 +200,22 @@ def collect(args):
                         continue
                     seen_ids.add(record["source_id"])
                     haystack = (record["title"] + " " + (record["abstract"] or "")).lower()
-                    terms = [term for term in args.biorxiv_term if term.lower() in haystack] if source == "biorxiv" else []
+                    terms = (
+                        [term for term in args.biorxiv_term if term.lower() in haystack] if source == "biorxiv" else []
+                    )
                     if source == "biorxiv" and not terms:
                         continue
-                    record.update({"profile": profile, "observed_at": observed_at, "discovery_query": query,
-                                   "matching_terms": terms, "within_one_year": in_window(record["first_posted"], start, end) if record["first_posted"] else None})
+                    record.update(
+                        {
+                            "profile": profile,
+                            "observed_at": observed_at,
+                            "discovery_query": query,
+                            "matching_terms": terms,
+                            "within_one_year": in_window(record["first_posted"], start, end)
+                            if record["first_posted"]
+                            else None,
+                        }
+                    )
                     observations.append(record)
                     report["selected_observations"] += 1
                 cursor += len(records)
@@ -180,7 +230,9 @@ def collect(args):
         report["unique_records_examined"] = len(seen_ids)
         if source == "biorxiv":
             report["date_window"] = [args.biorxiv_start, args.biorxiv_end]
-            report["scope_note"] = "Recent category window only; not an exhaustive one-year search. API page size is provider-controlled."
+            report["scope_note"] = (
+                "Recent category window only; not an exhaustive one-year search. API page size is provider-controlled."
+            )
     checks = []
     checked = {}
     for record in observations:
@@ -205,10 +257,21 @@ def collect(args):
             record["first_posted"] = checked[doi]
             record["first_posted_evidence"] = "bioRxiv DOI endpoint version 1"
             record["within_one_year"] = in_window(checked[doi], start, end)
-    result = {"schema_version": 1, "observed_at": observed_at, "one_year_window": [args.start, args.end],
-              "settings": vars(args), "coverage": coverage, "version_checks": checks,
-              "observations": observations, "library_mutations": False,
-              "limitations": ["Keyword matches are not validated recommendations.", "Unknown first-posted dates remain ineligible until verified.", "No ReadCube membership or cross-source deduplication performed here."]}
+    result = {
+        "schema_version": 1,
+        "observed_at": observed_at,
+        "one_year_window": [args.start, args.end],
+        "settings": vars(args),
+        "coverage": coverage,
+        "version_checks": checks,
+        "observations": observations,
+        "library_mutations": False,
+        "limitations": [
+            "Keyword matches are not validated recommendations.",
+            "Unknown first-posted dates remain ineligible until verified.",
+            "No ReadCube membership or cross-source deduplication performed here.",
+        ],
+    }
     output = destination / "feed-observations.json"
     with output.open("x") as handle:
         json.dump(result, handle, indent=2, ensure_ascii=False)
@@ -227,10 +290,18 @@ def main():
     for field in ("max-pages", "page-size", "max-records", "max-response-bytes", "max-version-checks"):
         parser.add_argument("--" + field, type=int, required=True)
     args = parser.parse_args()
-    if any(getattr(args, k) <= 0 for k in ("max_pages", "page_size", "max_records", "max_response_bytes", "max_version_checks")):
+    if any(
+        getattr(args, k) <= 0
+        for k in ("max_pages", "page_size", "max_records", "max_response_bytes", "max_version_checks")
+    ):
         parser.error("all budgets must be positive")
     result, output = collect(args)
-    print(json.dumps({"output": str(output), "observations": len(result["observations"]), "coverage": result["coverage"]}, indent=2))
+    print(
+        json.dumps(
+            {"output": str(output), "observations": len(result["observations"]), "coverage": result["coverage"]},
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

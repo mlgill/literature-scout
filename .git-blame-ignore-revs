@@ -1,0 +1,5 @@
+# Formatting-only commits (npm run format). Use: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Apply Prettier to the JavaScript and TypeScript sources
+a1ee9bb4ed6c7ab0b79e80c0396311c22dd54782
+# Apply ruff format to the Python scripts
+8cc0a5444839be2732a324bb3ac828b77de21d18

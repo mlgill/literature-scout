@@ -61,8 +61,18 @@ function makeFixture(root) {
     updated_on: "2026-10-04",
     scope: ["synthetic-scope-a", "synthetic-scope-b"],
     feedback: [
-      { doi: "10.5555/pilot-state", title: "Synthetic explicit preference", verdict: "interesting", basis: "explicit synthetic test input" },
-      { doi: "10.5555/pilot-state-2", title: "Synthetic unassessed preference", verdict: "maybe", basis: "explicit synthetic test input" },
+      {
+        doi: "10.5555/pilot-state",
+        title: "Synthetic explicit preference",
+        verdict: "interesting",
+        basis: "explicit synthetic test input",
+      },
+      {
+        doi: "10.5555/pilot-state-2",
+        title: "Synthetic unassessed preference",
+        verdict: "maybe",
+        basis: "explicit synthetic test input",
+      },
     ],
     themes: [
       { id: "synthetic-theme-1", basis: "inferred", description: "Synthetic theme only", terms: ["fixture term"] },
@@ -90,7 +100,10 @@ function makeFixture(root) {
     files: [],
   });
   const verifiedDownloadEvidence = evidenceFor("verified-download", { file: "synthetic.pdf", check: "verified" });
-  const blockedDownloadEvidence = evidenceFor("blocked-download", { file: "synthetic-supplement.bin", check: "blocked" });
+  const blockedDownloadEvidence = evidenceFor("blocked-download", {
+    file: "synthetic-supplement.bin",
+    check: "blocked",
+  });
 
   const commonEvent = {
     schema_version: 1,
@@ -184,7 +197,14 @@ function migrationDirectory(root, name, migrations) {
 }
 
 function runMigration(binary, dataDir, migrationsDir, extraEnvironment = {}, input) {
-  const args = ["migrate", "up", `--dir=${dataDir}`, `--migrationsDir=${migrationsDir}`, `--hooksDir=${path.join(projectRoot, "pb_hooks")}`, "--automigrate=0"];
+  const args = [
+    "migrate",
+    "up",
+    `--dir=${dataDir}`,
+    `--migrationsDir=${migrationsDir}`,
+    `--hooksDir=${path.join(projectRoot, "pb_hooks")}`,
+    "--automigrate=0",
+  ];
   return spawnSync(binary, args, {
     cwd: projectRoot,
     encoding: "utf8",
@@ -293,10 +313,16 @@ function compareExport(directory, manifest) {
   assert.equal(summary.unresolved_uncertain_count, 0);
 
   for (const row of manifest.intake_events) {
-    assert.deepEqual(fs.readFileSync(path.join(directory, "intake_events", `${row.event_id}.json`)), Buffer.from(row.content, "utf8"));
+    assert.deepEqual(
+      fs.readFileSync(path.join(directory, "intake_events", `${row.event_id}.json`)),
+      Buffer.from(row.content, "utf8"),
+    );
   }
   for (const row of manifest.download_events) {
-    assert.deepEqual(fs.readFileSync(path.join(directory, "download_events", `${row.event_id}.json`)), Buffer.from(row.content, "utf8"));
+    assert.deepEqual(
+      fs.readFileSync(path.join(directory, "download_events", `${row.event_id}.json`)),
+      Buffer.from(row.content, "utf8"),
+    );
   }
   for (const item of manifest.evidence) {
     const exported = fs.readFileSync(path.join(directory, "evidence", `${item.sha256}.blob`));
@@ -304,11 +330,17 @@ function compareExport(directory, manifest) {
     assert.equal(sha256(exported), item.sha256);
   }
   for (let i = 0; i < JSON.parse(manifest.profile.content).feedback.length; i += 1) {
-    const exported = fs.readFileSync(path.join(directory, "profile_feedback", `${String(i).padStart(4, "0")}.json`), "utf8");
+    const exported = fs.readFileSync(
+      path.join(directory, "profile_feedback", `${String(i).padStart(4, "0")}.json`),
+      "utf8",
+    );
     assert.deepEqual(JSON.parse(exported), JSON.parse(manifest.profile.content).feedback[i]);
   }
   for (let i = 0; i < JSON.parse(manifest.profile.content).themes.length; i += 1) {
-    const exported = fs.readFileSync(path.join(directory, "inferred_themes", `${String(i).padStart(4, "0")}.json`), "utf8");
+    const exported = fs.readFileSync(
+      path.join(directory, "inferred_themes", `${String(i).padStart(4, "0")}.json`),
+      "utf8",
+    );
     assert.deepEqual(JSON.parse(exported), JSON.parse(manifest.profile.content).themes[i]);
   }
 }
@@ -328,7 +360,14 @@ function createBaseMigrationDirectory(root, name) {
 }
 
 function startGatedMigration(binary, dataDir, migrationsDir, extraEnvironment = {}) {
-  const args = ["migrate", "up", `--dir=${dataDir}`, `--migrationsDir=${migrationsDir}`, `--hooksDir=${path.join(projectRoot, "pb_hooks")}`, "--automigrate=0"];
+  const args = [
+    "migrate",
+    "up",
+    `--dir=${dataDir}`,
+    `--migrationsDir=${migrationsDir}`,
+    `--hooksDir=${path.join(projectRoot, "pb_hooks")}`,
+    "--automigrate=0",
+  ];
   const spec = JSON.stringify({
     binary,
     args,
@@ -353,8 +392,12 @@ function startGatedMigration(binary, dataDir, migrationsDir, extraEnvironment = 
   });
   let stdout = "";
   let stderr = "";
-  child.stdout.setEncoding("utf8").on("data", (chunk) => { stdout += chunk; });
-  child.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
+  child.stdout.setEncoding("utf8").on("data", (chunk) => {
+    stdout += chunk;
+  });
+  child.stderr.setEncoding("utf8").on("data", (chunk) => {
+    stderr += chunk;
+  });
   const spawned = new Promise((resolve, reject) => {
     child.once("spawn", resolve);
     child.once("error", reject);
@@ -366,7 +409,9 @@ function startGatedMigration(binary, dataDir, migrationsDir, extraEnvironment = 
     child,
     spawned,
     completed,
-    release() { child.stdin.end("go"); },
+    release() {
+      child.stdin.end("go");
+    },
   };
 }
 
@@ -412,7 +457,14 @@ async function testInterruptedMigration(binary, root, manifest, env) {
     [importMigration, "1700000001_import_manifest.js"],
     [crashMigrationPath, "1700000003_interrupt_before_commit.js"],
   ]);
-  const args = ["migrate", "up", `--dir=${dataDir}`, `--migrationsDir=${crashMigrations}`, `--hooksDir=${path.join(projectRoot, "pb_hooks")}`, "--automigrate=0"];
+  const args = [
+    "migrate",
+    "up",
+    `--dir=${dataDir}`,
+    `--migrationsDir=${crashMigrations}`,
+    `--hooksDir=${path.join(projectRoot, "pb_hooks")}`,
+    "--automigrate=0",
+  ];
   let resolveMarker;
   let rejectMarker;
   let markerDone = false;
@@ -452,7 +504,11 @@ async function testInterruptedMigration(binary, root, manifest, env) {
     });
     await markerReached;
     assert.equal(fs.readFileSync(markerPath, "utf8"), "ready");
-    assert.equal(child.kill("SIGKILL"), true, "the dedicated synthetic migration process must be running at the barrier");
+    assert.equal(
+      child.kill("SIGKILL"),
+      true,
+      "the dedicated synthetic migration process must be running at the barrier",
+    );
     termination = await closed;
   } finally {
     watcher.close();
@@ -494,7 +550,12 @@ async function testConcurrentReplayAndConflict(binary, root, fixtureRoot, manife
   const retryableLock = /database (?:table )?is locked|SQLITE_BUSY/i;
   for (const result of replayResults) {
     if (result.signal) throw new Error("concurrent_replay_worker_signaled");
-    if (result.code !== 0) assert.match(`${result.stdout}\n${result.stderr}`, retryableLock, "concurrent replay may only fail from SQLite lock contention");
+    if (result.code !== 0)
+      assert.match(
+        `${result.stdout}\n${result.stderr}`,
+        retryableLock,
+        "concurrent replay may only fail from SQLite lock contention",
+      );
   }
   applyMigrations(binary, replayDb, replayMigrations, env);
   const replayExportMigrations = migrationDirectory(root, "concurrent-replay-export-migrations", [
@@ -522,7 +583,10 @@ async function testConcurrentReplayAndConflict(binary, root, fixtureRoot, manife
   for (const result of conflictResults) {
     if (result.signal) throw new Error("concurrent_conflict_worker_signaled");
     assert.notEqual(result.code, 0, "same-ID changed-payload replay must not succeed");
-    assert.match(`${result.stdout}\n${result.stderr}`, /download_immutable_event_conflict|database (?:table )?is locked|SQLITE_BUSY/i);
+    assert.match(
+      `${result.stdout}\n${result.stderr}`,
+      /download_immutable_event_conflict|database (?:table )?is locked|SQLITE_BUSY/i,
+    );
   }
   expectMigrationFailure(binary, conflictDb, conflictMigrations, "download_immutable_event_conflict", conflictEnv);
   const conflictExportMigrations = migrationDirectory(root, "concurrent-conflict-export-migrations", [
@@ -547,7 +611,8 @@ function testUnavailableDatabase(binary, root) {
 
 async function main() {
   const [mode, pocketbaseArg] = process.argv.slice(2);
-  if (mode !== "test-offline" || !pocketbaseArg) throw new Error("usage: offline-test.mjs test-offline ABSOLUTE_POCKETBASE_BINARY");
+  if (mode !== "test-offline" || !pocketbaseArg)
+    throw new Error("usage: offline-test.mjs test-offline ABSOLUTE_POCKETBASE_BINARY");
   const binary = requireAbsolute(pocketbaseArg, "pocketbase_binary");
   const version = execFileSync(binary, ["--version"], { encoding: "utf8", maxBuffer: 1024 * 1024 });
   assert.equal(version.trim(), "pocketbase version 0.40.4");
@@ -588,7 +653,9 @@ async function main() {
       [importMigration, "1700000003_conflict_reimport.js"],
     ]);
     const conflictManifestPath = writeManifest(fixtureRoot, mutateDownloadManifest(manifest));
-    expectMigrationFailure(binary, conflictDb, conflictMigrations, "download_immutable_event_conflict", { READCUBE_PILOT_MANIFEST: conflictManifestPath });
+    expectMigrationFailure(binary, conflictDb, conflictMigrations, "download_immutable_event_conflict", {
+      READCUBE_PILOT_MANIFEST: conflictManifestPath,
+    });
     const conflictExportDir = path.join(tempRoot, "conflict-export");
     const conflictExportMigrations = migrationDirectory(tempRoot, "conflict-export-migrations", [
       [schemaMigration, "1700000000_create_pilot_collections.js"],
@@ -602,7 +669,11 @@ async function main() {
       ["evidence-byte-length-mismatch", evidenceByteLengthMismatchManifest(manifest), "evidence_byte_length_mismatch"],
       ["orphan-resolution", orphanResolutionManifest(manifest), "orphan_or_unrelated_resolution"],
       ["extracted-field-mismatch", extractedFieldMismatchManifest(manifest), "intake_extracted_fields_mismatch"],
-      ["wrong-saved-evidence-identity", wrongSavedEvidenceIdentityManifest(manifest), "saved_evidence_identity_key_mismatch"],
+      [
+        "wrong-saved-evidence-identity",
+        wrongSavedEvidenceIdentityManifest(manifest),
+        "saved_evidence_identity_key_mismatch",
+      ],
     ];
     for (const [name, badManifest, errorCode] of negativeCases) {
       const dataDir = newDataDirectory(tempRoot, `${name}-data`);
@@ -613,7 +684,9 @@ async function main() {
         [schemaMigration, "1700000000_create_pilot_collections.js"],
         [importMigration, "1700000001_import_manifest.js"],
       ]);
-      expectMigrationFailure(binary, dataDir, failingMigrations, errorCode, { READCUBE_PILOT_MANIFEST: badManifestPath });
+      expectMigrationFailure(binary, dataDir, failingMigrations, errorCode, {
+        READCUBE_PILOT_MANIFEST: badManifestPath,
+      });
       const emptyMigrationPath = path.join(tempRoot, `${name}-assert-empty.js`);
       writeNew(emptyMigrationPath, assertEmptyMigrationSource());
       const assertEmptyMigrations = migrationDirectory(tempRoot, `${name}-assert-empty-migrations`, [
@@ -647,7 +720,8 @@ async function main() {
       const failedExport = runMigration(binary, dataDir, exportMigrations, { READCUBE_PILOT_EXPORT_DIR: exportDir });
       if (failedExport.error) throw failedExport.error;
       assert.notEqual(failedExport.status, 0, `${name}_must_fail_without_overwrite`);
-      if (name === "occupied-directory") assert.equal(fs.readFileSync(path.join(exportDir, "profile.json"), "utf8"), "preserve-existing-export\n");
+      if (name === "occupied-directory")
+        assert.equal(fs.readFileSync(path.join(exportDir, "profile.json"), "utf8"), "preserve-existing-export\n");
       else {
         assert.equal(fs.lstatSync(exportDir).isSymbolicLink(), true);
         assert.equal(fs.existsSync(exportTarget), false);
@@ -658,29 +732,31 @@ async function main() {
     await testConcurrentReplayAndConflict(binary, tempRoot, fixtureRoot, manifest, env);
     testUnavailableDatabase(binary, tempRoot);
 
-    process.stdout.write(JSON.stringify({
-      result: "pass",
-      pocketbase_version: version.trim(),
-      checks: [
-        "native migration import and export",
-        "same-payload replay creates no duplicates",
-        "same event ID with changed payload conflicts without partial writes",
-        "tampered evidence is rejected before writes",
-        "mismatched evidence byte lengths are rejected before writes",
-        "orphan resolve edges are rejected before writes",
-        "extracted status mismatch is rejected before writes",
-        "saved evidence identifiers must overlap the canonical event identity",
-        "explicit feedback and inferred themes stay separate",
-        "uncertain status history and verified resolve edges survive export",
-        "all collection API rules remain null",
-        "profile, event, and evidence bytes round-trip exactly",
-        "occupied export paths and dangling symlink targets are never overwritten",
-        "a process killed after a synthetic write but before migration commit leaves no partial records",
-        "two same-payload migration processes dispatched behind a start gate leave a byte-exact export after serial recovery replay",
-        "two changed-payload processes dispatched behind a start gate fail safely and leave a byte-exact export",
-        "an unavailable database path fails closed without altering the blocking file",
-      ],
-    }) + "\n");
+    process.stdout.write(
+      JSON.stringify({
+        result: "pass",
+        pocketbase_version: version.trim(),
+        checks: [
+          "native migration import and export",
+          "same-payload replay creates no duplicates",
+          "same event ID with changed payload conflicts without partial writes",
+          "tampered evidence is rejected before writes",
+          "mismatched evidence byte lengths are rejected before writes",
+          "orphan resolve edges are rejected before writes",
+          "extracted status mismatch is rejected before writes",
+          "saved evidence identifiers must overlap the canonical event identity",
+          "explicit feedback and inferred themes stay separate",
+          "uncertain status history and verified resolve edges survive export",
+          "all collection API rules remain null",
+          "profile, event, and evidence bytes round-trip exactly",
+          "occupied export paths and dangling symlink targets are never overwritten",
+          "a process killed after a synthetic write but before migration commit leaves no partial records",
+          "two same-payload migration processes dispatched behind a start gate leave a byte-exact export after serial recovery replay",
+          "two changed-payload processes dispatched behind a start gate fail safely and leave a byte-exact export",
+          "an unavailable database path fails closed without altering the blocking file",
+        ],
+      }) + "\n",
+    );
   } finally {
     fs.rmSync(tempRoot, { recursive: true, force: true });
   }

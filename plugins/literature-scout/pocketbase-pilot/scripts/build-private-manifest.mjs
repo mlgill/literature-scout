@@ -26,7 +26,9 @@ function checkNoCredentialFields(value) {
   }
   if (value && typeof value === "object") {
     for (const [key, item] of Object.entries(value)) {
-      if (/(?:password|secret|session|cookie|authorization|access[_-]?token|refresh[_-]?token|api[_-]?key)/i.test(key)) {
+      if (
+        /(?:password|secret|session|cookie|authorization|access[_-]?token|refresh[_-]?token|api[_-]?key)/i.test(key)
+      ) {
         throw new Error("credential_like_field_in_source");
       }
       checkNoCredentialFields(item);
@@ -42,7 +44,10 @@ function ensurePrivateParent(outputPath) {
 
 async function main() {
   const args = process.argv.slice(2);
-  if (args.length !== 4) throw new Error("usage: build-private-manifest.mjs ABS_SOURCE_ROOT ABS_OUTPUT_FILE ABS_INTAKE_VALIDATOR ABS_DOWNLOAD_VALIDATOR");
+  if (args.length !== 4)
+    throw new Error(
+      "usage: build-private-manifest.mjs ABS_SOURCE_ROOT ABS_OUTPUT_FILE ABS_INTAKE_VALIDATOR ABS_DOWNLOAD_VALIDATOR",
+    );
   const [sourceRootArg, outputFileArg, intakeValidatorArg, downloadValidatorArg] = args;
   const sourceRoot = absolute(sourceRootArg, "source_root");
   const outputFile = absolute(outputFileArg, "manifest_output");
@@ -70,7 +75,8 @@ async function main() {
     const { bytes, content } = readBytes(absolutePath);
     const sha = sha256(bytes);
     if (sha !== expectedHash) throw new Error("evidence_hash_changed_after_validation");
-    if (!evidenceByPath.has(absolutePath)) evidenceByPath.set(absolutePath, { path: absolutePath, sha256: sha, byte_length: bytes.byteLength, content });
+    if (!evidenceByPath.has(absolutePath))
+      evidenceByPath.set(absolutePath, { path: absolutePath, sha256: sha, byte_length: bytes.byteLength, content });
   };
 
   const intakeRows = intakeValues.map((value) => {
@@ -79,7 +85,14 @@ async function main() {
     const sourcePath = path.join(intakeDirectory, `${value.event_id}.json`);
     const { bytes, content } = readBytes(sourcePath);
     if (JSON.parse(content).event_id !== value.event_id) throw new Error("intake_event_filename_payload_mismatch");
-    return { event_id: value.event_id, status: value.status, run_id: value.run_id, path: sourcePath, sha256: sha256(bytes), content };
+    return {
+      event_id: value.event_id,
+      status: value.status,
+      run_id: value.run_id,
+      path: sourcePath,
+      sha256: sha256(bytes),
+      content,
+    };
   });
   const downloadRows = downloadValues.map((value) => {
     checkNoCredentialFields(value);
@@ -87,14 +100,25 @@ async function main() {
     const sourcePath = path.join(downloadDirectory, `${value.event_id}.json`);
     const { bytes, content } = readBytes(sourcePath);
     if (JSON.parse(content).event_id !== value.event_id) throw new Error("download_event_filename_payload_mismatch");
-    return { event_id: value.event_id, outcome: value.outcome, role: value.role, method: value.method, path: sourcePath, sha256: sha256(bytes), content };
+    return {
+      event_id: value.event_id,
+      outcome: value.outcome,
+      role: value.role,
+      method: value.method,
+      path: sourcePath,
+      sha256: sha256(bytes),
+      content,
+    };
   });
 
   const sourceFiles = [
     { path: profilePath, sha256: sha256(profileRead.bytes) },
     ...intakeRows.map(({ path: sourcePath, sha256: digest }) => ({ path: sourcePath, sha256: digest })),
     ...downloadRows.map(({ path: sourcePath, sha256: digest }) => ({ path: sourcePath, sha256: digest })),
-    ...[...evidenceByPath.values()].map(({ path: evidencePath, sha256: digest }) => ({ path: evidencePath, sha256: digest })),
+    ...[...evidenceByPath.values()].map(({ path: evidencePath, sha256: digest }) => ({
+      path: evidencePath,
+      sha256: digest,
+    })),
   ];
   const manifest = {
     schema_version: 1,
@@ -111,14 +135,16 @@ async function main() {
   } finally {
     fs.closeSync(fd);
   }
-  process.stdout.write(JSON.stringify({
-    result: "manifest_written",
-    intake_events: intakeRows.length,
-    download_events: downloadRows.length,
-    unique_evidence_files: evidenceByPath.size,
-    source_files: sourceFiles.length,
-    source_bytes: sourceFiles.reduce((total, row) => total + fs.statSync(row.path).size, 0),
-  }) + "\n");
+  process.stdout.write(
+    JSON.stringify({
+      result: "manifest_written",
+      intake_events: intakeRows.length,
+      download_events: downloadRows.length,
+      unique_evidence_files: evidenceByPath.size,
+      source_files: sourceFiles.length,
+      source_bytes: sourceFiles.reduce((total, row) => total + fs.statSync(row.path).size, 0),
+    }) + "\n",
+  );
 }
 
 main().catch((error) => {

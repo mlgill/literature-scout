@@ -9,9 +9,16 @@
   "scripts": {
     "test": "node scripts/run-node-tests.mjs",
     "test:python": "uv run --no-project plugins/literature-scout/scripts/test-discovery-rank.py && uv run --no-project plugins/literature-scout/scripts/test-discovery-feeds.py",
-    "verify": "node plugins/literature-scout/pocketbase-pilot/scripts/test-reproducibility.mjs"
+    "verify": "node plugins/literature-scout/pocketbase-pilot/scripts/test-reproducibility.mjs",
+    "format:js": "prettier --write \"**/*.{mjs,js,cjs,ts}\"",
+    "format:js:check": "prettier --check \"**/*.{mjs,js,cjs,ts}\"",
+    "format:py": "uvx ruff@0.17.7 format .",
+    "format:py:check": "uvx ruff@0.17.7 format --check .",
+    "format": "npm run format:js && npm run format:py",
+    "format:check": "npm run format:js:check && npm run format:py:check"
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "playwright": "1.63.0",
+    "prettier": "3.10.2"
   }
 }
