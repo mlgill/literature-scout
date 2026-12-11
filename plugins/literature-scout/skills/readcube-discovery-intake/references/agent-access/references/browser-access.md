@@ -104,9 +104,10 @@ an MFA bypass or an indefinite-login guarantee.
 
 ## Opening URL lists with macOS Shortcuts
 
-`Website URL List` is a browser-only helper for the existing personal Chrome step
-of this hierarchy. Calling it through the native Shortcuts runner does not make
-the underlying browser work an API operation or override a required Edge session.
+If the invoking setup provides a `Website URL List` Shortcut, it is a browser-only
+helper for the existing personal Chrome step of this hierarchy. Calling it through
+the native Shortcuts runner does not make the underlying browser work an API operation
+or override a required Edge session.
 Use it when that access level is applicable and Chrome is already running with the
 approved profile. It validates comma-delimited HTTP(S) URLs, rejects embedded
 credentials and script URLs, removes exact duplicates, opens one new owned window

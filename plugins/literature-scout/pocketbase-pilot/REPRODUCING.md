@@ -9,7 +9,7 @@ This directory and `../skills/readcube-discovery-intake` contain the service and
 - Your own `workflow.json`, `deployment.json` and `provision.json`, copied from `../config/example-mac` and filled in with the machine's policy, identity references and paths. There is no configuration layering or inferred default.
 - Existing 1Password items and the approved Keychain reader. The source-controlled JSON contains references only, never credential values. Full database backups contain sensitive authentication state, including password hashes and token keys, as well as private research state. Protect those backups accordingly. Setup does not grant vault access or bypass native approval.
 
-On the current Mac, `deployment.local.json` and `provision.local.json` under `/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot` are runtime copies of the authoritative deployment/provision files. Installed workflow settings remain in `/Users/example/.codex/skills/readcube-discovery-intake/workflow-settings.json`, copied from authoritative `workflow.json`. Deployment paths remain unchanged; this does not relocate the live database.
+On the service host, `deployment.local.json` and `provision.local.json` in the deployment's `working_directory` are runtime copies of the authoritative deployment/provision files. Installed workflow settings are at the `settings` path in `deployment.json`, copied from authoritative `workflow.json`.
 
 Before current-machine backup/reconstruction, verify the runtime copies with `node plugins/literature-scout/scripts/verify-machine-config.mjs check-runtime ABS_CONFIG_DIRECTORY` from the checkout root. The check reads only non-secret configuration and fails on any byte drift; resolve differences explicitly instead of accepting a hidden local override. Update source first for future approved policy changes, then install the approved runtime copies separately.
 
@@ -34,7 +34,7 @@ node plugins/literature-scout/pocketbase-pilot/scripts/backup-service.mjs ABS_DE
 
 The helper checks the exact LaunchAgent definition and running state, unloads only that job, verifies no database files remain open, copies into a new private directory, checks source/destination hashes, and reloads the same job even if copying fails. It never force-kills a process or replaces a database. A failed reload requires immediate manual attention. Do not run discovery while this brief backup operation is in progress.
 
-The backup includes the pinned executable, deployed hooks and migrations, complete database, public directory, private settings and credential references, installed coordinator, and the explicitly named additional-state directories. Current configuration includes all private run receipts (including the 47-paper baseline), legacy intake history and legacy download history. The source profile's current content is in PocketBase; its historical source path remains provenance. ReadCube attachment bytes are not a complete part of this backup; library backups are a separate workflow.
+The backup includes the pinned executable, deployed hooks and migrations, complete database, public directory, private settings and credential references, installed coordinator, and the explicitly named additional-state directories. The example configuration's `additional_state` includes all private run receipts (including the accepted baseline), legacy intake history and legacy download history. The source profile's current content is in PocketBase; its historical source path remains provenance. ReadCube attachment bytes are not a complete part of this backup; library backups are a separate workflow.
 
 The final `service_reload: dispatched` result is not a health claim. After the helper exits, verify the local health endpoint and run a new authenticated workflow snapshot. Compare profile hash, head versions, event/evidence content and counts with the pre-backup snapshot. Inspect the actual listener to confirm loopback-only binding. Do not infer success from a loaded job alone.
 
@@ -79,9 +79,9 @@ The installer preserves the previous installed code/settings, writes the supplie
 
 ## Historical migration differences
 
-The first running pilot applied an older inline import validator and single-profile exporter. Its `1700000003_restore_export.js` is a second copy of that older exporter from the original recovery exercise. The deployed hook files match the maintained hooks. The newer source import delegates to the shared manifest validator; the newer exporter retains multiple profile revisions and the workflow head.
+A database created by the first pilot deployment can carry an older inline import validator and single-profile exporter, and a `1700000003_restore_export.js` migration (a second copy of that older exporter) that is not in this repository. Compare its deployed hook files with the maintained hooks. The newer source import delegates to the shared manifest validator; the newer exporter retains multiple profile revisions and the workflow head.
 
-Do not rewrite applied migration files and expect PocketBase to rerun them. Backups preserve the exact deployed migration directory. Fresh `init-copy` uses schema/import/workflow-access migrations only; exports are explicit offline operations, never startup side effects. The API acceptance suite validates the newer exporter on disposable stopped copies, including profile history and served restoration. No live migrations were rerun for this source-control cleanup.
+Do not rewrite applied migration files and expect PocketBase to rerun them. Backups preserve the exact deployed migration directory. Fresh `init-copy` uses schema/import/workflow-access migrations only; exports are explicit offline operations, never startup side effects. The API acceptance suite validates the newer exporter on disposable stopped copies, including profile history and served restoration.
 
 ## Tests and acceptance
 
@@ -113,10 +113,10 @@ The suites use disposable data, fixture accounts and simulated provider boundari
 
 `npm test` is the quick local loop and skips tests whose tools are absent; `npm run verify` is the full gate. The ReadCube MCP server's own checks belong to its repository.
 
-## First-round baseline
+## Accepted baseline
 
-The accepted set is the 47 current `_Intake Reading List` records as of 2026-10-04, with 202 exact tag assignments across ten tags. The private baseline directory contains a complete bibliography, membership manifest, two matching exact-record reads, user acceptance and `accepted-baseline.json`. Every record has explicit tags; missing tags are not converted to empty arrays. The reusable `../scripts/save-intake-baseline.mjs` refuses partial scope, changed records, missing membership or missing tag fields.
+The accepted baseline (`workflow_state.accepted_baseline`) records the papers the user accepted as the starting intake set, with their exact tag assignments. The private baseline directory contains a complete bibliography, membership manifest, two matching exact-record reads, the user's acceptance and `accepted-baseline.json`. Every record has explicit tags; missing tags are not converted to empty arrays. The reusable `../scripts/save-intake-baseline.mjs` refuses partial scope, changed records, missing membership or missing tag fields.
 
-No paper was imported, removed, retagged, rated or marked read by this reproducibility work. Additional discovery can be requested later. The baseline and its tags belong in private backups, not Git. It preserves attachment identities/descriptors, not all PDF bytes or annotation bodies; any later library restoration must retain that distinction.
+Saving a baseline packages two fresh connector reads offline; it does not import, remove, retag, rate or mark read any paper. The baseline and its tags belong in private backups, not Git. It preserves attachment identities/descriptors, not all PDF bytes or annotation bodies; any later library restoration must retain that distinction.
 
-NAS relocation, public exposure, scheduling and a second-host discovery installation remain outside this deployment.
+Moving the service to another host, public exposure, scheduling and a second-host discovery installation are outside this runbook.
