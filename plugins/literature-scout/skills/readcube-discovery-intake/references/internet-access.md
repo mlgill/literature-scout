@@ -2,9 +2,9 @@
 
 Read the bundled [shared access hierarchy](agent-access/references/browser-access.md)
 before internet-service work. Its troubleshooting and case links are included in
-this installation. This is the browser-only payload from the immutable
-`mlgill/mlgill-agent-plugins` commit in [source.json](agent-access/source.json), not a link
-to a mutable plugin cache or a separate maintenance installation.
+this installation. This is the browser-only payload whose file hashes are recorded in
+[source.json](agent-access/source.json), not a link to a mutable plugin cache or a
+separate maintenance installation.
 
 Apply these local workflow restrictions on top of the shared guidance:
 

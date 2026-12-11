@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { existsSync } from 'node:fs';
 import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { chromium } from 'playwright';
 const execute = promisify(execFile);
+// Playwright and its Chromium are development tools; report their absence by name instead of failing.
+const playwright = await import('playwright').catch((error: any) => { if (error?.code === 'ERR_MODULE_NOT_FOUND') return null; throw error; });
+const browserMissing = playwright === null ? 'not run: missing playwright package (run npm ci)'
+  : !existsSync(playwright.chromium.executablePath()) ? 'not run: missing Playwright Chromium (run npx playwright install chromium)' : false;
 
-test('packaged brief skill renders offline without node_modules, with working navigation and printable evidence', async t => {
+test('packaged brief skill renders offline without node_modules, with working navigation and printable evidence', { skip: browserMissing }, async t => {
   const root = await mkdtemp(join(tmpdir(), 'readcube-brief-browser-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const skill = join(root, 'skill');
@@ -16,7 +20,7 @@ test('packaged brief skill renders offline without node_modules, with working na
   const output = join(root, 'output');
   await execute(process.execPath, [join(skill, 'scripts/brief.mjs'), 'render', '--request', join(skill, 'assets/example-request.json'), '--evidence', join(skill, 'assets/example-evidence.json'), '--out', output], { cwd: root });
   const html = await readFile(join(output, 'brief.html'), 'utf8');
-  const browser = await chromium.launch();
+  const browser = await playwright!.chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const requests: string[] = [];

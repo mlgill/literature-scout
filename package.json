@@ -1,0 +1,20 @@
+{
+  "name": "literature-scout",
+  "private": true,
+  "type": "module",
+  "description": "Discovery, screening, research-brief and metadata-repair skills for ReadCube, with an optional PocketBase service.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node scripts/run-node-tests.mjs",
+    "test:python": "uv run --no-project plugins/literature-scout/scripts/test-discovery-rank.py && uv run --no-project plugins/literature-scout/scripts/test-discovery-feeds.py",
+    "verify": "node plugins/literature-scout/pocketbase-pilot/scripts/test-reproducibility.mjs"
+  },
+  "dependencies": {
+    "tough-cookie": "6.0.2"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

@@ -1,6 +1,6 @@
 # Source selection and acquisition
 
-Use [ReadCube research workflows](../../readcube-research-workflows/SKILL.md) and inspect live `get_status` before relying on an installed capability. Source checkout tests do not prove installed or live availability. Follow the bundled [internet-access policy and local restrictions](../../readcube-discovery-intake/references/internet-access.md) when a service needs browser access; the brief workflow adds no browser, credential or access-control bypass.
+Use the `readcube:readcube-research-workflows` skill and inspect live `get_status` before relying on an installed capability. Source checkout tests do not prove installed or live availability. Follow the bundled [internet-access policy and local restrictions](../../readcube-discovery-intake/references/internet-access.md) when a service needs browser access; the brief workflow adds no browser, credential or access-control bypass.
 
 ## Existing sources
 
@@ -8,7 +8,7 @@ Resolve the intended library and retain exact record IDs even when records share
 
 | Selection | Existing read path | Required boundary |
 | --- | --- | --- |
-| Exact records | `get_paper`, `list_documents` | Fetch only supplied records; preserve ordering and separate duplicate records. If “selected” means a browser selection, first use the existing [selection workflow](../../readcube-research-workflows/references/selected-papers.md). |
+| Exact records | `get_paper`, `list_documents` | Fetch only supplied records; preserve ordering and separate duplicate records. If “selected” means a browser selection, first use the existing selection workflow in the `readcube:readcube-research-workflows` skill (its `references/selected-papers.md`). |
 | Ordinary list | `list_lists`, `search_library` with that `listIds` entry | Verify list identity and current per-record `list_ids`; list `item_ids` is not authoritative membership. |
 | Smart list | `list_smart_lists`, `get_smart_list_papers` | Use saved rules and explicit fallback sort; retain definition, `complete` and `membershipStable`. Never substitute ordinary memberships. |
 | Tags, all | `search_library` with every requested tag | The tool applies AND to all supplied tags. Preserve exact tag strings and unknown-metadata results. |
