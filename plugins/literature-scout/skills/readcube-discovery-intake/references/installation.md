@@ -2,14 +2,14 @@
 
 The maintained source is `plugins/literature-scout/skills/readcube-discovery-intake` in this repository. PocketBase schema, hooks and service-management scripts are in `plugins/literature-scout/pocketbase-pilot`. An example non-secret Mac configuration is committed under `plugins/literature-scout/config/example-mac`. Keep passwords, tokens, databases, papers, receipts and exports outside Git.
 
-For a service-host Mac, a private copy of `plugins/literature-scout/config/example-mac/workflow.json`, filled in with exact paths and 1Password item references, is the authoritative policy and settings file. The adjacent `deployment.json` and `provision.json` hold the service and account-provisioning configuration. `workflow-settings.example.json` is only a template for other installations. Missing fields are not defaults. The installed skill reads its adjacent `workflow-settings.json`; checkout commands must set `READCUBE_WORKFLOW_SETTINGS` to an explicit configuration file. Neither the named Mac configuration nor the sample is selected silently.
+For a service-host Mac, a private copy of `plugins/literature-scout/config/example-mac/workflow.json`, filled in with exact paths and 1Password item references, is the authoritative policy and settings file. The adjacent `deployment.json` and `provision.json` hold the service and account-provisioning configuration. `workflow-settings.example.json` is only a template for other installations. Missing fields are not defaults. The installed skill reads its adjacent `workflow-settings.json`; checkout commands must set `READCUBE_WORKFLOW_SETTINGS` to an explicit configuration file. Neither the service host's configuration nor the sample is selected silently.
 
-A client on another computer can use the existing service-host PocketBase service without installing or hosting PocketBase locally. Supply a separately reviewed settings file with the approved private HTTPS service origin, restricted workflow account references, that computer's credential reader, and its own private run/download/baseline paths. Do not copy the named service-host Mac's loopback origin or absolute paths onto the second Mac. Missing reachability or authentication fails closed; never silently switch to local files. The service-host configuration remains authoritative only for its named host. Native credential approval and the managed computer's existing authenticated browser restriction still apply.
+A client on another computer can use the PocketBase service on the service host without installing or hosting PocketBase locally. Supply a separately reviewed settings file with the approved private HTTPS service origin, restricted workflow account references, that computer's credential reader, and its own private run/download/baseline paths. Do not copy the service host's loopback origin or absolute paths onto the client. Missing reachability or authentication fails closed; never silently switch to local files. The service host's configuration remains authoritative only for that host. Native credential approval and the managed computer's existing authenticated browser restriction still apply.
 
 ## Minimal remote client, including a managed computer
 
 The client needs Node.js 22.18 or later, a checkout of this repository, the ReadCube plugin, the approved native
-1Password CLI/Keychain integration, and network access to the existing service host.
+1Password CLI/Keychain integration, and network access to the service host.
 The installed discovery skill includes its credential reader and a bundled
 browser-policy payload; no separate `agent-access` installation is needed. Other research
 connectors remain separately configured tools, as required by the requested work.
@@ -36,7 +36,7 @@ storage, verifies the installation and bundled policy hashes, validates the topi
 vocabulary, and checks the configured credential executables without running them.
 It preserves the settings bytes and does not read credentials, call the network,
 start a service, provision an account, migrate state or create a schedule. These
-remote-only restrictions do not change the named service host's valid loopback setup.
+remote-only restrictions do not change the service host's valid loopback setup.
 
 A successful result is an offline configuration check. On the target computer,
 separately verify the active MCP's `get_status`/`connect_readcube` and an authorized

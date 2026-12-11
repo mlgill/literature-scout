@@ -10,7 +10,7 @@ The helper accepts the MCP inventory's `{name,count,paperIds}` entries directly.
 
 An unknown live tag has no established meaning: ask for its definition before automatic reuse. An absent defined tag must not be recreated implicitly. Retired tags remain excluded even if found live (the example retires `nms` as a mistake for `nmr`). Workflow markers are separate from scientific topics.
 
-Use existing topics additively when the paper provides supporting evidence. Ask the owner before creating, renaming, merging, retiring or materially broadening a topic. After an approved change, update this single maintained vocabulary and deploy it with the skill; verify the live change separately. All later use cases load the updated definitions. A new topic definition is not a recurring discovery subscription: do not write the interest profile or create scheduling configuration. Never bulk-retag older papers without the scoped request.
+Use existing topics additively when the paper provides supporting evidence. Ask the user before creating, renaming, merging, retiring or materially broadening a topic. After an approved change, update this single maintained vocabulary and deploy it with the skill; verify the live change separately. All later use cases load the updated definitions. A new topic definition is not a recurring discovery subscription: do not write the interest profile or create scheduling configuration. Never bulk-retag older papers without the scoped request.
 
 ## Replace the example vocabulary
 

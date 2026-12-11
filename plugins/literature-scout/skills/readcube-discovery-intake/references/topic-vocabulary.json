@@ -138,13 +138,13 @@
       "name": "reading-list",
       "kind": "workflow-marker",
       "include": "Workflow marker for newly imported intake papers, not a scientific topic.",
-      "exclude": "Never remove because metadata repair, topic tagging, reading or PDF retrieval is complete. Only the owner removes it, or explicitly asks for its removal."
+      "exclude": "Never remove because metadata repair, topic tagging, reading or PDF retrieval is complete. Only the user removes it, or explicitly asks for its removal."
     }
   ],
   "retired": [
     {
       "name": "nms",
-      "reason": "the owner confirmed this was a mistake for nmr; do not recreate.",
+      "reason": "the user confirmed this was a mistake for nmr; do not recreate.",
       "replacement": "nmr"
     }
   ]
