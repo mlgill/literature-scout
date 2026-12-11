@@ -11,7 +11,7 @@ This Mac-hosted service is the authoritative discovery workflow-state store afte
 - The active pilot database is a distinct copy of the validated restore database. For this run it lives at `/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/private-import-run-04/pilot-service-data`.
 - The validated stopped restore copy remains separate and untouched at `/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/private-import-run-04/private-restore-data`. Do not serve from or modify this backup.
 - Private state is kept outside the repository with owner-only directory/file permissions. Do not copy credentials, live library data, or generated exports into Git.
-- Actual non-secret policy and named Mac deployment configuration are maintained in `../config/example-mac`; runtime copies are verified byte-for-byte. This does not make database backups non-secret: they include authentication hashes/token keys and private research state.
+- An example of the non-secret policy and Mac deployment configuration is in `../config/example-mac`; a private copy filled in for the machine is verified byte-for-byte against its runtime copies. This does not make database backups non-secret: they include authentication hashes/token keys and private research state.
 - Keep PocketBase bound to `127.0.0.1:8091`. The authorized Tailscale Serve route proxies private HTTPS to that address; do not enable Funnel, router forwarding, public exposure or a second discovery runner.
 - The user LaunchAgent `/Users/example/Library/LaunchAgents/com.example.pocketbase-pilot.plist` starts PocketBase at login and restarts an exited process. It does not guarantee availability while the Mac is asleep, powered off or logged out. It has no dependency on Tailscale for local startup.
 
@@ -35,10 +35,10 @@ On this Mac, open `http://localhost:8091/_/` (or `http://127.0.0.1:8091/_/`). Ot
 
 The owner authorized an additional LAN endpoint on 2026-10-14: `http://10.0.0.29:8091`, with the admin dashboard at `http://10.0.0.29:8091/_/`. A separate Node HTTP proxy listens on that exact LAN address and forwards to the existing loopback PocketBase process. The discovery skill continues using `http://127.0.0.1:8091`; its HTTPS-or-loopback client validation, PocketBase deployment configuration and Tailscale route are unchanged. LAN access uses HTTP; use the existing Tailscale HTTPS address for encrypted access.
 
-The maintained proxy configuration is `../config/example-mac/lan-proxy.json`. From the checkout root, deploy or redeploy it with explicit absolute configuration and a new backup directory whose parent already exists:
+An example proxy configuration is `../config/example-mac/lan-proxy.json`; copy it and fill in the machine's values. From the checkout root, deploy or redeploy it with explicit absolute configuration and a new backup directory whose parent already exists:
 
 ```text
-node plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.mjs ABS_CHECKOUT/plugins/literature-scout/config/example-mac/lan-proxy.json NEW_PRIVATE_BACKUP_DIRECTORY
+node plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.mjs ABS_CONFIG_DIRECTORY/lan-proxy.json NEW_PRIVATE_BACKUP_DIRECTORY
 node --test plugins/literature-scout/pocketbase-pilot/scripts/lan-proxy.test.mjs plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.test.mjs
 ```
 

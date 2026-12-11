@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "binary": "/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/bin/pocketbase",
+  "data": "/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/data",
+  "hooks": "/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/hooks",
+  "migrations": "/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/migrations",
+  "public": "/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/public",
+  "logs": "/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/logs",
+  "working_directory": "/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot",
+  "plist": "/Users/example/Library/LaunchAgents/com.example.pocketbase-pilot.plist",
+  "settings": "/Users/example/.codex/skills/readcube-discovery-intake/workflow-settings.json",
+  "skill_directory": "/Users/example/.codex/skills/readcube-discovery-intake",
+  "provision": "/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/provision.local.json",
+  "uid": 501,
+  "port": 8091,
+  "label": "com.example.pocketbase-pilot",
+  "origins": ["http://127.0.0.1:8091", "http://localhost:8091", "https://example-mac.tailnet.example"],
+  "additional_state": [
+    {"name": "runs", "path": "/Users/example/.local/state/readcube-discovery-intake/runs"},
+    {"name": "legacy-events", "path": "/Users/example/.local/state/readcube-discovery-intake/events"},
+    {"name": "legacy-downloads", "path": "/Users/example/.local/state/readcube-discovery-intake/download-history"}
+  ]
+}
