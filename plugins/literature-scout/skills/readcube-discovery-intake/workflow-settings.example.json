@@ -35,7 +35,7 @@
     "profile": "/ABSOLUTE_PRIVATE_STATE/interest-profile.json",
     "history": "/ABSOLUTE_PRIVATE_STATE/events",
     "runs": "/ABSOLUTE_PRIVATE_STATE/runs",
-    "accepted_baseline": "/ABSOLUTE_PRIVATE_STATE/runs/first-round-baseline-2026-10-04/accepted-baseline.json"
+    "accepted_baseline": "/ABSOLUTE_PRIVATE_STATE/runs/accepted-baseline/accepted-baseline.json"
   },
   "intake": {
     "import_relevant_open_access_on_requested_run": true,
