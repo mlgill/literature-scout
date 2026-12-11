@@ -38,13 +38,15 @@ The research brief renderer uses only Node built-ins and writes HTML that you pr
 
 The project is developed and fully tested on macOS. CI runs the test suite on Linux (Ubuntu), where the parts that do not require macOS should run but have had no use beyond the tests; the macOS-only tests are skipped there. Windows is untested.
 
+In practice a deployment needs a Mac: every step that reads a credential (so every discovery run), the PocketBase service and its backups, and OCR require macOS, and the service's pinned PocketBase build is for Apple silicon (darwin arm64). What runs on Linux is the intake coordinator with `files` storage, the research brief renderer, the LAN proxy, and the Python ranking helper and feed collector.
+
 | Part | Requires macOS | Reason in the code |
 | --- | --- | --- |
 | Credential reads: the discovery collector, the Scite script, the PocketBase client and Kopia backups | Yes | [`onepassword-reader.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/onepassword-reader.mjs) reads the 1Password service account token from the macOS Keychain with `security find-generic-password`. |
 | The PocketBase service scripts: setup, backup, restore checks, Kopia backups, the LAN proxy installer and `npm run verify` | Yes | They check that the PocketBase binary matches the pinned darwin arm64 build ([`runtime-lock.json`](plugins/literature-scout/pocketbase-pilot/runtime-lock.json)), manage launchd jobs with `launchctl`, or read launchd property lists with `plutil`. |
-| OCR of scanned PDFs | Yes | It uses Nitro PDF Pro, a macOS application. |
+| OCR of scanned PDFs | Yes | It runs through the `readcube` plugin's `nitro-ocr` helper, which requires macOS and Nitro PDF Pro. |
 | The intake coordinator with `files` storage, the research brief renderer, the LAN proxy itself, and the Python ranking helper and feed collector | No | No macOS command or platform check; their tests run in the Linux CI job. |
-| Metadata repair | Not set by this repository | The skill has no script here; it works through the `readcube` plugin and the agent's tools. Direct Scite API calls read the key with the credential reader above, which requires macOS. |
+| Metadata repair | No code in this repository | The skill has no script here; it works through the `readcube` plugin and the agent's tools. Direct Scite API calls read the key with the credential reader above, which requires macOS. |
 
 ## Install
 
