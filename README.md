@@ -141,4 +141,4 @@ npm run test:python
 
 ## License
 
-Source-available under [CC BY-NC-SA 4.0](LICENSE): you may use, adapt and share it for noncommercial purposes, with attribution, under the same license. It is not open source, because the license forbids commercial use. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Source-available under [CC BY-NC-SA 4.0](LICENSE): you may use, adapt and share it for noncommercial purposes, with attribution, under the same license. It is not open source, because the license forbids commercial use. The cookie library copied under the discovery skill's [`scripts/vendor/`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/vendor/) is third-party code under its own licenses: `tough-cookie` under BSD-3-Clause and `tldts` under MIT. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
