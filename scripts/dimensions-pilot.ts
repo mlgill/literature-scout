@@ -2,15 +2,13 @@
 // https://app.readcube.com/chunk-2M5BD7G4.js (transport)
 // https://app.readcube.com/chunk-J2MQ462C.js (recommendation from_date and query syntax)
 // Credentials and cookies stay in memory; output is a narrow bibliographic projection.
-import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { credentialsFromOnePassword } from '../plugins/readcube/src/credentials.ts';
+import {readOnePasswordCredential} from '../plugins/literature-scout/skills/readcube-discovery-intake/scripts/onepassword-reader.mjs';
 import {readDiscoverySettings,assertDiscoveryWindow,validateDiscovery,recommendationRange} from '../plugins/literature-scout/skills/readcube-discovery-intake/scripts/discovery-window.mjs';
 import {resolveWorkflowRequest,validateComposition} from '../plugins/literature-scout/skills/readcube-discovery-intake/scripts/workflow-request.mjs';
-const require = createRequire(new URL('../plugins/readcube/package.json', import.meta.url));
-const { CookieJar } = require('tough-cookie');
 const [item, vault, library, agentsList, retroList, from, through, output] = process.argv.slice(2);
 const requestMode=agentsList==='--request';
 const isCli=process.argv[1]!==undefined && import.meta.url===pathToFileURL(resolve(process.argv[1])).href;
@@ -21,7 +19,7 @@ if (isCli && (![item,vault].every(v=>typeof v==='string' && /^[a-z0-9]{26}$/.tes
     (requestMode&&(!retroList||!from||!through||output!==undefined)))) {
   throw new Error('Explicit item vault library agentsList retroList from through output arguments required');
 }
-const jar = new CookieJar();
+let jar:any;
 const login = 'https://services.readcube.com/authentication/login';
 async function request(url:string, options:RequestInit) {
   let response:Response;
@@ -108,7 +106,10 @@ async function main(){
  if(!requestMode)assertDiscoveryWindow(settings,from,through);
  const window=workflow.effective.window,discovery_policy=validateDiscovery(settings),range=recommendationRange(settings,window.end);
  const topics=workflow.effective.topics,outputDirectory=requestMode?through:output;
- const credentials=await credentialsFromOnePassword(item,vault);
+ // The discovery skill's reader: Keychain service token, then `op read` of the login item's username and password fields.
+ const field=(name:string)=>readOnePasswordCredential(`op://${vault}/${item}/${name}`,spawnSync,process.env,settings.credential_reader);
+ const credentials={email:field('username'),password:field('password')};
+ const { CookieJar } = await import('tough-cookie');jar=new CookieJar();
  const auth=await request(login,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
    body:new URLSearchParams({client:'webapp',api:'',client_version:'',...credentials})});
  if(!auth.user?.id)throw new Error('authentication_failed');
