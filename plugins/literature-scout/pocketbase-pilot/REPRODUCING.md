@@ -85,13 +85,13 @@ Do not rewrite applied migration files and expect PocketBase to rerun them. Back
 
 ## Tests and acceptance
 
-Run all local code checks with the canonical package command from `plugins/readcube`:
+Run all local code checks from the repository root:
 
 ```text
 READCUBE_KOPIA_TEST_BINARY=ABS_KOPIA_BINARY npm run verify -- ABS_PINNED_BINARY NEW_PRIVATE_VERIFICATION_DIRECTORY
 ```
 
-This delegates to `scripts/test-reproducibility.mjs`; the direct script entrypoint remains available. Supply absolute paths, with a new verification directory under an existing owner-only parent. It requires the already installed `uv`, the pinned PocketBase binary, locked package development dependencies, and the pinned Chromium test browser (`npx playwright install chromium` in `plugins/readcube`). It typechecks and builds before running bundled MCP and real-browser HTML tests, then automatically discovers every Node test in the coordinator, package-script, repository-script and PocketBase-script directories, runs offline migrations and both Python suites. Missing prerequisites fail rather than skip. It stops on a failed suite and saves private logs plus hashes of the tested source, fixtures, configuration, lockfile and built bundles. It adds no job timeouts or packages while running.
+This delegates to `scripts/test-reproducibility.mjs`; the direct script entrypoint remains available. Supply absolute paths, with a new verification directory under an existing owner-only parent. It requires the already installed `uv`, the pinned PocketBase binary, a Kopia binary, the locked development dependencies (`npm ci`), and the pinned Chromium test browser (`npx playwright install chromium`). It discovers every Node test in the research-brief, browser-test, coordinator, project-script, repository-script and PocketBase-script directories, then runs offline migrations and both Python suites. A skipped test fails the gate, so missing prerequisites fail rather than skip. It stops on a failed suite and saves private logs plus hashes of the tested source, fixtures, configuration, lockfile and built bundles. It adds no job timeouts or packages while running.
 
 PocketBase API acceptance here starts only disposable loopback fixture services, with generated test accounts and fresh temporary databases. No existing service, production database, private credentials, authenticated browser profile or live ReadCube library is used. Real service-restoration readback, live library/provider acceptance and scheduled end-to-end runs remain separately authorized gates; a green offline result does not claim those outcomes.
 
@@ -111,7 +111,7 @@ uv run plugins/literature-scout/scripts/test-discovery-feeds.py
 
 The suites use disposable data, fixture accounts and simulated provider boundaries. They test permission denial, version conflicts, immutable replay, lost acknowledgements, worker interruption, invalid evidence, stopped-copy restoration, private copying and installation. They do not perform production imports, paid acquisition, real provider-failure injection, or scheduled discovery.
 
-The MCP package's `npm test` is a focused core suite, not the full gate; use `npm run check && npm run build && npm test` for local iteration. The canonical `npm run verify` already includes those checks in that order. This source checkpoint does not itself upgrade or activate the MCP in existing chats.
+`npm test` is the quick local loop and skips tests whose tools are absent; `npm run verify` is the full gate. The ReadCube MCP server's own checks belong to its repository.
 
 ## First-round baseline
 
