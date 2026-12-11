@@ -29,19 +29,26 @@ const oneOf=values=>input=>values.includes(input);
 const reference=input=>typeof input==='string'&&/^[a-z0-9]{26}$/.test(input);
 const absolute=input=>typeof input==='string'&&path.isAbsolute(input)&&path.normalize(input)===input;
 const origin=input=>{try{const u=new URL(input);return !u.username&&!u.password&&u.origin===input&&(u.protocol==='https:'||(u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname)));}catch{return false;}};
-const fields=validators=>input=>object(input)&&Object.keys(input).length===Object.keys(validators).length&&Object.entries(validators).every(([key,valid])=>Object.hasOwn(input,key)&&valid(input[key]));
+const join=(at,key)=>at?`${at}.${key}`:key;
+// A predicate returns a boolean; fields() returns the paths of the settings that fail, so a check can name each one.
+const problems=(valid,input,at)=>{const result=valid(input,at);return Array.isArray(result)?result:result?[]:[at];};
+const fields=validators=>(input,at='')=>!object(input)?[at]:[...Object.keys(input).filter(key=>!Object.hasOwn(validators,key)).map(key=>join(at,key)),
+  ...Object.entries(validators).flatMap(([key,valid])=>Object.hasOwn(input,key)?problems(valid,input[key],join(at,key)):[join(at,key)])];
 const array=valid=>input=>Array.isArray(input)&&input.length>0&&input.every(valid);
 const bool=input=>typeof input==='boolean';
 const composition=input=>{try{validateComposition({composition:input});return true;}catch{return false;}};
+// files keeps history in local JSON and has no service fields; pocketbase names the service and its account.
+const filesStorage=fields({backend:literal('files')});
+const pocketbaseStorage=fields({backend:literal('pocketbase'),base_url:origin,auth_collection:literal('discovery_workflows'),onepassword_vault_id:reference,onepassword_item_id:reference,identity_field:literal('username'),password_field:literal('password')});
 const workflowSchema=fields({
   schema_version:literal(1),topic_vocabulary_path:text,composition,
   discovery:fields({lookback_months:positive}),
   downloads:fields({history:absolute,allowed_methods:array(oneOf(['direct','playwright-headless','playwright-visible','desktop'])),desktop_requires_explicit_request:bool,desktop_policy:literal('last_resort_for_authorized_paper_downloads')}),
-  workflow_state:fields({storage:fields({backend:literal('pocketbase'),base_url:origin,auth_collection:literal('discovery_workflows'),onepassword_vault_id:reference,onepassword_item_id:reference,identity_field:literal('username'),password_field:literal('password')}),profile:absolute,history:absolute,runs:absolute,accepted_baseline:absolute}),
+  workflow_state:fields({storage:(input,at)=>object(input)&&input.backend==='files'?filesStorage(input,at):pocketbaseStorage(input,at),profile:absolute,history:absolute,runs:absolute,accepted_baseline:absolute}),
   intake:fields({import_relevant_open_access_on_requested_run:bool,attach_available_open_access_documents:bool,non_open_access_mode:literal('bibliographic_only_no_purchase')}),
   scite_recommendations:fields({onepassword_vault_id:reference,onepassword_item_id:reference,credential_field:literal('credential'),required_title_capability:literal('Recommend')}),
   acquisition:fields({provider:literal('article-galaxy'),allow_paid_acquisition:bool,require_purchase_confirmation:bool}),
-  credential_reader:fields({op_binary:absolute,security_binary:absolute,keychain_service:literal('readcube-vault-reader')}),
+  credential_reader:fields({op_binary:absolute,security_binary:absolute,keychain_service:text}),
 });
 // Template values from workflow-settings.example.json that a user must replace. Report every one by setting path.
 const placeholder=/REPLACE_WITH|ABSOLUTE_PRIVATE_STATE/;
@@ -50,4 +57,11 @@ export function unreplacedPlaceholders(value,prefix=''){
   if(value!==null&&typeof value==='object')return Object.entries(value).flatMap(([key,child])=>unreplacedPlaceholders(child,prefix?`${prefix}.${key}`:key));
   return [];
 }
-export function validateWorkflowSettings(settings){const left=unreplacedPlaceholders(settings);check(left.length===0,`placeholder_not_replaced: ${left.join(', ')}`);check(workflowSchema(settings),'unexpected_or_invalid_config_field');return settings;}
+// Every problem found, as [code, setting paths] pairs; a setting still holding a placeholder is reported only as that.
+export function settingsProblems(settings){
+  if(!object(settings))return [['settings_object_required',[]]];
+  const left=unreplacedPlaceholders(settings),invalid=workflowSchema(settings).filter(setting=>!left.includes(setting));
+  return [['placeholder_not_replaced',left],['invalid_setting',invalid]].filter(([,names])=>names.length>0);
+}
+export const describeProblems=list=>list.map(([code,names])=>names.length?`${code}: ${names.join(', ')}`:code).join('; ');
+export function validateWorkflowSettings(settings){const list=settingsProblems(settings);check(list.length===0,describeProblems(list));return settings;}

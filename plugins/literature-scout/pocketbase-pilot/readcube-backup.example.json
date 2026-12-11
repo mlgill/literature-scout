@@ -22,7 +22,7 @@
   "credential_reader": {
     "op_binary": "/opt/homebrew/bin/op",
     "security_binary": "/usr/bin/security",
-    "keychain_service": "readcube-vault-reader"
+    "keychain_service": "example-op-service-token"
   },
   "schedule": null,
   "retention": {"daily": 14, "weekly": 8, "monthly": 12, "latest": 0, "hourly": 0, "annual": 0},

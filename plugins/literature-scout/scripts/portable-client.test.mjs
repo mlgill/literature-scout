@@ -17,6 +17,7 @@ function clientFixture(t){
   config.workflow_state.storage.onepassword_item_id='b'.repeat(26);
   config.scite_recommendations.onepassword_vault_id='a'.repeat(26);
   config.scite_recommendations.onepassword_item_id='c'.repeat(26);
+  config.credential_reader.keychain_service='example-keychain-entry';
   for(const field of ['profile','history','runs','accepted_baseline'])config.workflow_state[field]=path.join(root,field);
   config.downloads.history=path.join(root,'downloads');
   const credentialCalls=path.join(root,'credential-calls');

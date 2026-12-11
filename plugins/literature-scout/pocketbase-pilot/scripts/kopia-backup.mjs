@@ -49,7 +49,7 @@ export function validateBackupConfig(c){
   check(typeof r.unique_id==='string'&&/^[a-f0-9]+$/.test(r.unique_id),'verified_repository_id_required');
   exact(c.credential_reader,['op_binary','security_binary','keychain_service']);
   absolute(c.credential_reader.op_binary);absolute(c.credential_reader.security_binary);
-  check(c.credential_reader.keychain_service==='readcube-vault-reader','approved_credential_reader_required');
+  check(typeof c.credential_reader.keychain_service==='string'&&c.credential_reader.keychain_service.trim(),'credential_setting_missing: credential_reader.keychain_service');
   return c;
 }
 

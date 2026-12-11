@@ -15,7 +15,8 @@ Apply these local workflow restrictions on top of the shared guidance:
   unavailable, stop and report it. This does not change public API/direct-download
   access that needs no single sign-on session.
 - Use the skill's bundled credential reader with the computer's explicit native
-  binary paths and existing `readcube-vault-reader` Keychain entry.
+  binary paths and the existing Keychain entry named by
+  `credential_reader.keychain_service`.
   Installation and offline verification never retrieve or create credentials.
 - Desktop control remains a last resort for authorized paper downloads. Other
   writes, purchases, human authentication gates and scheduling retain their own

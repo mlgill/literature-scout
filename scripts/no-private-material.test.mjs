@@ -32,7 +32,7 @@ const RESERVED_DOMAINS=['example','example.com','example.org','example.net','inv
 // Mailboxes that are not people: provider no-reply addresses.
 const NO_REPLY=/^(?:noreply|no-reply)@|@users\.noreply\.github\.com$/i;
 
-// Fixtures and example configuration that must stay. Each entry allows one kind of match, in one file, for the
+// Fixtures, example configuration and copied third-party code that must stay. Each entry allows one kind of match, in one file, for the
 // stated reason; nothing is allowed by loosening a pattern. `values` lists the exact matches that are allowed.
 const ALLOWLIST=[
   {file:'plugins/literature-scout/config/example-mac/lan-proxy.json',kind:'private IPv4 address',values:['10.0.0.29'],
@@ -45,6 +45,9 @@ const ALLOWLIST=[
     reason:'placeholder LAN listener address for the installer fixture'},
   {file:'plugins/literature-scout/skills/readcube-discovery-intake/scripts/pocketbase-store.test.mjs',kind:'private IPv4 address',values:['10.0.0.2'],
     reason:'a plain-HTTP private address the storage origin validator must refuse'},
+  {file:'plugins/literature-scout/skills/readcube-discovery-intake/scripts/vendor/tldts/index.mjs',kind:'password-manager identifier',
+    values:['leetshopitsite3utilitiesis','7vbpesarourbinotrentinsued','y4a123hjemmesidegjerdrumxn','mgbc0a9azcgcruisehangoutxn'],
+    reason:'runs of concatenated public-suffix labels in the npm tldts build, copied unchanged (see vendor/source.json)'},
 ];
 
 function ipv4InPrivateRange(text){

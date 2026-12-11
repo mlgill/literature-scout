@@ -4,7 +4,7 @@ This directory and `../skills/readcube-discovery-intake` contain the service and
 
 ## Required inputs
 
-- This checkout and Node.js 22.18 or later (native TypeScript stripping is used by the experimental collector). Install the repository's locked dependencies with `npm ci` at the repository root when needed: the collector imports `tough-cookie`, and the browser test needs `playwright` and its Chromium (`npx playwright install chromium`).
+- This checkout and Node.js 22.18 or later (native TypeScript stripping is used by the experimental collector, whose cookie jar is copied into the skill's `scripts/vendor/`). Install the repository's locked development dependencies with `npm ci` at the repository root when needed: the browser test needs `playwright` and its Chromium (`npx playwright install chromium`).
 - The exact macOS arm64 PocketBase 0.40.4 runtime in `runtime-lock.json`. Preserve the original download or obtain that pinned release; compare both archive and executable SHA-256 before use. The lock records local checksums, not independent signature verification. A different platform/version requires a reviewed lock update and new acceptance tests.
 - Your own `workflow.json`, `deployment.json` and `provision.json`, copied from `../config/example-mac` and filled in with the machine's policy, identity references and paths. There is no configuration layering or inferred default.
 - Existing 1Password items and the approved Keychain reader. The source-controlled JSON contains references only, never credential values. Full database backups contain sensitive authentication state, including password hashes and token keys, as well as private research state. Protect those backups accordingly. Setup does not grant vault access or bypass native approval.
@@ -102,9 +102,9 @@ export READCUBE_TEST_POCKETBASE_BINARY=/ABSOLUTE/PATH/TO/pocketbase
 export READCUBE_TEST_COORDINATOR_DIRECTORY=/ABSOLUTE/CHECKOUT/plugins/literature-scout/skills/readcube-discovery-intake/scripts
 node --test plugins/literature-scout/pocketbase-pilot/scripts/*.test.mjs
 node plugins/literature-scout/pocketbase-pilot/scripts/offline-test.mjs test-offline /ABSOLUTE/PATH/TO/pocketbase
-node --test plugins/literature-scout/skills/readcube-discovery-intake/scripts/*.test.mjs
+node --test plugins/literature-scout/skills/readcube-discovery-intake/scripts/*.test.mjs plugins/literature-scout/skills/readcube-discovery-intake/scripts/dimensions-pilot.test.ts
 node --test plugins/literature-scout/scripts/verify-machine-config.test.mjs
-node --test scripts/dimensions-pilot.test.ts plugins/literature-scout/scripts/save-intake-baseline.test.mjs plugins/literature-scout/scripts/install-discovery-skill.test.mjs
+node --test plugins/literature-scout/scripts/save-intake-baseline.test.mjs plugins/literature-scout/scripts/install-discovery-skill.test.mjs
 uv run plugins/literature-scout/scripts/test-discovery-rank.py
 uv run plugins/literature-scout/scripts/test-discovery-feeds.py
 ```

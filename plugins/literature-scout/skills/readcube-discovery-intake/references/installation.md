@@ -49,13 +49,15 @@ browser profile that already holds the organization's single sign-on session, no
 another browser, a browser launched by automation, or a copied profile, as
 described in [internet access](internet-access.md).
 
-The credential reader is included with this skill. It uses the configured macOS security and 1Password binaries and the existing `readcube-vault-reader` Keychain entry. It forwards the service token only to the 1Password child process. A denied or unavailable Keychain read stops; installation does not create credentials or broaden vault access.
+The credential reader is included with this skill. It uses the configured macOS security and 1Password binaries and the existing Keychain entry named by `credential_reader.keychain_service`; there is no built-in name. It forwards the service token only to the 1Password child process. A denied or unavailable Keychain read stops; installation does not create credentials or broaden vault access.
 
 From the checkout root, install with four absolute paths:
 
 ```text
 node plugins/literature-scout/scripts/install-discovery-skill.mjs SOURCE_SKILL_DIRECTORY INSTALLED_SKILL_DIRECTORY EXISTING_REVIEWED_SETTINGS_FILE NEW_PREVIOUS_INSTALL_BACKUP
 ```
+
+To check a settings file without installing anything, run `node scripts/check-settings.mjs ABSOLUTE_SETTINGS_FILE` from this skill's directory. It applies the same check as the installer and the remote-client check (schema, placeholders, storage backend, topic vocabulary, and that the credential executables exist), prints one JSON line on success or one line per kind of problem naming each setting, and reads no credential and contacts nothing.
 
 The installer verifies source hashes and settings, preserves an existing installation in the named new backup, and refuses unknown installed files. It does not restart the app, install the MCP, start PocketBase, create accounts, or alter the library. Preserve its installation manifest; its `source` identifies the checkout that supplied this installation. Read `plugins/literature-scout/pocketbase-pilot/REPRODUCING.md` in that checkout before database setup or recovery. The installed skill does not contain the database-management package.
 
@@ -77,8 +79,8 @@ permissions stay in `references/internet-access.md` outside the shared payload.
 Test the source independently of installed files:
 
 ```text
-node --test plugins/literature-scout/skills/readcube-discovery-intake/scripts/*.test.mjs
-node --test scripts/dimensions-pilot.test.ts plugins/literature-scout/scripts/save-intake-baseline.test.mjs plugins/literature-scout/scripts/install-discovery-skill.test.mjs plugins/literature-scout/scripts/portable-client.test.mjs plugins/literature-scout/scripts/shared-access.test.mjs
+node --test plugins/literature-scout/skills/readcube-discovery-intake/scripts/*.test.mjs plugins/literature-scout/skills/readcube-discovery-intake/scripts/dimensions-pilot.test.ts
+node --test plugins/literature-scout/scripts/save-intake-baseline.test.mjs plugins/literature-scout/scripts/install-discovery-skill.test.mjs plugins/literature-scout/scripts/portable-client.test.mjs plugins/literature-scout/scripts/shared-access.test.mjs
 uv run plugins/literature-scout/scripts/test-discovery-rank.py
 uv run plugins/literature-scout/scripts/test-discovery-feeds.py
 ```

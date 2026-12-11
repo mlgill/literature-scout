@@ -10,7 +10,7 @@ A scout goes ahead of a group, surveys what is out there, and reports back what 
 
 ## Status and affiliation
 
-This is an unofficial project. It is not affiliated with, endorsed by or supported by ReadCube, Digital Science, Scite, OpenAlex or Research Solutions. Every change to your library goes through the `readcube` plugin from [readcube-mcp](https://github.com/mlgill/readcube-mcp), and so does every library read except the discovery collector's. The collector, [`scripts/dimensions-pilot.ts`](scripts/dimensions-pilot.ts), is read-only: it signs in with your ReadCube login and makes the same web requests the ReadCube web app makes (`services.readcube.com`, `sync.readcube.com`). That interface is not a published API and can change without notice; when it does, collection fails until the code is updated. You are responsible for checking that your use of ReadCube and of each other service listed below complies with its terms of service.
+This is an unofficial project. It is not affiliated with, endorsed by or supported by ReadCube, Digital Science, Scite, OpenAlex or Research Solutions. Every change to your library goes through the `readcube` plugin from [readcube-mcp](https://github.com/mlgill/readcube-mcp), and so does every library read except the discovery collector's. The collector, [`dimensions-pilot.ts`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/dimensions-pilot.ts), is read-only: it signs in with your ReadCube login and makes the same web requests the ReadCube web app makes (`services.readcube.com`, `sync.readcube.com`). That interface is not a published API and can change without notice; when it does, collection fails until the code is updated. You are responsible for checking that your use of ReadCube and of each other service listed below complies with its terms of service.
 
 ## What it needs
 
@@ -28,7 +28,7 @@ This is an unofficial project. It is not affiliated with, endorsed by or support
 | Kopia and an S3-compatible bucket | Optional, with PocketBase | Encrypted, versioned backups. | Stopped local copies only. |
 | An HTTPS route to the service | Optional, with PocketBase | Using one service from a second computer. | The service is usable only on its own computer. |
 | Nitro PDF Pro and Poppler `pdftotext` | Optional | OCR of scanned PDFs before upload. | Scanned PDFs are not made searchable; the skill reports the gap. |
-| Node.js 22.18 or later, and `npm ci` in a clone | Required | Every script; the collector runs from the clone. | — |
+| Node.js 22.18 or later | Required | Every script. Node runs the TypeScript collector directly by stripping its type annotations; its cookie library (`tough-cookie` and its dependency `tldts`) is copied into the plugin, so there is no `npm` step. | — |
 | Python 3.11 or later with [`uv`](https://docs.astral.sh/uv/) | Optional | The lexical ranking helper and the Python tests. | No ranking helper. |
 | Playwright Chromium | Development only | The browser test of a rendered brief. | That test skips. |
 
@@ -58,19 +58,11 @@ codex plugin add literature-scout@literature-scout
 
 The marketplace `literature-scout` is defined in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json). The plugin installs three skills and no MCP server. Start a new session afterward. Installing contacts no literature service.
 
-Discovery also needs a clone, because the collector is outside the plugin directory (planned: #11):
-
-```sh
-git clone https://github.com/mlgill/literature-scout.git
-cd literature-scout
-npm ci
-```
-
 ## Set up a first discovery run
 
 ### Settings
 
-Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube-discovery-intake/workflow-settings.example.json) to a private location outside the repository and replace every value. A missing value is an error, never a default. To start without the PocketBase service, set `workflow_state.storage` to `{"backend": "files"}`. [`config/example-mac/`](plugins/literature-scout/config/example-mac/README.md) holds a complete configuration for a Mac that also hosts the service. To turn off an optional source, set a topic's `list` to `null` (no recommendations) or remove `scite` or `openalex` from `composition.metadata.source_order`; set `composition.processing.ocr` to `"skip"` without OCR. The settings validator used by the remote-client check still requires the `scite_recommendations` fields.
+Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube-discovery-intake/workflow-settings.example.json) to a private location outside the repository and replace every value. A missing value is an error, never a default. To start without the PocketBase service, set `workflow_state.storage` to `{"backend": "files"}`. [`config/example-mac/`](plugins/literature-scout/config/example-mac/README.md) holds a complete configuration for a Mac that also hosts the service. To turn off an optional source, set a topic's `list` to `null` (no recommendations) or remove `scite` or `openalex` from `composition.metadata.source_order`; set `composition.processing.ocr` to `"skip"` without OCR. The settings check below still requires the `scite_recommendations` fields.
 
 | Key | Meaning |
 | --- | --- |
@@ -81,9 +73,9 @@ Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube
 | `composition.metadata` | Which fields metadata repair checks and the order of sources (`openalex`, `scite`, `main_pdf`). |
 | `composition.destination` | The intake tag, which must be `reading-list`, and an optional ordinary ReadCube list to add saved papers to. |
 | `composition.reuse_preferences`, `desired_count`, `maintenance` | Whether your recorded feedback informs screening; a target number of papers or `null`; batch size and snapshot age for library cleanup. |
-| `credential_reader` | Absolute paths to `op` and `security`, and the Keychain entry name, currently fixed at `readcube-vault-reader` (planned: #11). |
+| `credential_reader` | Absolute paths to `op` and `security`, and `keychain_service`: the name you chose for the Keychain entry that holds the 1Password service account token. There is no built-in name. |
 | `downloads` | A private directory for download history and the download methods allowed, with desktop control last. |
-| `workflow_state` | Storage backend (`files` or `pocketbase` with its URL and account reference) and private paths for the interest profile, history, run receipts and an accepted starting set. |
+| `workflow_state` | Storage: `{"backend": "files"}` with no other field, or `pocketbase` with its URL and account reference. Also private paths for the interest profile, history, run receipts and an accepted starting set. |
 | `intake`, `acquisition` | The intake planner runs only with the example's values: on a requested run, import open-access papers and attach their PDFs, save others with the PDF pending, `allow_paid_acquisition: false`, `require_purchase_confirmation: true`. |
 | `scite_recommendations` | The 1Password reference of your Scite key. |
 
@@ -91,25 +83,24 @@ The interest profile can start empty: `{"schema_version": 1, "feedback": [], "th
 
 ### Credentials
 
-Settings hold 1Password references (26-character vault and item IDs), never secrets. Store your ReadCube login and, if you use Scite, your Scite key as 1Password items readable by a 1Password service account. [`onepassword-reader.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/onepassword-reader.mjs) reads the service account token from the macOS Keychain with `security`, then runs `op read` on each reference; it has no prompt fallback. The Keychain entry name is currently fixed at `readcube-vault-reader`; issue [#11](https://github.com/mlgill/literature-scout/issues/11) makes it configurable. Create the entry with the command below; `-w` last makes `security` prompt for the token, so it stays out of your shell history:
+Settings hold 1Password references (26-character vault and item IDs), never secrets. Store your ReadCube login and, if you use Scite, your Scite key as 1Password items readable by a 1Password service account. [`onepassword-reader.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/onepassword-reader.mjs) reads the service account token from the macOS Keychain with `security`, then runs `op read` on each reference; it has no prompt fallback. Choose a name for the Keychain entry, set it as `credential_reader.keychain_service`, and create the entry with the command below; `-w` last makes `security` prompt for the token, so it stays out of your shell history:
 
 ```sh
-security add-generic-password -a "$USER" -s readcube-vault-reader -w
+security add-generic-password -a "$USER" -s <name> -w
 ```
 
-The reader passes the token only to the `op` process, with an allowlist of environment variables, and keeps values in memory.
+The `readcube` plugin's `keychainServiceName` reads the same kind of entry, so both plugins can use one name. Without a name, the reader stops with `credential_setting_missing: credential_reader.keychain_service` before running any command; if the entry cannot be read, it stops with `credential_read_unavailable: credential_reader.keychain_service`. The reader passes the token only to the `op` process, with an allowlist of environment variables, and keeps values in memory.
 
 ### Check, then run
 
-The discovery scripts read the file named by `READCUBE_WORKFLOW_SETTINGS`, or else `workflow-settings.json` beside the skill's `SKILL.md`. Export the variable in the shell you start the agent from. From the clone, resolve a discovery request; this reads no credentials and contacts nothing:
+The discovery scripts read the file named by `READCUBE_WORKFLOW_SETTINGS`, or else `workflow-settings.json` beside the skill's `SKILL.md`. Export the variable in the shell you start the agent from. Then check the file from the discovery skill's directory (`skills/readcube-discovery-intake` in the installed plugin, or `plugins/literature-scout/skills/readcube-discovery-intake` in a clone):
 
 ```sh
 export READCUBE_WORKFLOW_SETTINGS=/absolute/path/to/workflow-settings.json
-echo '{"kind":"discovery"}' > /absolute/private/request.json
-node plugins/literature-scout/skills/readcube-discovery-intake/scripts/workflow-request.mjs /absolute/private/request.json "$(date +%F)" /absolute/private/resolved.json
+node scripts/check-settings.mjs "$READCUBE_WORKFLOW_SETTINGS"
 ```
 
-It prints `workflow_request_verified_no_provider_writes` and writes the window and topics a run would use. It checks the discovery and composition settings only (planned: #11). [`install-discovery-skill.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/references/installation.md), which installs a standalone copy of the skill with its own settings file, also checks storage, the vocabulary and the credential reader, and names every placeholder you left in.
+[`check-settings.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/check-settings.mjs) checks the schema, every placeholder, the storage backend, the topic vocabulary path, and that the `op` and `security` paths are executable files. It prints one JSON line with `"status":"verified"`, or one line per kind of problem naming each setting, for example `placeholder_not_replaced: downloads.history, workflow_state.profile`. It runs neither executable, reads no credential and contacts nothing. The installer and the remote-client check run the same check.
 
 Then ask the agent, for example: "Screen this week's new papers on my research interests without importing anything." A review-only request makes no library changes.
 
@@ -150,4 +141,4 @@ npm run test:python
 
 ## License
 
-Source-available under [CC BY-NC-SA 4.0](LICENSE): you may use, adapt and share it for noncommercial purposes, with attribution, under the same license. It is not open source, because the license forbids commercial use. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Source-available under [CC BY-NC-SA 4.0](LICENSE): you may use, adapt and share it for noncommercial purposes, with attribution, under the same license. It is not open source, because the license forbids commercial use. The cookie library copied under the discovery skill's [`scripts/vendor/`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/vendor/) is third-party code under its own licenses: `tough-cookie` under BSD-3-Clause and `tldts` under MIT. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
