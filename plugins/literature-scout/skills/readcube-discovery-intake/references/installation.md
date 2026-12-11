@@ -8,10 +8,9 @@ A client on another computer can use the existing service-host PocketBase servic
 
 ## Minimal remote client, including a managed computer
 
-The client needs Node.js 22.18 or later, read access to the `mlgill/mlgill-agent-plugins`
-catalog and `mlgill/readcube` source, the ReadCube plugin, the approved native
+The client needs Node.js 22.18 or later, a checkout of this repository, the ReadCube plugin, the approved native
 1Password CLI/Keychain integration, and network access to the existing service host.
-The installed discovery skill includes its credential reader and a pinned
+The installed discovery skill includes its credential reader and a bundled
 browser-policy payload; no separate `agent-access` installation is needed. Other research
 connectors remain separately configured tools, as required by the requested work.
 
@@ -33,7 +32,7 @@ node INSTALLED_SKILL_DIRECTORY/scripts/remote-client.mjs ABSOLUTE_INSTALLED_SKIL
 
 Use the exact approved service host origin with no trailing slash. The check
 compares it with the installed settings, rejects local/loopback URLs and file
-storage, verifies the installation and pinned policy hashes, validates the topic
+storage, verifies the installation and bundled policy hashes, validates the topic
 vocabulary, and checks the configured credential executables without running them.
 It preserves the settings bytes and does not read credentials, call the network,
 start a service, provision an account, migrate state or create a schedule. These
@@ -60,20 +59,17 @@ The installer verifies source hashes and settings, preserves an existing install
 
 ## Updating the shared browser policy
 
-`references/agent-access` is a generated browser-only dependency. Make reusable
-policy changes in `mlgill/mlgill-agent-plugins/plugins/agent-access`, review and merge them
-there, then sync from that immutable source commit. Do not hand-edit the copy or
-add personal account/browser configuration upstream. From the ReadCube checkout:
+`references/agent-access` holds the four browser-only policy files and `source.json`,
+which records each file's SHA-256. The files are maintained in this repository. Do not
+add personal account/browser configuration to them. After a reviewed change to one of
+the files, record its new hash in `source.json`, then check the copy from the checkout root:
 
 ```text
-node plugins/literature-scout/skills/readcube-discovery-intake/scripts/shared-access.mjs sync ABSOLUTE_AGENT_PLUGINS_CHECKOUT FULL_REVIEWED_COMMIT ABSOLUTE_DISCOVERY_SKILL_DIRECTORY
 node plugins/literature-scout/skills/readcube-discovery-intake/scripts/shared-access.mjs verify ABSOLUTE_DISCOVERY_SKILL_DIRECTORY
 ```
 
-The sync validates the committed source manifest and every selected file before
-writing; it includes only the four browser files. `source.json` records the source
-commit, manifest hash and payload hashes. Runtime use needs neither Git nor access
-to the source checkout. Managed-computer and research-specific permissions stay in
+The check refuses a changed, missing or extra file, so an edited installed copy fails
+the remote-client check. Managed-computer and research-specific permissions stay in
 `references/internet-access.md` outside the shared payload.
 
 Test the source independently of installed files:
