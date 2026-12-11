@@ -39,7 +39,7 @@ An example proxy configuration is `../config/example-mac/lan-proxy.json`; copy i
 
 ```text
 node plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.mjs ABS_CONFIG_DIRECTORY/lan-proxy.json NEW_PRIVATE_BACKUP_DIRECTORY
-node --test plugins/literature-scout/pocketbase-pilot/scripts/lan-proxy.test.mjs plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.test.mjs
+node --test plugins/literature-scout/pocketbase-pilot/scripts/lan-proxy.test.mjs plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.macos.test.mjs
 ```
 
 The installer preserves previous proxy files, copies the maintained script into the private runtime directory, and registers `com.example.pocketbase-lan-proxy` as a RunAtLoad/KeepAlive LaunchAgent. The job runs `/usr/bin/env node` with the explicitly configured `launch_path`; it does not pin a Node version or executable location. The example configuration's `launch_path` searches `/usr/local/bin` before Homebrew so the official Node installer can supply the default runtime. The installer checks that `node` resolves in that environment before stopping anything. Terminal shell startup files do not configure launchd's environment.
