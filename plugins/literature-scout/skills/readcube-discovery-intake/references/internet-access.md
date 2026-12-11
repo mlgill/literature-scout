@@ -8,9 +8,10 @@ separate maintenance installation.
 
 Apply these local workflow restrictions on top of the shared guidance:
 
-- If a managed computer is being used, the following may be required: any work that needs the organization's single sign-on
-  session uses only the browser profile that already holds that session. Do not substitute another browser,
-  a browser launched by automation, or a copied profile. If that session is
+- If a managed computer is being used, the following may be required: any work
+  that needs the organization's single sign-on session uses only the browser
+  profile that already holds that session. Do not substitute another browser, a
+  browser launched by automation, or a copied profile. If that session is
   unavailable, stop and report it. This does not change public API/direct-download
   access that needs no single sign-on session.
 - Use the skill's bundled credential reader with the computer's explicit native

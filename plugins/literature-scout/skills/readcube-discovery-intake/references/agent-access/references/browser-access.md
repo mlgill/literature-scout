@@ -104,9 +104,10 @@ an MFA bypass or an indefinite-login guarantee.
 
 ## Opening URL lists with macOS Shortcuts
 
-`Website URL List` is a browser-only helper for the existing personal Chrome step
-of this hierarchy. Calling it through the native Shortcuts runner does not make
-the underlying browser work an API operation or override a browser session that the invoking workflow requires.
+If the invoking setup provides a `Website URL List` Shortcut, it is a browser-only
+helper for the existing personal Chrome step of this hierarchy. Calling it through
+the native Shortcuts runner does not make the underlying browser work an API operation
+or override a browser session that the invoking workflow requires.
 Use it when that access level is applicable and Chrome is already running with the
 approved profile. It validates comma-delimited HTTP(S) URLs, rejects embedded
 credentials and script URLs, removes exact duplicates, opens one new owned window
@@ -136,7 +137,9 @@ the XPC bundle or displaying a macOS alert.
 ## Workflow exceptions and stopping conditions
 
 Read the invoking workflow's access restrictions before operating. For example,
-if a managed computer is being used, the following may be required: use the browser profile that already holds the organization's single sign-on session. An extension
+if a managed computer is being used, the following may be required: use the
+browser profile that already holds the organization's single sign-on session, not
+another browser, a browser launched by automation, or a copied profile. An extension
 workflow may require its configured Chrome profile. If that required browser is
 unavailable, stop that operation instead of substituting another browser. A
 scheduled workflow's prohibition on interactive access applies to that workflow;
