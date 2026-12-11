@@ -62,7 +62,7 @@ const ALLOWLIST = [
     reason: "placeholder LAN listener addresses the proxy configuration validator must accept or tell apart",
   },
   {
-    file: "plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.test.mjs",
+    file: "plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.macos.test.mjs",
     kind: "private IPv4 address",
     values: ["10.0.0.29"],
     reason: "placeholder LAN listener address for the installer fixture",

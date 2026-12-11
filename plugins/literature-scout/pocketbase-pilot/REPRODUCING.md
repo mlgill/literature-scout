@@ -95,7 +95,7 @@ This delegates to `scripts/test-reproducibility.mjs`; the direct script entrypoi
 
 PocketBase API acceptance here starts only disposable loopback fixture services, with generated test accounts and fresh temporary databases. No existing service, production database, private credentials, authenticated browser profile or live ReadCube library is used. Real service-restoration readback, live library/provider acceptance and scheduled end-to-end runs remain separately authorized gates; a green offline result does not claim those outcomes.
 
-From the repository root, `npm test` runs every Node test file in the repository against this checkout's coordinator scripts and reports each test it cannot run, with the missing PocketBase binary, Kopia binary or Playwright browser, as skipped. `npm run test:python` runs both Python suites. To run the suites individually, set the two non-secret test paths explicitly:
+From the repository root, `npm test` runs every Node test file in the repository against this checkout's coordinator scripts and reports each test it cannot run, with the missing PocketBase binary, Kopia binary or Playwright browser, or off macOS, as skipped. `npm run test:python` runs both Python suites. To run the suites individually, set the two non-secret test paths explicitly:
 
 ```text
 export READCUBE_TEST_POCKETBASE_BINARY=/ABSOLUTE/PATH/TO/pocketbase
