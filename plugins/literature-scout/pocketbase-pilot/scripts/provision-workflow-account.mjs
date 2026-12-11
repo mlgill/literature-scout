@@ -88,7 +88,7 @@ async function main() {
       fields: [
         { id: 'username', type: 'STRING', purpose: 'USERNAME', label: 'username', value: email },
         { id: 'password', type: 'CONCEALED', purpose: 'PASSWORD', label: 'password', value: randomBytes(32).toString('base64url') },
-        { id: 'notesPlain', type: 'STRING', purpose: 'NOTES', label: 'notesPlain', value: 'Restricted discovery_workflows account. Access only to scoped workflow snapshot, immutable append and version-checked profile routes. No superuser authority or generic collection writes/deletes. Credentials belong in the Agents vault.' },
+        { id: 'notesPlain', type: 'STRING', purpose: 'NOTES', label: 'notesPlain', value: 'Restricted discovery_workflows account. Access only to scoped workflow snapshot, immutable append and version-checked profile routes. No superuser authority or generic collection writes/deletes. Credentials belong in the configured vault.' },
       ],
     };
     const created = op(['item', 'create', '--template=/dev/stdin', '--vault', vault, '--format=json'], JSON.stringify(template), 'vault_create');

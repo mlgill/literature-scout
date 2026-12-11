@@ -5,7 +5,7 @@ description: Verify and repair bibliographic metadata in selected Papers by Read
 
 # ReadCube Metadata Repair
 
-Before internet-service work, read [internet access](../readcube-discovery-intake/references/internet-access.md), including the bundled shared policy and the managed-computer authenticated browser exception.
+Before internet-service work, read [internet access](../readcube-discovery-intake/references/internet-access.md), including the bundled shared policy and its browser restriction for managed computers.
 
 This skill requires the `readcube` plugin from the `readcube-mcp` repository to be installed; it provides the ReadCube MCP tools and the `readcube:readcube-research-workflows` skill. Use the installed `readcube:readcube-research-workflows` skill for connection, current records, guarded edits and verification. Run this skill for missing or outdated information during requested intake, or for user-requested verification and repairs on selected records. It does not authorize expanding that scope to the whole library, new imports, merging, file replacement, purchases or scheduling.
 

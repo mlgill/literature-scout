@@ -8,11 +8,12 @@ separate maintenance installation.
 
 Apply these local workflow restrictions on top of the shared guidance:
 
-- On the managed computer, any work requiring the existing institutional SSO-authenticated
-  session uses its existing Microsoft Edge profile only. Do not substitute Chrome,
-  a Playwright-launched browser, or a copied profile. If that Edge session is
+- If a managed computer is being used, the following may be required: any work
+  that needs the organization's single sign-on session uses only the browser
+  profile that already holds that session. Do not substitute another browser, a
+  browser launched by automation, or a copied profile. If that session is
   unavailable, stop and report it. This does not change public API/direct-download
-  access that needs no institutional session.
+  access that needs no single sign-on session.
 - Use the skill's bundled credential reader with the computer's explicit native
   binary paths and existing `readcube-vault-reader` Keychain entry.
   Installation and offline verification never retrieve or create credentials.
