@@ -24,7 +24,7 @@ This is an unofficial project. It is not affiliated with, endorsed by or support
 | Scite API key | Optional | Papers citing seed papers you choose, or Scite recommendations; second metadata source. | No citation-based candidates; metadata repair skips Scite. |
 | OpenAlex | Optional | First metadata-repair source; no credential. | Metadata repair skips OpenAlex. |
 | Article Galaxy MCP server in your agent host ([notes](plugins/literature-scout/skills/readcube-discovery-intake/references/service-connections.md)) | Optional | Availability, rights and price lookups. | No lookups. Papers that are not open access are saved with the PDF pending either way. |
-| PocketBase 0.40.4, macOS arm64 | Optional | Review, profile and download history behind a restricted account. | History is kept in local JSON files, with fewer checkpoints ([details](#optional-the-pocketbase-service)). |
+| PocketBase 0.40.4 (the build pinned in [`runtime-lock.json`](plugins/literature-scout/pocketbase-pilot/runtime-lock.json); the committed pin is macOS arm64) | Optional | Review, profile and download history behind a restricted account. | History is kept in local JSON files, with fewer checkpoints ([details](#optional-the-pocketbase-service)). |
 | Kopia and an S3-compatible bucket | Optional, with PocketBase | Encrypted, versioned backups. | Stopped local copies only. |
 | An HTTPS route to the service | Optional, with PocketBase | Using one service from a second computer. | The service is usable only on its own computer. |
 | Nitro PDF Pro and Poppler `pdftotext` | Optional | OCR of scanned PDFs before upload. | Scanned PDFs are not made searchable; the skill reports the gap. |
@@ -38,15 +38,17 @@ The research brief renderer uses only Node built-ins and writes HTML that you pr
 
 The project is developed and fully tested on macOS. CI runs the test suite on Linux (Ubuntu), where the parts that do not require macOS should run but have had no use beyond the tests; the macOS-only tests are skipped there. Windows is untested.
 
-In practice a deployment needs a Mac: every step that reads a credential (so every discovery run), the PocketBase service and its backups, and OCR require macOS, and the service's pinned PocketBase build is for Apple silicon (darwin arm64). What runs on Linux is the intake coordinator with `files` storage, the research brief renderer, the LAN proxy, and the Python ranking helper and feed collector.
+In practice a deployment needs a Mac: every step that reads a credential (so every discovery run), the PocketBase service and its backups, and OCR require macOS. What runs on Linux is the intake coordinator with `files` storage, the research brief renderer, the LAN proxy, and the Python ranking helper and feed collector.
 
 | Part | Requires macOS | Reason in the code |
 | --- | --- | --- |
 | Credential reads: the discovery collector, the Scite script, the PocketBase client and Kopia backups | Yes | [`onepassword-reader.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/onepassword-reader.mjs) reads the 1Password service account token from the macOS Keychain with `security find-generic-password`. |
-| The PocketBase service scripts: setup, backup, restore checks, Kopia backups, the LAN proxy installer and `npm run verify` | Yes | They check that the PocketBase binary matches the pinned darwin arm64 build ([`runtime-lock.json`](plugins/literature-scout/pocketbase-pilot/runtime-lock.json)), manage launchd jobs with `launchctl`, or read launchd property lists with `plutil`. |
+| The PocketBase service scripts: setup, backup, restore checks, Kopia backups, the LAN proxy installer and `npm run verify` | Yes | They manage launchd jobs with `launchctl` or read launchd property lists with `plutil`. `npm run verify` fails on any skipped test, and the macOS-only tests skip on other systems. |
 | OCR of scanned PDFs | Yes | It runs through the `readcube` plugin's `nitro-ocr` helper, which requires macOS and Nitro PDF Pro. |
 | The intake coordinator with `files` storage, the research brief renderer, the LAN proxy itself, and the Python ranking helper and feed collector | No | No macOS command or platform check; their tests run in the Linux CI job. |
 | Metadata repair | No code in this repository | The skill has no script here; it works through the `readcube` plugin and the agent's tools. Direct Scite API calls read the key with the credential reader above, which requires macOS. |
+
+The pinned PocketBase build is a setting, not a macOS requirement: [`runtime-lock.json`](plugins/literature-scout/pocketbase-pilot/runtime-lock.json) names the platform, architecture, archive and checksums the setup script checks, and the committed file pins the darwin arm64 build. Linux support is tracked in [#19](https://github.com/mlgill/literature-scout/issues/19).
 
 ## Install
 
