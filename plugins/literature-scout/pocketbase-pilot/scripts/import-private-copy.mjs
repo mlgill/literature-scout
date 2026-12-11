@@ -39,23 +39,35 @@ function writeNew(filePath, bytes) {
 
 function copyMigrationDirectory(directory, exportName) {
   ensurePrivateDirectory(directory);
-  const migrations = [[schemaMigration, "1700000000_create_pilot_collections.js"], [importMigration, "1700000001_import_manifest.js"]];
+  const migrations = [
+    [schemaMigration, "1700000000_create_pilot_collections.js"],
+    [importMigration, "1700000001_import_manifest.js"],
+  ];
   if (exportName) migrations.push([exportMigration, exportName]);
   for (const [source, name] of migrations) writeNew(path.join(directory, name), readBytes(source));
 }
 
 function runMigration(binary, dataDir, migrationsDir, manifestPath, exportDir) {
-  const args = ["migrate", "up", `--dir=${dataDir}`, `--migrationsDir=${migrationsDir}`, `--hooksDir=${path.join(projectRoot, "pb_hooks")}`, "--automigrate=0"];
+  const args = [
+    "migrate",
+    "up",
+    `--dir=${dataDir}`,
+    `--migrationsDir=${migrationsDir}`,
+    `--hooksDir=${path.join(projectRoot, "pb_hooks")}`,
+    "--automigrate=0",
+  ];
   const env = { PATH: process.env.PATH };
   if (manifestPath) env.READCUBE_PILOT_MANIFEST = manifestPath;
   if (exportDir) env.READCUBE_PILOT_EXPORT_DIR = exportDir;
   const result = spawnSync(binary, args, { cwd: projectRoot, encoding: "utf8", env });
   if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error(`pocketbase_migration_failed:${`${result.stdout ?? ""}\n${result.stderr ?? ""}`.trim()}`);
+  if (result.status !== 0)
+    throw new Error(`pocketbase_migration_failed:${`${result.stdout ?? ""}\n${result.stderr ?? ""}`.trim()}`);
 }
 
 function assertSourceFilesUnchanged(manifest) {
-  for (const row of manifest.source_files) assert.equal(sha256(readBytes(row.path)), row.sha256, "source_file_changed_during_import");
+  for (const row of manifest.source_files)
+    assert.equal(sha256(readBytes(row.path)), row.sha256, "source_file_changed_during_import");
 }
 
 function compareExport(directory, manifest) {
@@ -63,9 +75,14 @@ function compareExport(directory, manifest) {
   const summary = JSON.parse(fs.readFileSync(path.join(directory, "export-manifest.json"), "utf8"));
   const profile = JSON.parse(manifest.profile.content);
   const expectedStatusCounts = {};
-  for (const row of manifest.intake_events) expectedStatusCounts[row.status] = (expectedStatusCounts[row.status] || 0) + 1;
-  const uncertain = manifest.intake_events.filter((row) => ["pending", "outcome_unknown"].includes(row.status)).map((row) => row.event_id);
-  const resolved = new Set(manifest.intake_events.filter((row) => row.status === "saved").flatMap((row) => JSON.parse(row.content).resolves));
+  for (const row of manifest.intake_events)
+    expectedStatusCounts[row.status] = (expectedStatusCounts[row.status] || 0) + 1;
+  const uncertain = manifest.intake_events
+    .filter((row) => ["pending", "outcome_unknown"].includes(row.status))
+    .map((row) => row.event_id);
+  const resolved = new Set(
+    manifest.intake_events.filter((row) => row.status === "saved").flatMap((row) => JSON.parse(row.content).resolves),
+  );
   const expectedResolved = uncertain.filter((id) => resolved.has(id)).length;
   assert.deepEqual(summary.counts, {
     explicit_feedback: profile.feedback.length,
@@ -78,8 +95,16 @@ function compareExport(directory, manifest) {
   assert.equal(summary.resolved_uncertain_count, expectedResolved);
   assert.equal(summary.unresolved_uncertain_count, uncertain.length - expectedResolved);
 
-  for (const row of manifest.intake_events) assert.deepEqual(readBytes(path.join(directory, "intake_events", `${row.event_id}.json`)), Buffer.from(row.content, "utf8"));
-  for (const row of manifest.download_events) assert.deepEqual(readBytes(path.join(directory, "download_events", `${row.event_id}.json`)), Buffer.from(row.content, "utf8"));
+  for (const row of manifest.intake_events)
+    assert.deepEqual(
+      readBytes(path.join(directory, "intake_events", `${row.event_id}.json`)),
+      Buffer.from(row.content, "utf8"),
+    );
+  for (const row of manifest.download_events)
+    assert.deepEqual(
+      readBytes(path.join(directory, "download_events", `${row.event_id}.json`)),
+      Buffer.from(row.content, "utf8"),
+    );
   for (const item of manifest.evidence) {
     const exported = readBytes(path.join(directory, "evidence", `${item.sha256}.blob`));
     assert.deepEqual(exported, Buffer.from(item.content, "utf8"));
@@ -111,19 +136,25 @@ function secureCopiedTree(directory) {
 }
 
 function treeManifest(directory, root = directory) {
-  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const target = path.join(directory, entry.name);
-    if (entry.isDirectory()) return treeManifest(target, root);
-    if (!entry.isFile()) throw new Error("unexpected_non_regular_file_in_database_copy");
-    const bytes = readBytes(target);
-    return [{ path: path.relative(root, target), sha256: sha256(bytes), byte_length: bytes.byteLength }];
-  }).sort((a, b) => a.path.localeCompare(b.path));
+  return fs
+    .readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => {
+      const target = path.join(directory, entry.name);
+      if (entry.isDirectory()) return treeManifest(target, root);
+      if (!entry.isFile()) throw new Error("unexpected_non_regular_file_in_database_copy");
+      const bytes = readBytes(target);
+      return [{ path: path.relative(root, target), sha256: sha256(bytes), byte_length: bytes.byteLength }];
+    })
+    .sort((a, b) => a.path.localeCompare(b.path));
 }
 
 function main() {
   const args = process.argv.slice(2);
-  if (args.length !== 3) throw new Error("usage: import-private-copy.mjs ABS_POCKETBASE_BINARY ABS_MANIFEST ABS_PRIVATE_OUTPUT_ROOT");
-  const [binary, manifestPath, outputRoot] = args.map((value, index) => absolute(value, ["pocketbase_binary", "manifest", "output_root"][index]));
+  if (args.length !== 3)
+    throw new Error("usage: import-private-copy.mjs ABS_POCKETBASE_BINARY ABS_MANIFEST ABS_PRIVATE_OUTPUT_ROOT");
+  const [binary, manifestPath, outputRoot] = args.map((value, index) =>
+    absolute(value, ["pocketbase_binary", "manifest", "output_root"][index]),
+  );
   privateExistingDirectory(outputRoot);
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   assert.equal(manifest.schema_version, 1);
@@ -160,19 +191,29 @@ function main() {
   assertSourceFilesUnchanged(manifest);
 
   const exportSummary = JSON.parse(fs.readFileSync(path.join(mainExport, "export-manifest.json"), "utf8"));
-  process.stdout.write(JSON.stringify({
-    result: "pass",
-    imported: {
-      intake_events: manifest.intake_events.length,
-      download_events: manifest.download_events.length,
-      evidence_files: manifest.evidence.length,
-      source_files: manifest.source_files.length,
-    },
-    status_counts: exportSummary.intake_status_counts,
-    resolved_uncertain_count: exportSummary.resolved_uncertain_count,
-    unresolved_uncertain_count: exportSummary.unresolved_uncertain_count,
-    checks: ["source hashes unchanged before and after", "actual copied state imported", "all API rules null", "canonical and evidence bytes exported exactly", "status/outcome fields match canonical payloads", "resolve relationships preserved", "offline stopped-copy restore parity verified"],
-  }) + "\n");
+  process.stdout.write(
+    JSON.stringify({
+      result: "pass",
+      imported: {
+        intake_events: manifest.intake_events.length,
+        download_events: manifest.download_events.length,
+        evidence_files: manifest.evidence.length,
+        source_files: manifest.source_files.length,
+      },
+      status_counts: exportSummary.intake_status_counts,
+      resolved_uncertain_count: exportSummary.resolved_uncertain_count,
+      unresolved_uncertain_count: exportSummary.unresolved_uncertain_count,
+      checks: [
+        "source hashes unchanged before and after",
+        "actual copied state imported",
+        "all API rules null",
+        "canonical and evidence bytes exported exactly",
+        "status/outcome fields match canonical payloads",
+        "resolve relationships preserved",
+        "offline stopped-copy restore parity verified",
+      ],
+    }) + "\n",
+  );
 }
 
 try {

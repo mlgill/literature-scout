@@ -3,7 +3,13 @@ migrate((app) => {
   if (app.countRecords("_superusers") !== 0) {
     throw new Error("pilot_superuser_already_exists");
   }
-  if (!input || typeof input.email !== "string" || !input.email.trim() || typeof input.password !== "string" || input.password.length < 32) {
+  if (
+    !input ||
+    typeof input.email !== "string" ||
+    !input.email.trim() ||
+    typeof input.password !== "string" ||
+    input.password.length < 32
+  ) {
     throw new Error("pilot_superuser_credentials_invalid");
   }
 
