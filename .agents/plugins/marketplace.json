@@ -1,0 +1,20 @@
+{
+  "name": "literature-scout",
+  "interface": {
+    "displayName": "Literature Scout"
+  },
+  "plugins": [
+    {
+      "name": "literature-scout",
+      "source": {
+        "source": "local",
+        "path": "./plugins/literature-scout"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Research"
+    }
+  ]
+}
