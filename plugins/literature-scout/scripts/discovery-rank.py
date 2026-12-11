@@ -10,6 +10,7 @@ source_runs and candidates arrays. Every candidate must supply title, abstract,
 doi, arxiv_id, date, date_kind, source and url (unknown values use null).
 Output is a new JSON file; existing files are never overwritten.
 """
+
 import argparse
 from collections import Counter
 from datetime import date
@@ -23,18 +24,19 @@ import unicodedata
 import subprocess
 
 
-STOP = set("a an the and or of in on to for from with by as is are we our this that using based via at into toward towards new study method methods approach approaches".split())
+STOP = set(
+    "a an the and or of in on to for from with by as is are we our this that using based via at into toward towards new study method methods approach approaches".split()
+)
 REQUIRED = {"title", "abstract", "doi", "arxiv_id", "date", "date_kind", "source", "url"}
-WINDOW_HELPER = Path(__file__).resolve().parents[1] / 'skills/readcube-discovery-intake/scripts/discovery-window.mjs'
+WINDOW_HELPER = Path(__file__).resolve().parents[1] / "skills/readcube-discovery-intake/scripts/discovery-window.mjs"
 
 
 def validate_window(start, end):
     """Use the same explicit central settings and calendar math as collection/planning."""
-    result = subprocess.run(['node', str(WINDOW_HELPER), end.isoformat()],
-                            check=True, capture_output=True, text=True)
+    result = subprocess.run(["node", str(WINDOW_HELPER), end.isoformat()], check=True, capture_output=True, text=True)
     window = json.loads(result.stdout)
-    if window != {'start': start.isoformat(), 'end': end.isoformat()}:
-        raise ValueError('discovery_window_conflicts_with_settings')
+    if window != {"start": start.isoformat(), "end": end.isoformat()}:
+        raise ValueError("discovery_window_conflicts_with_settings")
     return window
 
 
@@ -63,7 +65,7 @@ def identities(doi, arxiv):
         normalized = normalize_doi(doi)
         result.add(("doi", normalized))
         if normalized.startswith("10.48550/arxiv."):
-            result.add(("arxiv", normalize_arxiv(normalized[len("10.48550/arxiv."):])))
+            result.add(("arxiv", normalize_arxiv(normalized[len("10.48550/arxiv.") :])))
     if arxiv:
         result.add(("arxiv", normalize_arxiv(arxiv)))
     return result
@@ -71,8 +73,7 @@ def identities(doi, arxiv):
 
 def library_identity(paper):
     ext = paper["ext_ids"]
-    return identities(ext["doi"] if "doi" in ext else None,
-                      ext["arxiv"] if "arxiv" in ext else None)
+    return identities(ext["doi"] if "doi" in ext else None, ext["arxiv"] if "arxiv" in ext else None)
 
 
 def tokens(value):
@@ -99,13 +100,13 @@ def score_profiles(observation, profiles, idf):
             shared = sorted(set(seed_vector) & set(candidate))
             cosine = sum(seed_vector[t] * candidate[t] for t in shared)
             if cosine > 0:
-                matches.append({"id": seed["id"], "title": seed["title"],
-                                "score": round(cosine, 6), "shared_terms": shared})
+                matches.append(
+                    {"id": seed["id"], "title": seed["title"], "score": round(cosine, 6), "shared_terms": shared}
+                )
         matches.sort(key=lambda p: (-p["score"], p["id"]))
         top = matches[:3]
         score = sum(m["score"] for m in top) / len(top) if top else 0
-        results.append({"profile": name, "list_id": profile["list_id"],
-                        "score": round(score, 6), "seed_evidence": top})
+        results.append({"profile": name, "list_id": profile["list_id"], "score": round(score, 6), "seed_evidence": top})
     return sorted(results, key=lambda p: (-p["score"], p["profile"]))
 
 
@@ -147,8 +148,11 @@ def rank(library, batches, selections, start, end, limit):
     papers = library["papers"]
     profiles = {}
     for name, list_id in selections:
-        seeds = [{"id": p["id"], "title": p["title"]} for p in papers
-                 if list_id in p["list_ids"] and "title" in p and p["title"]]
+        seeds = [
+            {"id": p["id"], "title": p["title"]}
+            for p in papers
+            if list_id in p["list_ids"] and "title" in p and p["title"]
+        ]
         if not seeds:
             raise ValueError("No titled current members in selected list: " + name)
         profiles[name] = {"list_id": list_id, "seeds": seeds}
@@ -174,8 +178,7 @@ def rank(library, batches, selections, start, end, limit):
     for observation in observations:
         keys = identities(observation["doi"], observation["arxiv_id"])
         title = normalize_title(observation["title"])
-        matches = [g for g in groups if keys & g["keys"] or
-                   (title in g["titles"] and (not keys or not g["keys"]))]
+        matches = [g for g in groups if keys & g["keys"] or (title in g["titles"] and (not keys or not g["keys"]))]
         if matches:
             group = matches[0]
             for other in matches[1:]:
@@ -198,59 +201,98 @@ def rank(library, batches, selections, start, end, limit):
             state = "eligible"
         else:
             state = gates[0]
-        representative = max(group["observations"], key=lambda o: len(o["abstract"]) if o["abstract"] is not None else 0)
-        published_keys = {("doi", normalize_doi(o["published_doi"])) for o in group["observations"]
-                          if "published_doi" in o and o["published_doi"]}
+        representative = max(
+            group["observations"], key=lambda o: len(o["abstract"]) if o["abstract"] is not None else 0
+        )
+        published_keys = {
+            ("doi", normalize_doi(o["published_doi"]))
+            for o in group["observations"]
+            if "published_doi" in o and o["published_doi"]
+        }
         exact = []
         related = []
         for paper in papers:
             title = normalize_title(paper["title"] if "title" in paper else None)
             key_match = sorted(group["keys"] & library_identity(paper))
             if key_match or (title and title in group["titles"]):
-                exact.append({"id": paper["id"], "title": title,
-                              "reason": "identifier" if key_match else "normalized_title",
-                              "identifiers": key_match})
+                exact.append(
+                    {
+                        "id": paper["id"],
+                        "title": title,
+                        "reason": "identifier" if key_match else "normalized_title",
+                        "identifiers": key_match,
+                    }
+                )
             elif published_keys & library_identity(paper):
-                related.append({"id": paper["id"], "title": paper["title"] if "title" in paper else None,
-                                "reason": "provider_reported_published_doi", "title_similarity": None})
+                related.append(
+                    {
+                        "id": paper["id"],
+                        "title": paper["title"] if "title" in paper else None,
+                        "reason": "provider_reported_published_doi",
+                        "title_similarity": None,
+                    }
+                )
             elif title:
                 similarity = max(SequenceMatcher(None, title, t).ratio() for t in group["titles"])
                 if similarity >= 0.88:
-                    related.append({"id": paper["id"], "title": paper["title"],
-                                    "title_similarity": round(similarity, 5)})
+                    related.append(
+                        {"id": paper["id"], "title": paper["title"], "title_similarity": round(similarity, 5)}
+                    )
         if exact:
             state = "already_in_library"
         elif related and state == "eligible":
             state = "review_related_library_version"
         profile_scores = score_profiles(representative, profiles, idf)
-        scored.append({"title": representative["title"], "status": state,
-                       "score": profile_scores[0]["score"], "profiles": profile_scores,
-                       "library_matches": exact, "related_library_versions": related,
-                       "observations": group["observations"], "date_gates": gates,
-                       "identifiers": sorted(group["keys"]), "related_candidates": []})
+        scored.append(
+            {
+                "title": representative["title"],
+                "status": state,
+                "score": profile_scores[0]["score"],
+                "profiles": profile_scores,
+                "library_matches": exact,
+                "related_library_versions": related,
+                "observations": group["observations"],
+                "date_gates": gates,
+                "identifiers": sorted(group["keys"]),
+                "related_candidates": [],
+            }
+        )
     for i, candidate in enumerate(scored):
-        for other in scored[i + 1:]:
-            similarity = SequenceMatcher(None, normalize_title(candidate["title"]), normalize_title(other["title"])).ratio()
+        for other in scored[i + 1 :]:
+            similarity = SequenceMatcher(
+                None, normalize_title(candidate["title"]), normalize_title(other["title"])
+            ).ratio()
             if similarity >= 0.88:
                 candidate["related_candidates"].append(other["title"])
                 other["related_candidates"].append(candidate["title"])
     scored.sort(key=lambda c: (-c["score"], c["title"]))
     shortlist = [c for c in scored if c["status"] == "eligible" and c["score"] > 0][:limit]
-    return {"method": "Title-seed TF-IDF cosine; mean of three strongest matches per list. Candidate title repeated twice plus abstract. Lexical, not embeddings; manual semantic review required.",
-            "window": {"start": start.isoformat(), "end": end.isoformat()},
-            "library_observation_time": library["observationTime"], "library_count": len(papers),
-            "source_runs": source_runs,
-            "source_failures": [s for s in source_runs if s["status"] in ("error", "failed", "blocked", "denied")],
-            "source_coverage_issues": [s for s in source_runs if s["status"] not in ("ok", "complete")
-                                       or ("coverage_complete" in s and s["coverage_complete"] is False)],
-            "profiles": profiles, "counts": dict(Counter(c["status"] for c in scored)),
-            "observation_count": len(observations), "candidate_count": len(scored),
-            "shortlist": shortlist, "scored": scored,
-            "limitations": ["A complete input snapshot is caller-attested, not independently reread by this script.",
-                            "List membership is interest evidence, not proof of liking or reading.",
-                            "Title similarity flags possible versions, not verified relationships.",
-                            "Source failures and partial retrievals are not empty results.",
-                            "No previous suggestion history is loaded in this first-run pilot."]}
+    return {
+        "method": "Title-seed TF-IDF cosine; mean of three strongest matches per list. Candidate title repeated twice plus abstract. Lexical, not embeddings; manual semantic review required.",
+        "window": {"start": start.isoformat(), "end": end.isoformat()},
+        "library_observation_time": library["observationTime"],
+        "library_count": len(papers),
+        "source_runs": source_runs,
+        "source_failures": [s for s in source_runs if s["status"] in ("error", "failed", "blocked", "denied")],
+        "source_coverage_issues": [
+            s
+            for s in source_runs
+            if s["status"] not in ("ok", "complete") or ("coverage_complete" in s and s["coverage_complete"] is False)
+        ],
+        "profiles": profiles,
+        "counts": dict(Counter(c["status"] for c in scored)),
+        "observation_count": len(observations),
+        "candidate_count": len(scored),
+        "shortlist": shortlist,
+        "scored": scored,
+        "limitations": [
+            "A complete input snapshot is caller-attested, not independently reread by this script.",
+            "List membership is interest evidence, not proof of liking or reading.",
+            "Title similarity flags possible versions, not verified relationships.",
+            "Source failures and partial retrievals are not empty results.",
+            "No previous suggestion history is loaded in this first-run pilot.",
+        ],
+    }
 
 
 def main():
@@ -268,8 +310,14 @@ def main():
     selections = [tuple(p.split("=", 1)) for p in args.profile]
     if any(len(p) != 2 or not all(p) for p in selections) or len({p[0] for p in selections}) != len(selections):
         parser.error("Require unique explicit NAME=LIST_ID profiles")
-    result = rank(json.loads(args.library.read_text()), [json.loads(p.read_text()) for p in args.candidates],
-                  selections, args.start, args.end, args.limit)
+    result = rank(
+        json.loads(args.library.read_text()),
+        [json.loads(p.read_text()) for p in args.candidates],
+        selections,
+        args.start,
+        args.end,
+        args.limit,
+    )
     with os.fdopen(os.open(args.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as handle:
         json.dump(result, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
