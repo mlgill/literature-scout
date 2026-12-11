@@ -34,7 +34,17 @@ This is an unofficial project. It is not affiliated with, endorsed by or support
 
 The research brief renderer uses only Node built-ins and writes HTML that you print from a browser.
 
-macOS only: the credential reader (it calls `/usr/bin/security`), the PocketBase service and its backup and proxy scripts (they manage launchd jobs with `launchctl`; the pinned binary is darwin arm64), and OCR (Nitro PDF Pro).
+## Operating systems
+
+The project is developed and fully tested on macOS. CI runs the test suite on Linux (Ubuntu), where the parts that do not require macOS should run but have had no use beyond the tests; the macOS-only tests are skipped there. Windows is untested.
+
+| Part | Requires macOS | Reason in the code |
+| --- | --- | --- |
+| Credential reads: the discovery collector, the Scite script, the PocketBase client and Kopia backups | Yes | [`onepassword-reader.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/onepassword-reader.mjs) reads the 1Password service account token from the macOS Keychain with `security find-generic-password`. |
+| The PocketBase service scripts: setup, backup, restore checks, Kopia backups, the LAN proxy installer and `npm run verify` | Yes | They check that the PocketBase binary matches the pinned darwin arm64 build ([`runtime-lock.json`](plugins/literature-scout/pocketbase-pilot/runtime-lock.json)), manage launchd jobs with `launchctl`, or read launchd property lists with `plutil`. |
+| OCR of scanned PDFs | Yes | It uses Nitro PDF Pro, a macOS application. |
+| The intake coordinator with `files` storage, the research brief renderer, the LAN proxy itself, and the Python ranking helper and feed collector | No | No macOS command or platform check; their tests run in the Linux CI job. |
+| Metadata repair | Not set by this repository | The skill has no script here; it works through the `readcube` plugin and the agent's tools. Direct Scite API calls read the key with the credential reader above, which requires macOS. |
 
 ## Install
 
@@ -140,7 +150,7 @@ npm run format:check
 
 `npm run format` rewrites the JavaScript, TypeScript and Python sources with Prettier and `ruff format` (line width 120; the ruff version is pinned in `package.json`); `npm run format:check` fails if any file would change. The two formatting commits are listed in `.git-blame-ignore-revs`; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` to skip them in `git blame`.
 
-`npm test` runs every `*.test.mjs` and `*.test.ts` file with `node --test`; it needs no credentials and uses no live service. Without a PocketBase binary or Kopia it reports those tests as skipped (`not run: missing PocketBase binary`, set `READCUBE_TEST_POCKETBASE_BINARY`; `not run: missing Kopia binary`, set `READCUBE_KOPIA_TEST_BINARY`), and without Playwright's Chromium it skips the browser test. `npm run verify` is the full gate and fails on any skipped test; [REPRODUCING.md](plugins/literature-scout/pocketbase-pilot/REPRODUCING.md#tests-and-acceptance) lists what it needs.
+`npm test` runs every `*.test.mjs` and `*.test.ts` file with `node --test`; it needs no credentials and uses no live service. On a Mac it also runs the macOS-only tests in `*.macos.test.mjs` files, which drive the LAN proxy installer's launchd handling with `launchctl` replaced by a fake; on other systems it reports them as skipped (`not run: needs macOS`). CI runs only on Linux, so run `npm test` on a Mac before merging a change to the service scripts. Without a PocketBase binary or Kopia it reports those tests as skipped (`not run: missing PocketBase binary`, set `READCUBE_TEST_POCKETBASE_BINARY`; `not run: missing Kopia binary`, set `READCUBE_KOPIA_TEST_BINARY`), and without Playwright's Chromium it skips the browser test. `npm run verify` is the full gate and fails on any skipped test; [REPRODUCING.md](plugins/literature-scout/pocketbase-pilot/REPRODUCING.md#tests-and-acceptance) lists what it needs.
 
 ## License
 
