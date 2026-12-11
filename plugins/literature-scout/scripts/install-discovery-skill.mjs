@@ -39,4 +39,4 @@ export function installSkill(source,destination,settingsPath,backup){
   check(digest(fs.readFileSync(path.join(destination,'workflow-settings.json')))===digest(settingsBytes),'installed_settings_mismatch');
   return {status:'verified',source_files:sources.length,previous_installation:manifest.previous_installation,destination};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){try{check(process.argv.length===6,'four_absolute_paths_required');console.log(JSON.stringify(installSkill(...process.argv.slice(2))));}catch(error){console.error(error instanceof Error&&/^[a-z_]+(?:: [a-z_., ]+)?$/.test(error.message)?error.message:'skill_install_failed; inspect preserved directories');process.exitCode=1;}}
+if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){try{check(process.argv.length===6,'four_absolute_paths_required');console.log(JSON.stringify(installSkill(...process.argv.slice(2))));}catch(error){console.error(error instanceof Error&&/^[a-z_]+(?:: [a-z0-9_., ]+)?$/.test(error.message)?error.message:'skill_install_failed; inspect preserved directories');process.exitCode=1;}}

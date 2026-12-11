@@ -29,9 +29,9 @@ test('the example Mac workflow settings install unchanged without reading creden
 });
 test('installing a copy of workflow-settings.example.json names every setting still holding a placeholder and installs nothing',t=>{
   const f=fixture(t),example=new URL('../skills/readcube-discovery-intake/workflow-settings.example.json',import.meta.url);
-  fs.copyFileSync(example,f.settings);
+  const copy=JSON.parse(fs.readFileSync(example,'utf8'));copy.composition.collector.topics[0].query='REPLACE_WITH_TOPIC_QUERY';fs.writeFileSync(f.settings,JSON.stringify(copy));
   const run=spawnSync(process.execPath,[fileURLToPath(new URL('./install-discovery-skill.mjs',import.meta.url)),f.source,f.dest,f.settings,f.backup],{encoding:'utf8'});
   assert.equal(run.status,1);
-  for(const setting of ['downloads.history','workflow_state.storage.onepassword_vault_id','workflow_state.storage.onepassword_item_id','workflow_state.profile','scite_recommendations.onepassword_item_id'])assert.match(run.stderr,new RegExp(setting.replaceAll('.','\\.')));
+  for(const setting of ['downloads.history','workflow_state.storage.onepassword_vault_id','workflow_state.storage.onepassword_item_id','workflow_state.profile','scite_recommendations.onepassword_item_id','composition.collector.topics.0.query'])assert.match(run.stderr,new RegExp(setting.replaceAll('.','\\.')));
   assert.equal(fs.existsSync(f.dest),false);
 });
