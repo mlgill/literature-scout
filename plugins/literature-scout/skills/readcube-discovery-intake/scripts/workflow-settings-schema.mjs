@@ -37,7 +37,8 @@ const workflowSchema=fields({
   schema_version:literal(1),topic_vocabulary_path:text,composition,
   discovery:fields({lookback_months:positive}),
   downloads:fields({history:absolute,allowed_methods:array(oneOf(['direct','playwright-headless','playwright-visible','desktop'])),desktop_requires_explicit_request:bool,desktop_policy:literal('last_resort_for_authorized_paper_downloads')}),
-  workflow_state:fields({storage:fields({backend:literal('pocketbase'),base_url:origin,auth_collection:literal('discovery_workflows'),onepassword_vault_id:reference,onepassword_item_id:reference,identity_field:literal('username'),password_field:literal('password')}),profile:absolute,history:absolute,runs:absolute,accepted_baseline:absolute}),
+  // files keeps history in local JSON and has no service fields; pocketbase names the service and its account.
+  workflow_state:fields({storage:input=>fields({backend:literal('files')})(input)||fields({backend:literal('pocketbase'),base_url:origin,auth_collection:literal('discovery_workflows'),onepassword_vault_id:reference,onepassword_item_id:reference,identity_field:literal('username'),password_field:literal('password')})(input),profile:absolute,history:absolute,runs:absolute,accepted_baseline:absolute}),
   intake:fields({import_relevant_open_access_on_requested_run:bool,attach_available_open_access_documents:bool,non_open_access_mode:literal('bibliographic_only_no_purchase')}),
   scite_recommendations:fields({onepassword_vault_id:reference,onepassword_item_id:reference,credential_field:literal('credential'),required_title_capability:literal('Recommend')}),
   acquisition:fields({provider:literal('article-galaxy'),allow_paid_acquisition:bool,require_purchase_confirmation:bool}),
