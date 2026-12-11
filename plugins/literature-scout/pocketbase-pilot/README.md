@@ -38,8 +38,8 @@ The owner authorized an additional LAN endpoint on 2026-10-14: `http://10.0.0.29
 The maintained proxy configuration is `../config/example-mac/lan-proxy.json`. From the checkout root, deploy or redeploy it with explicit absolute configuration and a new backup directory whose parent already exists:
 
 ```text
-node plugins/readcube/pocketbase-pilot/scripts/install-lan-proxy.mjs ABS_CHECKOUT/plugins/readcube/config/example-mac/lan-proxy.json NEW_PRIVATE_BACKUP_DIRECTORY
-node --test plugins/readcube/pocketbase-pilot/scripts/lan-proxy.test.mjs plugins/readcube/pocketbase-pilot/scripts/install-lan-proxy.test.mjs
+node plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.mjs ABS_CHECKOUT/plugins/literature-scout/config/example-mac/lan-proxy.json NEW_PRIVATE_BACKUP_DIRECTORY
+node --test plugins/literature-scout/pocketbase-pilot/scripts/lan-proxy.test.mjs plugins/literature-scout/pocketbase-pilot/scripts/install-lan-proxy.test.mjs
 ```
 
 The installer preserves previous proxy files, copies the maintained script into the private runtime directory, and registers `com.example.pocketbase-lan-proxy` as a RunAtLoad/KeepAlive LaunchAgent. The job runs `/usr/bin/env node` with the explicitly configured `launch_path`; it does not pin a Node version or executable location. The Mac configuration searches `/usr/local/bin` before Homebrew so the official Node installer can supply the default runtime. The installer checks that `node` resolves in that environment before stopping anything. Terminal shell startup files do not configure launchd's environment.
@@ -73,7 +73,7 @@ The installed client keeps PocketBase passwords and session tokens in memory. It
 Before use, validate the import manifest, rerun the offline tests, import only into a fresh private copy, export and compare exact evidence bytes, restore into another stopped copy, and confirm the source-file hashes are unchanged. For this running pilot, verify:
 
 ```sh
-node plugins/readcube/pocketbase-pilot/scripts/offline-test.mjs \
+node plugins/literature-scout/pocketbase-pilot/scripts/offline-test.mjs \
   test-offline \
   /Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot/bin/pocketbase
 ```

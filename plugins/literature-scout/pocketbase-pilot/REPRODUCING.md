@@ -11,7 +11,7 @@ This directory and `../skills/readcube-discovery-intake` contain the service and
 
 On the current Mac, `deployment.local.json` and `provision.local.json` under `/Users/example/.local/state/readcube-discovery-intake/pocketbase-pilot` are runtime copies of the authoritative deployment/provision files. Installed workflow settings remain in `/Users/example/.codex/skills/readcube-discovery-intake/workflow-settings.json`, copied from authoritative `workflow.json`. Deployment paths remain unchanged; this does not relocate the live database.
 
-Before current-machine backup/reconstruction, verify the runtime copies with `node plugins/readcube/scripts/verify-machine-config.mjs check-runtime` from the checkout root. The check reads only non-secret configuration and fails on any byte drift; resolve differences explicitly instead of accepting a hidden local override. Update source first for future approved policy changes, then install the approved runtime copies separately.
+Before current-machine backup/reconstruction, verify the runtime copies with `node plugins/literature-scout/scripts/verify-machine-config.mjs check-runtime` from the checkout root. The check reads only non-secret configuration and fails on any byte drift; resolve differences explicitly instead of accepting a hidden local override. Update source first for future approved policy changes, then install the approved runtime copies separately.
 
 ## Choose the right reconstruction
 
@@ -29,7 +29,7 @@ An empty test database or old import manifest is not a replacement for the curre
 From the repository root:
 
 ```text
-node plugins/readcube/pocketbase-pilot/scripts/backup-service.mjs ABS_DEPLOYMENT_CONFIG NEW_ABSOLUTE_BACKUP_DIRECTORY
+node plugins/literature-scout/pocketbase-pilot/scripts/backup-service.mjs ABS_DEPLOYMENT_CONFIG NEW_ABSOLUTE_BACKUP_DIRECTORY
 ```
 
 The helper checks the exact LaunchAgent definition and running state, unloads only that job, verifies no database files remain open, copies into a new private directory, checks source/destination hashes, and reloads the same job even if copying fails. It never force-kills a process or replaces a database. A failed reload requires immediate manual attention. Do not run discovery while this brief backup operation is in progress.
@@ -43,7 +43,7 @@ For an already unloaded service, `deployment.mjs backup-stopped ABS_DEPLOYMENT_C
 ## Restore to an isolated copy first
 
 ```text
-node plugins/readcube/pocketbase-pilot/scripts/deployment.mjs restore-copy ABS_BACKUP_DIRECTORY NEW_ABSOLUTE_RESTORE_DIRECTORY EXPLICIT_UNUSED_PORT EXPLICIT_TEST_LABEL
+node plugins/literature-scout/pocketbase-pilot/scripts/deployment.mjs restore-copy ABS_BACKUP_DIRECTORY NEW_ABSOLUTE_RESTORE_DIRECTORY EXPLICIT_UNUSED_PORT EXPLICIT_TEST_LABEL
 ```
 
 The output is stopped and unregistered. It does not change Tailscale, replace the live service, or point the installed coordinator at the clone. The returned command is bound to loopback and disables automatic schema generation and hook watching. Start it only for read-only restore verification, on an unused port, with no second discovery runner.
@@ -57,7 +57,7 @@ For actual recovery, first unload the old LaunchAgent and confirm the writer is 
 ## Fresh schema and original-manifest import
 
 ```text
-node plugins/readcube/pocketbase-pilot/scripts/deployment.mjs init-copy ABS_PINNED_BINARY ABS_PRIVATE_MANIFEST NEW_ABSOLUTE_DIRECTORY EXPLICIT_PORT EXPLICIT_LABEL
+node plugins/literature-scout/pocketbase-pilot/scripts/deployment.mjs init-copy ABS_PINNED_BINARY ABS_PRIVATE_MANIFEST NEW_ABSOLUTE_DIRECTORY EXPLICIT_PORT EXPLICIT_LABEL
 ```
 
 This creates new data/hooks/migrations/public/log directories and a rendered LaunchAgent. It imports only into the new database, creates workflow-access schema, and leaves the service stopped. It creates no accounts or workflow settings and does not load the LaunchAgent. Source hashes and lock validation reject the wrong runtime. The original `build-private-manifest.mjs` and `import-private-copy.mjs` are retained for the legacy file-to-database migration; they are not the current backup strategy.
@@ -71,8 +71,8 @@ For current-machine reconstruction, preserve `deployment.json` and `provision.js
 Install coordinator code and the authoritative policy explicitly (replace `ABS_CHECKOUT` and `NEW_ABSOLUTE_BACKUP` with actual absolute paths):
 
 ```text
-node plugins/readcube/scripts/install-discovery-skill.mjs ABS_CHECKOUT/plugins/readcube/skills/readcube-discovery-intake /Users/example/.codex/skills/readcube-discovery-intake ABS_CHECKOUT/plugins/readcube/config/example-mac/workflow.json NEW_ABSOLUTE_BACKUP
-node plugins/readcube/scripts/verify-machine-config.mjs check-runtime
+node plugins/literature-scout/scripts/install-discovery-skill.mjs ABS_CHECKOUT/plugins/literature-scout/skills/readcube-discovery-intake /Users/example/.codex/skills/readcube-discovery-intake ABS_CHECKOUT/plugins/literature-scout/config/example-mac/workflow.json NEW_ABSOLUTE_BACKUP
+node plugins/literature-scout/scripts/verify-machine-config.mjs check-runtime
 ```
 
 The installer preserves the previous installed code/settings, writes the supplied policy byte-for-byte, and does not modify the service or library. Its [installation guidance](../skills/readcube-discovery-intake/references/installation.md) describes read-back verification. The Mac service runs at user login, not while logged out or powered off. A reboot/login acceptance test remains separate.
@@ -99,14 +99,14 @@ Set the two non-secret test paths explicitly:
 
 ```text
 export READCUBE_TEST_POCKETBASE_BINARY=/ABSOLUTE/PATH/TO/pocketbase
-export READCUBE_TEST_COORDINATOR_DIRECTORY=/ABSOLUTE/CHECKOUT/plugins/readcube/skills/readcube-discovery-intake/scripts
-node --test plugins/readcube/pocketbase-pilot/scripts/*.test.mjs
-node plugins/readcube/pocketbase-pilot/scripts/offline-test.mjs test-offline /ABSOLUTE/PATH/TO/pocketbase
-node --test plugins/readcube/skills/readcube-discovery-intake/scripts/*.test.mjs
-node --test plugins/readcube/scripts/verify-machine-config.test.mjs
-node --test scripts/dimensions-pilot.test.ts plugins/readcube/scripts/save-intake-baseline.test.mjs plugins/readcube/scripts/install-discovery-skill.test.mjs
-uv run plugins/readcube/scripts/test-discovery-rank.py
-uv run plugins/readcube/scripts/test-discovery-feeds.py
+export READCUBE_TEST_COORDINATOR_DIRECTORY=/ABSOLUTE/CHECKOUT/plugins/literature-scout/skills/readcube-discovery-intake/scripts
+node --test plugins/literature-scout/pocketbase-pilot/scripts/*.test.mjs
+node plugins/literature-scout/pocketbase-pilot/scripts/offline-test.mjs test-offline /ABSOLUTE/PATH/TO/pocketbase
+node --test plugins/literature-scout/skills/readcube-discovery-intake/scripts/*.test.mjs
+node --test plugins/literature-scout/scripts/verify-machine-config.test.mjs
+node --test scripts/dimensions-pilot.test.ts plugins/literature-scout/scripts/save-intake-baseline.test.mjs plugins/literature-scout/scripts/install-discovery-skill.test.mjs
+uv run plugins/literature-scout/scripts/test-discovery-rank.py
+uv run plugins/literature-scout/scripts/test-discovery-feeds.py
 ```
 
 The suites use disposable data, fixture accounts and simulated provider boundaries. They test permission denial, version conflicts, immutable replay, lost acknowledgements, worker interruption, invalid evidence, stopped-copy restoration, private copying and installation. They do not perform production imports, paid acquisition, real provider-failure injection, or scheduled discovery.

@@ -8,7 +8,7 @@ coverage/
 __pycache__/
 *.py[cod]
 # Runtime config copies and research state stay private. Authoritative non-secret
-# machine policy lives in plugins/readcube/config/example-mac/*.json.
+# machine policy lives in plugins/literature-scout/config/example-mac/*.json.
 workflow-settings.json
 deployment.local.json
 provision.local.json
