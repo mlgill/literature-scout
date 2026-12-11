@@ -4,7 +4,7 @@ This directory and `../skills/readcube-discovery-intake` contain the service and
 
 ## Required inputs
 
-- This checkout and Node.js 22.18 or later (native TypeScript stripping is used by the experimental collector). Install the ReadCube package's locked dependencies with `npm ci` in `plugins/readcube` when needed.
+- This checkout and Node.js 22.18 or later (native TypeScript stripping is used by the experimental collector). Install the repository's locked dependencies with `npm ci` at the repository root when needed: the collector imports `tough-cookie`, and the browser test needs `playwright` and its Chromium (`npx playwright install chromium`).
 - The exact macOS arm64 PocketBase 0.40.4 runtime in `runtime-lock.json`. Preserve the original download or obtain that pinned release; compare both archive and executable SHA-256 before use. The lock records local checksums, not independent signature verification. A different platform/version requires a reviewed lock update and new acceptance tests.
 - Your own `workflow.json`, `deployment.json` and `provision.json`, copied from `../config/example-mac` and filled in with the machine's policy, identity references and paths. There is no configuration layering or inferred default.
 - Existing 1Password items and the approved Keychain reader. The source-controlled JSON contains references only, never credential values. Full database backups contain sensitive authentication state, including password hashes and token keys, as well as private research state. Protect those backups accordingly. Setup does not grant vault access or bypass native approval.
@@ -95,7 +95,7 @@ This delegates to `scripts/test-reproducibility.mjs`; the direct script entrypoi
 
 PocketBase API acceptance here starts only disposable loopback fixture services, with generated test accounts and fresh temporary databases. No existing service, production database, private credentials, authenticated browser profile or live ReadCube library is used. Real service-restoration readback, live library/provider acceptance and scheduled end-to-end runs remain separately authorized gates; a green offline result does not claim those outcomes.
 
-Set the two non-secret test paths explicitly:
+From the repository root, `npm test` runs every Node test file in the repository against this checkout's coordinator scripts and reports each test it cannot run, with the missing PocketBase binary, Kopia binary or Playwright browser, as skipped. `npm run test:python` runs both Python suites. To run the suites individually, set the two non-secret test paths explicitly:
 
 ```text
 export READCUBE_TEST_POCKETBASE_BINARY=/ABSOLUTE/PATH/TO/pocketbase

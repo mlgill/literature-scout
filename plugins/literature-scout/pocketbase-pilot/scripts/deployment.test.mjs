@@ -14,8 +14,9 @@ test('provisioning refuses a non-loopback target, so the admin password cannot l
   assert.deepEqual(validateProvisionConfig(c),c);
   assert.throws(()=>validateProvisionConfig({...c,base_url:'https://outside.test'}));
 });
-test('pinned fresh initialization, stdin-only admin bootstrap and stopped backup restore are reproducible',t=>{
-  const root=fixture(t),binary=process.env.READCUBE_TEST_POCKETBASE_BINARY;
+const binary=process.env.READCUBE_TEST_POCKETBASE_BINARY;
+test('pinned fresh initialization, stdin-only admin bootstrap and stopped backup restore are reproducible',{skip:binary===undefined?'not run: missing PocketBase binary (set READCUBE_TEST_POCKETBASE_BINARY to its absolute path)':false},t=>{
+  const root=fixture(t);
   assert.ok(typeof binary==='string'&&path.isAbsolute(binary),'Explicit binary required');
   const content=JSON.stringify({schema_version:1,feedback:[],themes:[]});
   const manifest=path.join(root,'manifest.json');fs.writeFileSync(manifest,JSON.stringify({schema_version:1,profile:{path:path.join(root,'profile.json'),content,sha256:digest(content)},evidence:[],intake_events:[],download_events:[]}));

@@ -15,7 +15,8 @@ import { spawnFixtureServer } from './fixture-server.mjs';
 const pilot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const binary = process.env.READCUBE_TEST_POCKETBASE_BINARY;
 const source = process.env.READCUBE_TEST_COORDINATOR_DIRECTORY;
-assert.ok(typeof binary === 'string' && path.isAbsolute(binary), 'Explicit test PocketBase binary required');
+const pocketbase = { skip: binary === undefined ? 'not run: missing PocketBase binary (set READCUBE_TEST_POCKETBASE_BINARY to its absolute path)' : false };
+if (binary !== undefined) assert.ok(path.isAbsolute(binary), 'Explicit test PocketBase binary required');
 assert.ok(typeof source === 'string' && path.isAbsolute(source), 'Explicit coordinator directory required');
 const { PocketBaseStore, snapshotBinding, evidenceRow, eventRow } = await import(pathToFileURL(path.join(source, 'pocketbase-store.mjs')));
 const { prepareStored, checkpointStored, validateStoredInputs, plan } = await import(pathToFileURL(path.join(source, 'intake-workflow.mjs')));
@@ -78,7 +79,7 @@ async function fixture(t) {
   return { root, history, profilePath, config, login, settings, store, freshStore, input, preview, event, paper };
 }
 
-test('real database checkpoint survives SIGKILL and prevents dispatch replay until exact save reconciliation', async t => {
+test('real database checkpoint survives SIGKILL and prevents dispatch replay until exact save reconciliation', pocketbase, async t => {
   const f = await fixture(t);
   const prepared = await prepareStored(f.input([]), f.settings, f.store);
   prepared.candidates[0].review = { decision: 'select', reason: 'synthetic lifecycle acceptance only', identity_verified: true, related_versions_checked: true, first_publication_date: '2026-09-01', date_source: 'https://example.test/date', access: 'open_access', access_source: 'https://example.test/paper' };
@@ -128,7 +129,7 @@ test('real database checkpoint survives SIGKILL and prevents dispatch replay unt
   assert.deepEqual(fs.readdirSync(f.history), [], 'No fallback or mirror file writes');
 });
 
-test('lost checkpoint acknowledgement permits one dispatch while restart replay and profile races fail closed', async t => {
+test('lost checkpoint acknowledgement permits one dispatch while restart replay and profile races fail closed', pocketbase, async t => {
   const f = await fixture(t);
   let appendCalls = 0, externalDispatches = 0;
   const lossy = f.freshStore(async (url, options) => {
@@ -161,7 +162,7 @@ test('lost checkpoint acknowledgement permits one dispatch while restart replay 
   assert.equal(JSON.parse(after.profile.content).feedback[0].verdict, 'not-interested');
 });
 
-test('overlapping same-paper runs permit one checkpoint and invalid saved readbacks cannot clear its block', async t => {
+test('overlapping same-paper runs permit one checkpoint and invalid saved readbacks cannot clear its block', pocketbase, async t => {
   const f = await fixture(t);
   const binding = snapshotBinding(await f.store.snapshot());
   let release;
@@ -215,7 +216,7 @@ async function continuationFixture(t) {
   return {...f,paper,tagged,rootRow,tagEvent,tagPath,tagProof,tagPreview,tagReceipt,makeEvent,binding};
 }
 
-test('real database supports verified import, tag, pending attachment resume and complete save after restart',async t=>{
+test('real database supports verified import, tag, pending attachment resume and complete save after restart', pocketbase, async t=>{
   const f=await continuationFixture(t);
   const tag=await checkpointStored({event:f.tagEvent,evidence_path:f.tagPath,storage_binding:f.binding},f.history,f.settings,f.store);
   const restarted=f.freshStore(globalThis.fetch);
@@ -242,7 +243,7 @@ test('real database supports verified import, tag, pending attachment resume and
   assert.deepEqual(fs.readdirSync(f.history),[]);
 });
 
-test('continuation acknowledgement loss reconciles once, and direct API cannot fork the consumed import',async t=>{
+test('continuation acknowledgement loss reconciles once, and direct API cannot fork the consumed import', pocketbase, async t=>{
   const f=await continuationFixture(t);
   let appends=0;
   const lossy=f.freshStore(async(url,options)=>{const response=await fetch(url,options);if(url.pathname.endsWith('/append')){appends++;assert.equal(response.status,200);await response.arrayBuffer();throw new Error('lost_ack');}return response;});
@@ -260,7 +261,7 @@ test('continuation acknowledgement loss reconciles once, and direct API cannot f
   assert.deepEqual(await f.store.snapshot(),current);
 });
 
-test('two concurrent continuations of a verified import permit only one durable claim',async t=>{
+test('two concurrent continuations of a verified import permit only one durable claim', pocketbase, async t=>{
   const f=await continuationFixture(t);
   const attempts=['tag-one','tag-two'].map(event_id=>checkpointStored({event:{...f.tagEvent,event_id},evidence_path:f.tagPath,storage_binding:f.binding},f.history,f.settings,f.freshStore(globalThis.fetch)));
   const results=await Promise.allSettled(attempts);

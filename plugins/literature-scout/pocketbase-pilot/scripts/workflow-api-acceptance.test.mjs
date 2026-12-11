@@ -12,6 +12,7 @@ import { spawnFixtureServer } from './fixture-server.mjs';
 
 // Explicit binary selection; this never connects to an existing pilot service.
 const binary = process.env.READCUBE_TEST_POCKETBASE_BINARY;
+const pocketbase = { skip: binary === undefined ? 'not run: missing PocketBase binary (set READCUBE_TEST_POCKETBASE_BINARY to its absolute path)' : false };
 const pilot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const digest = text => createHash('sha256').update(text).digest('hex');
 const row = (sourcePath, value) => {
@@ -142,7 +143,7 @@ function downloadAppend(f, head, values) {
   return { schema_version: 1, expected_history_version: head.history_version, expected_profile_version: head.version, evidence: [evidence], intake_events: [], download_events: events };
 }
 
-test('real PocketBase stores a download-time correction as a new immutable row and replays it without a second row', async t => {
+test('real PocketBase stores a download-time correction as a new immutable row and replays it without a second row', pocketbase, async t => {
   const f = await fixture(t);
   const original = { schema_version: 1, event_id: 'download-time-original', observed_at: '2020-01-01T00:00:00Z', origin: 'https://example.test', role: 'primary', method: 'direct', outcome: 'verified', reason: 'verified_file' };
   let before = await f.snapshot();
@@ -167,7 +168,7 @@ test('real PocketBase stores a download-time correction as a new immutable row a
   });
 });
 
-test('synthetic real PocketBase workflow permissions, immutable transactions and profile concurrency', async t => {
+test('synthetic real PocketBase workflow permissions, immutable transactions and profile concurrency', pocketbase, async t => {
   const f = await fixture(t);
   await t.test('auth permissions deny anonymous, expired, invalid, inactive and admin scoped access', async () => {
     const control = await f.request('GET', '/api/readcube/workflow/snapshot', f.tokens.control);
@@ -327,7 +328,7 @@ test('synthetic real PocketBase workflow permissions, immutable transactions and
   });
 });
 
-test('real PocketBase adapter reconciliation, fail-closed access and file-backend parity', async t => {
+test('real PocketBase adapter reconciliation, fail-closed access and file-backend parity', pocketbase, async t => {
   const source = process.env.READCUBE_TEST_COORDINATOR_DIRECTORY;
   assert.ok(typeof source === 'string' && path.isAbsolute(source), 'Set READCUBE_TEST_COORDINATOR_DIRECTORY to the coordinator scripts directory');
   const { PocketBaseStore, snapshotBinding } = await import(pathToFileURL(path.join(source, 'pocketbase-store.mjs')));
