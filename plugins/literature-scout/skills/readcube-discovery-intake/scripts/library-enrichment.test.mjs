@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {planLibraryEnrichment,planMaintenanceRequest,enrichmentFingerprint} from './library-enrichment.mjs';
 const sha='a'.repeat(64);
@@ -11,12 +13,16 @@ test('verified checkpoints advance batch; pending/unknown never replay or starve
 test('record changes revalidate rather than trust stale verified receipts',()=>{const input=fixture();input.checkpoints=completed(input,'p1');input.snapshot.papers[0].user_data.notes='Changed externally';const plan=planLibraryEnrichment(input);assert.equal(plan.batch[0].tasks[0].action,'revalidate_previous_result');assert.deepEqual(plan.completedRecordIds,[]);});
 test('usable text needs no OCR; scanned attachment cannot be silently replaced',()=>{for(const status of ['usable','needs_ocr','uncertain']){const input=fixture();input.textAssessments=[{libraryId:'lib',recordId:'p1',sha256:sha,status,evidenceReference:'private/text-report.json'}];const stage=planLibraryEnrichment(input).batch[0].tasks[2];if(status==='usable'){assert.equal(stage.status,'verified');assert.equal(stage.action,'none');}else if(status==='needs_ocr'){assert.equal(stage.action,'request_exact_attachment_replacement_approval');assert.equal(stage.replacementAuthorized,false);}else assert.equal(stage.action,'review_sparse_or_garbled_text_without_automatic_ocr');}});
 test('missing main PDF composes acquisition, ambiguous primary/other files block guessing',()=>{const input=fixture(),paper=input.snapshot.papers[0];paper.files=[];paper.primary_file_hash=null;let plan=planLibraryEnrichment(input);assert.equal(plan.batch[0].tasks[1].action,'acquire_inspect_prepare_then_preview_main_attachment');assert.equal(plan.batch[0].tasks[1].supplements,false);paper.primary_file_hash=sha;plan=planLibraryEnrichment(input);assert.equal(plan.batch[0].tasks[1].action,'reconcile_primary_file_inventory');paper.primary_file_hash=null;paper.files=[{sha256:sha,file_type:'pdf'}];plan=planLibraryEnrichment(input);assert.equal(plan.batch[0].tasks[1].action,'inspect_document_roles_before_acquisition');});
-test('shared settings and semantic taxonomy adapter stays independent of recurring topics and destinations',()=>{
+test('shared settings and semantic taxonomy adapter stays independent of recurring topics and destinations',t=>{
   const input=fixture(),skillRoot=fileURLToPath(new URL('../',import.meta.url));
   const settings=JSON.parse(fs.readFileSync(new URL('../workflow-settings.example.json',import.meta.url),'utf8'));
+  // A user-supplied vocabulary, so replacing the bundled example cannot break this test.
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'enrichment-vocabulary-'));t.after(()=>fs.rmSync(dir,{recursive:true}));
+  settings.topic_vocabulary_path=path.join(dir,'vocabulary.json');
+  fs.writeFileSync(settings.topic_vocabulary_path,JSON.stringify({schema_version:1,revision:'fixture-1',topics:[{name:'topic-a',kind:'topic',include:'Fixture topic A.',exclude:'Incidental mentions.'},{name:'reading-list',kind:'workflow-marker',include:'Intake marker.',exclude:'Never removed by enrichment.'}],retired:[]}));
   const before=structuredClone(settings);
   const request={kind:'maintenance',scope:{kind:'records',recordIds:['p2']},batch_size:1};
-  const plan=planMaintenanceRequest({settings,request,skillRoot,liveTagInventory:{complete:true,tags:['reading-list','self-attention','undefined-new-tag']},snapshot:input.snapshot,checkpoints:[],textAssessments:[],now:input.now});
+  const plan=planMaintenanceRequest({settings,request,skillRoot,liveTagInventory:{complete:true,tags:['reading-list','topic-a','undefined-new-tag']},snapshot:input.snapshot,checkpoints:[],textAssessments:[],now:input.now});
   assert.deepEqual(settings,before);
   assert.deepEqual(plan.selectedRecordIds,['p2']);
   assert.equal(plan.request.effective.window,null);
