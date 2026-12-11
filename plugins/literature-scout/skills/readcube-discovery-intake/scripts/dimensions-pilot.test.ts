@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {project,repositoryEvidence,recommendationParams,collectorWorkflow,collectorRequestUrl,collectPages} from './dimensions-pilot.ts';
 test('actual request builder and page runner honor custom query/window and bounded budget without subscriptions',async()=>{
- const settings=JSON.parse(fs.readFileSync(new URL('../plugins/literature-scout/skills/readcube-discovery-intake/workflow-settings.example.json',import.meta.url),'utf8'));
+ const settings=JSON.parse(fs.readFileSync(new URL('../workflow-settings.example.json',import.meta.url),'utf8'));
  settings.composition.collector.page_size=17;settings.composition.collector.max_pages=3;
  const before=JSON.stringify(settings),topic={topic:'custom NMR',query:'(NMR AND diffusion)',list:null};
  const w=collectorWorkflow(settings,{kind:'discovery',topics:[topic],desired_count:1,window:{start:'2010-01-01',end:'2026-01-01'}},'2026-10-05');

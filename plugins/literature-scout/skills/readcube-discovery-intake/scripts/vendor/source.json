@@ -1,0 +1,27 @@
+{
+  "purpose": "Cookie jar for the collector's ReadCube sign-in (dimensions-pilot.ts), copied into the skill so an installed plugin runs it without npm. Each index.mjs is the package's ES module build; tough-cookie's single import of tldts is rewritten to the relative path, and nothing else differs.",
+  "packages": [
+    {
+      "name": "tough-cookie",
+      "version": "6.0.2",
+      "license": "BSD-3-Clause",
+      "tarball": "https://registry.npmjs.org/tough-cookie/-/tough-cookie-6.0.2.tgz",
+      "integrity": "sha512-exgYmnmL/sJpR3upZfXG5PoatXQii55xAiXGXzY+sROLZ/Y+SLcp9PgJNI9Vz37HpQ74WvDcLT8eqm+kV3FzrA==",
+      "files": {
+        "index.mjs": {"from": "package/dist/index.js", "upstream_sha256": "15578ffc86ee8c5777aba3f2ba4ee9f0294109a308a9420f3997add7ff3a890d", "sha256": "80bd6e9504bde0bf9da9b9ce8efa7563ae48b85f80fdbfe046dac7a52da70db8", "change": "line 19: import { getDomain } from \"tldts\" becomes from \"../tldts/index.mjs\""},
+        "LICENSE": {"from": "package/LICENSE", "sha256": "22ec6791c91ba42c0516a05f4cbdde019aae4687f8a38c5ca7e8a69ee68f851d"}
+      }
+    },
+    {
+      "name": "tldts",
+      "version": "7.6.7",
+      "license": "MIT",
+      "tarball": "https://registry.npmjs.org/tldts/-/tldts-7.6.7.tgz",
+      "integrity": "sha512-NXpO45vQGNakb48p6aosE8msUBe6DxBZQd3bRObCe5EXCYwRRrQLWQ26/cwaQbvMHvh6dsZn/c2QEzeBjPDRhw==",
+      "files": {
+        "index.mjs": {"from": "package/dist/index.esm.min.js", "sha256": "840c732d2acdb38d560d403133d955c450120c995f227eab2323d7a1ef14a693", "change": "none; this build includes tldts-core and imports nothing"},
+        "LICENSE": {"from": "package/LICENSE", "sha256": "c64182d48160db948b6aa97a984f1a32974ce4d2053900361264cd33853796cb"}
+      }
+    }
+  ]
+}

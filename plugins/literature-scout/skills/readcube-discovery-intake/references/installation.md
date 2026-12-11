@@ -77,8 +77,8 @@ permissions stay in `references/internet-access.md` outside the shared payload.
 Test the source independently of installed files:
 
 ```text
-node --test plugins/literature-scout/skills/readcube-discovery-intake/scripts/*.test.mjs
-node --test scripts/dimensions-pilot.test.ts plugins/literature-scout/scripts/save-intake-baseline.test.mjs plugins/literature-scout/scripts/install-discovery-skill.test.mjs plugins/literature-scout/scripts/portable-client.test.mjs plugins/literature-scout/scripts/shared-access.test.mjs
+node --test plugins/literature-scout/skills/readcube-discovery-intake/scripts/*.test.mjs plugins/literature-scout/skills/readcube-discovery-intake/scripts/dimensions-pilot.test.ts
+node --test plugins/literature-scout/scripts/save-intake-baseline.test.mjs plugins/literature-scout/scripts/install-discovery-skill.test.mjs plugins/literature-scout/scripts/portable-client.test.mjs plugins/literature-scout/scripts/shared-access.test.mjs
 uv run plugins/literature-scout/scripts/test-discovery-rank.py
 uv run plugins/literature-scout/scripts/test-discovery-feeds.py
 ```

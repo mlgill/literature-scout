@@ -6,9 +6,11 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import {readOnePasswordCredential} from '../plugins/literature-scout/skills/readcube-discovery-intake/scripts/onepassword-reader.mjs';
-import {readDiscoverySettings,assertDiscoveryWindow,validateDiscovery,recommendationRange} from '../plugins/literature-scout/skills/readcube-discovery-intake/scripts/discovery-window.mjs';
-import {resolveWorkflowRequest,validateComposition} from '../plugins/literature-scout/skills/readcube-discovery-intake/scripts/workflow-request.mjs';
+import {readOnePasswordCredential} from './onepassword-reader.mjs';
+import {readDiscoverySettings,assertDiscoveryWindow,validateDiscovery,recommendationRange} from './discovery-window.mjs';
+import {resolveWorkflowRequest,validateComposition} from './workflow-request.mjs';
+// Copied npm release; provenance and the one changed line are in vendor/source.json.
+import {CookieJar} from './vendor/tough-cookie/index.mjs';
 const [item, vault, library, agentsList, retroList, from, through, output] = process.argv.slice(2);
 const requestMode=agentsList==='--request';
 const isCli=process.argv[1]!==undefined && import.meta.url===pathToFileURL(resolve(process.argv[1])).href;
@@ -109,7 +111,7 @@ async function main(){
  // The discovery skill's reader: Keychain service token, then `op read` of the login item's username and password fields.
  const field=(name:string)=>readOnePasswordCredential(`op://${vault}/${item}/${name}`,spawnSync,process.env,settings.credential_reader);
  const credentials={email:field('username'),password:field('password')};
- const { CookieJar } = await import('tough-cookie');jar=new CookieJar();
+ jar=new CookieJar();
  const auth=await request(login,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
    body:new URLSearchParams({client:'webapp',api:'',client_version:'',...credentials})});
  if(!auth.user?.id)throw new Error('authentication_failed');
@@ -140,4 +142,5 @@ async function main(){
  await writeFile(resolve(outputDirectory,'candidates.json'),JSON.stringify({observed_at:new Date().toISOString(),window,discovery_policy,workflow,source_runs,candidates},null,2),{flag:'wx',mode:0o600});
  console.log(JSON.stringify({source_runs,candidate_count:candidates.length,output:resolve(outputDirectory,'candidates.json')}));
 }
-if(isCli)main().catch(()=>{console.error('dimensions_pilot_failed; no secret diagnostics emitted');process.exitCode=1;});
+// Error codes name a setting or a step, never a value; anything else is replaced by the generic message.
+if(isCli)main().catch(error=>{console.error(error instanceof Error&&/^[a-z_0-9]+(?:: [a-z0-9_., ]+)?$/.test(error.message)?error.message:'dimensions_pilot_failed; no secret diagnostics emitted');process.exitCode=1;});
