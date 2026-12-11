@@ -26,6 +26,9 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: node --version
       - run: npm ci --ignore-scripts
+      # Prettier and ruff format; the ruff version is pinned in package.json. Checked on one OS only.
+      - if: runner.os == 'Linux'
+        run: npm run format:check
       # Tests that need a PocketBase or Kopia binary or Playwright's Chromium report themselves as skipped.
       - run: npm test
       - run: npm run test:python

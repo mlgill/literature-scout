@@ -135,7 +135,10 @@ They compose: after each verified save, discovery runs metadata repair and then 
 npm ci
 npm test
 npm run test:python
+npm run format:check
 ```
+
+`npm run format` rewrites the JavaScript, TypeScript and Python sources with Prettier and `ruff format` (line width 120; the ruff version is pinned in `package.json`); `npm run format:check` fails if any file would change. The two formatting commits are listed in `.git-blame-ignore-revs`; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` to skip them in `git blame`.
 
 `npm test` runs every `*.test.mjs` and `*.test.ts` file with `node --test`; it needs no credentials and uses no live service. Without a PocketBase binary or Kopia it reports those tests as skipped (`not run: missing PocketBase binary`, set `READCUBE_TEST_POCKETBASE_BINARY`; `not run: missing Kopia binary`, set `READCUBE_KOPIA_TEST_BINARY`), and without Playwright's Chromium it skips the browser test. `npm run verify` is the full gate and fails on any skipped test; [REPRODUCING.md](plugins/literature-scout/pocketbase-pilot/REPRODUCING.md#tests-and-acceptance) lists what it needs.
 
