@@ -1,0 +1,26 @@
+{
+  "name": "literature-scout",
+  "version": "0.1.0",
+  "license": "CC-BY-NC-SA-4.0",
+  "description": "Discover and screen new research papers, write source-grounded evidence briefs, and repair bibliographic metadata in Papers by ReadCube libraries. Skills only; requires the ReadCube plugin for library access.",
+  "author": {
+    "name": "Michelle Gill",
+    "url": "https://github.com/mlgill"
+  },
+  "repository": "https://github.com/mlgill/literature-scout",
+  "keywords": ["literature", "papers", "readcube", "research", "metadata"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Literature Scout",
+    "shortDescription": "Screen new papers, write evidence briefs, repair metadata.",
+    "longDescription": "Discover and screen recent research with Dimensions, ReadCube and Scite using recorded interest feedback; build printable, source-grounded evidence briefs from selected or newly found papers; and verify and repair bibliographic metadata on selected ReadCube records. Library access comes from the separate ReadCube plugin.",
+    "developerName": "Michelle Gill",
+    "category": "Research",
+    "capabilities": ["Read", "Write"],
+    "defaultPrompt": [
+      "Screen this week's new papers on my research interests without importing anything.",
+      "Create a printable research evidence brief from a ReadCube list.",
+      "Verify and repair the metadata of the papers I selected in ReadCube."
+    ]
+  }
+}
