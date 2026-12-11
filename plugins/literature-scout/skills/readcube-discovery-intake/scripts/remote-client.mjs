@@ -56,7 +56,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1]
     check(process.argv.length===4,'installed_skill_and_expected_service_origin_required');
     console.log(JSON.stringify(verifyRemoteClient(...process.argv.slice(2))));
   }catch(error){
-    console.error(error instanceof Error&&/^[a-z_]+$/.test(error.message)?error.message:'remote_client_verification_failed; inspect local settings and installation');
+    console.error(error instanceof Error&&/^[a-z_]+(?:: [a-z0-9_., ]+)?$/.test(error.message)?error.message:'remote_client_verification_failed; inspect local settings and installation');
     process.exitCode=1;
   }
 }

@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {inventory,copyTree,digest,writeNew,absolute,privateDirectory} from '../pocketbase-pilot/scripts/deployment.mjs';
 import {validateStorage} from '../skills/readcube-discovery-intake/scripts/pocketbase-store.mjs';
 import {validateDiscovery} from '../skills/readcube-discovery-intake/scripts/discovery-window.mjs';
+import {unreplacedPlaceholders} from '../skills/readcube-discovery-intake/scripts/workflow-settings-schema.mjs';
 import {validateComposition} from '../skills/readcube-discovery-intake/scripts/workflow-request.mjs';
 import {loadTopicVocabulary} from '../skills/readcube-discovery-intake/scripts/topic-vocabulary.mjs';
 const check=(ok,code)=>{if(!ok)throw new Error(code);};
@@ -15,6 +16,7 @@ export function installSkill(source,destination,settingsPath,backup){
   check(!fs.existsSync(backup),'backup_must_be_new');privateDirectory(path.dirname(backup));
   const parent=fs.lstatSync(path.dirname(destination));check(parent.isDirectory()&&!parent.isSymbolicLink()&&parent.uid===process.getuid()&&(parent.mode&0o022)===0,'owned_install_parent_required');
   const settingsBytes=fs.readFileSync(settingsPath),settings=JSON.parse(settingsBytes);
+  const left=unreplacedPlaceholders(settings);check(left.length===0,`placeholder_not_replaced: ${left.join(', ')}`);
   validateDiscovery(settings);validateComposition(settings);validateStorage(settings);
   loadTopicVocabulary(settings.topic_vocabulary_path,source);
   check(settings.credential_reader&&['op_binary','security_binary'].every(k=>typeof settings.credential_reader[k]==='string'&&path.isAbsolute(settings.credential_reader[k]))&&typeof settings.credential_reader.keychain_service==='string'&&settings.credential_reader.keychain_service,'explicit_credential_reader_required');
@@ -37,4 +39,4 @@ export function installSkill(source,destination,settingsPath,backup){
   check(digest(fs.readFileSync(path.join(destination,'workflow-settings.json')))===digest(settingsBytes),'installed_settings_mismatch');
   return {status:'verified',source_files:sources.length,previous_installation:manifest.previous_installation,destination};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){try{check(process.argv.length===6,'four_absolute_paths_required');console.log(JSON.stringify(installSkill(...process.argv.slice(2))));}catch(error){console.error(error instanceof Error&&/^[a-z_]+$/.test(error.message)?error.message:'skill_install_failed; inspect preserved directories');process.exitCode=1;}}
+if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){try{check(process.argv.length===6,'four_absolute_paths_required');console.log(JSON.stringify(installSkill(...process.argv.slice(2))));}catch(error){console.error(error instanceof Error&&/^[a-z_]+(?:: [a-z0-9_., ]+)?$/.test(error.message)?error.message:'skill_install_failed; inspect preserved directories');process.exitCode=1;}}
