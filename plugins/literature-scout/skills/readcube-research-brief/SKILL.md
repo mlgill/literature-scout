@@ -7,7 +7,7 @@ description: Create a source-grounded, printable research evidence brief from se
 
 Before internet-service work, read [internet access](../readcube-discovery-intake/references/internet-access.md), including the bundled shared policy and the managed-computer authenticated browser exception.
 
-Turn a research question into a bounded, inspectable brief with broader claims, concrete supporting examples, paper-specific findings and limitations, and an honest account of the sources examined. Use the existing ReadCube tools for library work; the local brief helper validates and renders explicit JSON. It does not discover papers, retrieve evidence, make purchases, or judge scientific truth.
+Turn a research question into a bounded, inspectable brief with broader claims, concrete supporting examples, paper-specific findings and limitations, and an honest account of the sources examined. This skill requires the `readcube` plugin from the `readcube-mcp` repository to be installed; it provides the ReadCube MCP tools and the `readcube:readcube-research-workflows` skill. Use the existing ReadCube tools for library work; the local brief helper validates and renders explicit JSON. It does not discover papers, retrieve evidence, make purchases, or judge scientific truth.
 
 ## Resolve the request
 

@@ -21,7 +21,7 @@ The initial verified snapshot has root `k45e52fe18490b8439b6701220ec8de11`. Rout
 Keep the operational file named **`readcube-backup.json`** in the private deployment configuration directory, derived from `readcube-backup.example.json`. The current single operational copy is `/Users/example/.local/state/readcube-kopia/readcube-backup.json`. Invoke it explicitly:
 
 ```sh
-node plugins/readcube/pocketbase-pilot/scripts/kopia-backup.mjs /ABSOLUTE_PRIVATE_CONFIG/readcube-backup.json
+node plugins/literature-scout/pocketbase-pilot/scripts/kopia-backup.mjs /ABSOLUTE_PRIVATE_CONFIG/readcube-backup.json
 ```
 
 It owns backup settings: Kopia binary, staging/reports roots, stable source identity, host-to-network routing, MinIO endpoints/bucket/prefix/region, explicit HTTP/TLS selection, repository identity, vault references, verification and retention. `schedule: null` explicitly means platform/time remain undecided; the tool cannot silently select a time or install a scheduler.
@@ -81,7 +81,7 @@ Before retrying: verify the exact launchd service and its health; inspect the re
 After the first verified upload, obtain its exact `root_id` from the completed backup receipt. Ensure the central `restore_drill.root` exists as a private owned directory, separate from production inputs, staging and reports. The configured port must differ from production and must be unused. Run from the checkout, replacing the root ID with that exact receipt value:
 
 ```sh
-node plugins/readcube/pocketbase-pilot/scripts/kopia-restore-drill.mjs /Users/example/.local/state/readcube-kopia/readcube-backup.json kEXACT_ROOT_ID_FROM_RECEIPT
+node plugins/literature-scout/pocketbase-pilot/scripts/kopia-restore-drill.mjs /Users/example/.local/state/readcube-kopia/readcube-backup.json kEXACT_ROOT_ID_FROM_RECEIPT
 ```
 
 The drill makes a unique directory, fresh cache and restore under the configured root; validates the complete bundle manifest and existing stopped-copy manifest; calls `deployment.mjs`'s `restoreCopy` with the configured isolated port and a unique label; then runs the existing `verify-restored-copy.mjs` against bundled `expected-state.json`. The verifier starts only its own loopback clone and terminates that child in its `finally` handler on success or failure. It does not register launchd, alter active settings, promote the clone, or change production data. No timeout is added.
@@ -91,7 +91,7 @@ Success requires `application-verification.json` with `status: verified` and the
 ## Tests
 
 ```sh
-node --test plugins/readcube/pocketbase-pilot/scripts/kopia-backup.test.mjs plugins/readcube/pocketbase-pilot/scripts/kopia-restore-drill.test.mjs plugins/readcube/pocketbase-pilot/scripts/backup-service.test.mjs
+node --test plugins/literature-scout/pocketbase-pilot/scripts/kopia-backup.test.mjs plugins/literature-scout/pocketbase-pilot/scripts/kopia-restore-drill.test.mjs plugins/literature-scout/pocketbase-pilot/scripts/backup-service.test.mjs
 ```
 
 These use disposable fixtures and injected command runners. They cover explicit configuration, transport selection, credential isolation, stable source/pins, full-restore success, ambiguous uploads, restore/parity/manifest/unpin failures, retained locks, overlap and symlink guards. Set `READCUBE_KOPIA_TEST_BINARY=/opt/homebrew/bin/kopia` to include the real-CLI disposable filesystem-repository test; it validates snapshot/policy/restore/unpin JSON contracts without accessing the NAS. These tests do not claim live MinIO or scheduled-run acceptance.

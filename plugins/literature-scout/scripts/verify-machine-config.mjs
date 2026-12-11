@@ -1,9 +1,8 @@
-// Read-only validation of the named Mac configuration. Never reads credentials.
+// Read-only validation of an explicitly named Mac configuration directory. Never reads credentials.
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {pathToFileURL} from 'node:url';
 import {validateWorkflowSettings} from '../skills/readcube-discovery-intake/scripts/workflow-settings-schema.mjs';
-const directory=fileURLToPath(new URL('../config/example-mac/',import.meta.url));
 const check=(ok,code)=>{if(!ok)throw new Error(code);};
 const literal=value=>input=>input===value;
 const reference=input=>typeof input==='string'&&/^[a-z0-9]{26}$/.test(input);
@@ -32,16 +31,16 @@ export function validateMachineConfig(config){
   for(const source of [w.workflow_state.runs,w.workflow_state.history,w.downloads.history,w.workflow_state.accepted_baseline])check(d.additional_state.filter(s=>source===s.path||source.startsWith(s.path+path.sep)).length===1,'config_state_backup_drift');
   return config;
 }
-export function readAuthoritativeConfig(){return validateMachineConfig(Object.fromEntries(['workflow','deployment','provision'].map(name=>[name,JSON.parse(fs.readFileSync(path.join(directory,name+'.json'),'utf8'))])));}
+export function readMachineConfig(directory){check(absolute(directory),'absolute_config_directory_required');return validateMachineConfig(Object.fromEntries(['workflow','deployment','provision'].map(name=>[name,JSON.parse(fs.readFileSync(path.join(directory,name+'.json'),'utf8'))])));}
 export function assertRuntimeBytes(expected,actual){
   check(['workflow','deployment','provision'].every(name=>Buffer.isBuffer(expected[name])&&Buffer.isBuffer(actual[name])&&expected[name].equals(actual[name])),'runtime_config_drift');
 }
-export function verifyRuntimeConfig(){
-  const config=readAuthoritativeConfig(),d=config.deployment;
+export function verifyRuntimeConfig(directory){
+  const config=readMachineConfig(directory),d=config.deployment;
   const runtime={workflow:d.settings,deployment:path.join(d.working_directory,'deployment.local.json'),provision:d.provision};
   assertRuntimeBytes(Object.fromEntries(Object.keys(runtime).map(name=>[name,fs.readFileSync(path.join(directory,name+'.json'))])),Object.fromEntries(Object.entries(runtime).map(([name,file])=>[name,fs.readFileSync(file)])));
-  return {status:'verified',machine:'example-mac',config_files:3,comparison:'byte_exact',credential_values_read:false};
+  return {status:'verified',config_directory:directory,config_files:3,comparison:'byte_exact',credential_values_read:false};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
-  try{check(process.argv.length===3&&process.argv[2]==='check-runtime','explicit_check_runtime_command_required');console.log(JSON.stringify(verifyRuntimeConfig()));}catch{console.error('machine_config_verification_failed; inspect named configuration and runtime copies privately');process.exitCode=1;}
+  try{check(process.argv.length===4&&process.argv[2]==='check-runtime','explicit_check_runtime_command_and_config_directory_required');console.log(JSON.stringify(verifyRuntimeConfig(process.argv[3])));}catch{console.error('machine_config_verification_failed; inspect named configuration and runtime copies privately');process.exitCode=1;}
 }

@@ -64,7 +64,7 @@ function fixture(t, initiallyLoaded) {
   return {config, configPath, backup, original, state, runner, save: () => fs.writeFileSync(configPath, JSON.stringify(config))};
 }
 
-const mac = {skip: process.platform !== 'darwin'};
+const mac = {skip: process.platform !== 'darwin' ? 'not run: needs macOS (launchd plist tools)' : false};
 test('migrates a loaded legacy proxy to node on the explicit PATH, and reloads again when only PATH changes', mac, t => {
   const f = fixture(t, true);
   const result = installLanProxy(f.configPath, f.backup, f.runner);

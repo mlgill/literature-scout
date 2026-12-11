@@ -103,7 +103,7 @@ test('native full maintenance requires exact owner and disabled automatic cycles
   c.maintenance.enabled=false;assert.throws(()=>client.maintenance(),/not_enabled/);
 });
 
-test('real Kopia CLI snapshot, fresh-cache restore and changed-ID unpin', {skip:!process.env.READCUBE_KOPIA_TEST_BINARY},async t=>{
+test('real Kopia CLI snapshot, fresh-cache restore and changed-ID unpin', {skip:process.env.READCUBE_KOPIA_TEST_BINARY?false:'not run: missing Kopia binary (set READCUBE_KOPIA_TEST_BINARY to its absolute path)'},async t=>{
   const {root,c,dep}=fixture(t),binary=process.env.READCUBE_KOPIA_TEST_BINARY,password=randomBytes(32).toString('hex');
   const config=path.join(root,'setup.config'),repo=path.join(root,'repository');
   const common=['--config-file',config,'--no-persist-credentials','--no-use-keychain','--disable-file-logging','--disable-content-log','--no-progress'];

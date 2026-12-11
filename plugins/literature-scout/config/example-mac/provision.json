@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "vault_id": "examplevault00000000000001",
+  "admin_item_id": "exampleadminitem0000000001",
+  "op_binary": "/opt/homebrew/bin/op",
+  "email": "admin@example.invalid",
+  "workflow_title": "PocketBase Discovery Workflow",
+  "base_url": "http://127.0.0.1:8091",
+  "tailnet_url": "https://example-mac.tailnet.example"
+}

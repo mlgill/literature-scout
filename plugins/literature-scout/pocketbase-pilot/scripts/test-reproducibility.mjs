@@ -5,20 +5,20 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {absolute,verifyBinary,newDirectory,writeNew,inventory,digest} from './deployment.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../../..');
-const pkg=path.join(root,'plugins/readcube'),pilot=path.join(pkg,'pocketbase-pilot'),skill=path.join(pkg,'skills/readcube-discovery-intake');
+const pkg=path.join(root,'plugins/literature-scout'),pilot=path.join(pkg,'pocketbase-pilot'),skill=path.join(pkg,'skills/readcube-discovery-intake');
 const tests=dir=>fs.readdirSync(dir).filter(n=>/\.test\.(?:mjs|ts)$/.test(n)).sort().map(n=>path.join(dir,n));
+// TAP output lets a skipped test fail the gate: every prerequisite is supplied here.
+const nodeTests=dir=>['--test','--test-reporter=tap',...tests(dir)];
 export function verificationChecks(binary){return [
-  ['mcp-typecheck','npm',['run','check'],pkg],
-  ['mcp-build','npm',['run','build'],pkg],
-  ['mcp-tests','npm',['test'],pkg],
-  ['research-brief',process.execPath,['--test',...tests(path.join(pkg,'skills/readcube-research-brief/scripts'))],root],
-  ['coordinator',process.execPath,['--test',...tests(path.join(skill,'scripts'))],root],
-  ['project-scripts',process.execPath,['--test',...tests(path.join(pkg,'scripts'))],root],
-  ['repository-scripts',process.execPath,['--test',...tests(path.join(root,'scripts'))],root],
-  ['pocketbase',process.execPath,['--test',...tests(path.join(pilot,'scripts'))],root],
+  ['research-brief',process.execPath,nodeTests(path.join(pkg,'skills/readcube-research-brief/scripts')),root],
+  ['research-brief-browser',process.execPath,nodeTests(path.join(pkg,'test')),root],
+  ['coordinator',process.execPath,nodeTests(path.join(skill,'scripts')),root],
+  ['project-scripts',process.execPath,nodeTests(path.join(pkg,'scripts')),root],
+  ['repository-scripts',process.execPath,nodeTests(path.join(root,'scripts')),root],
+  ['pocketbase',process.execPath,nodeTests(path.join(pilot,'scripts')),root],
   ['offline-migrations',process.execPath,[path.join(pilot,'scripts/offline-test.mjs'),'test-offline',binary],root],
-  ['ranking','uv',['run','plugins/readcube/scripts/test-discovery-rank.py'],root],
-  ['legacy-feeds','uv',['run','plugins/readcube/scripts/test-discovery-feeds.py'],root],
+  ['ranking','uv',['run','--no-project','plugins/literature-scout/scripts/test-discovery-rank.py'],root],
+  ['legacy-feeds','uv',['run','--no-project','plugins/literature-scout/scripts/test-discovery-feeds.py'],root],
 ];}
 export function verifyReproducibility(binary,output){
   absolute(binary);absolute(output);const kopia=absolute(process.env.READCUBE_KOPIA_TEST_BINARY);verifyBinary(binary);newDirectory(output);
@@ -31,13 +31,13 @@ export function verifyReproducibility(binary,output){
     const result=spawnSync(command,args,{cwd,env,encoding:'utf8',maxBuffer:32*1024*1024});
     const log=String(result.stdout??'')+'\n'+String(result.stderr??'');
     writeNew(path.join(output,name+'.log'),log,0o600);
-    const row={name,status:result.error?'launch-failed':result.status===0?'pass':'fail',exit_code:result.status,log_sha256:digest(log)};
+    const row={name,status:result.error?'launch-failed':result.status!==0?'fail':/^# skipped [1-9]/m.test(log)?'skipped':'pass',exit_code:result.status,log_sha256:digest(log)};
     results.push(row);console.log(JSON.stringify(row));
     if(row.status!=='pass')break;
   }
-  const directories=['scripts','plugins/readcube/src','plugins/readcube/test','plugins/readcube/dist','plugins/readcube/scripts','plugins/readcube/config','plugins/readcube/pocketbase-pilot','plugins/readcube/skills/readcube-discovery-intake','plugins/readcube/skills/readcube-research-brief'];
+  const directories=['scripts','plugins/literature-scout/test','plugins/literature-scout/scripts','plugins/literature-scout/config','plugins/literature-scout/pocketbase-pilot','plugins/literature-scout/skills'];
   const source_files=directories.flatMap(directory=>inventory(path.join(root,directory)).filter(row=>!row.path.split(path.sep).includes('__pycache__')).map(row=>({...row,path:directory+'/'+row.path})));
-  for(const relative of ['plugins/readcube/package.json','plugins/readcube/package-lock.json','plugins/readcube/tsconfig.json','plugins/readcube/tsup.config.ts']){
+  for(const relative of ['package.json','package-lock.json']){
     const bytes=fs.readFileSync(path.join(root,relative));source_files.push({path:relative,bytes:bytes.length,sha256:digest(bytes)});
   }
   source_files.sort((a,b)=>a.path.localeCompare(b.path));
