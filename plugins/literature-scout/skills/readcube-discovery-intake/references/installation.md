@@ -4,9 +4,9 @@ The maintained source is `plugins/literature-scout/skills/readcube-discovery-int
 
 For a service-host Mac, a private copy of `plugins/literature-scout/config/example-mac/workflow.json`, filled in with exact paths and 1Password item references, is the authoritative policy and settings file. The adjacent `deployment.json` and `provision.json` hold the service and account-provisioning configuration. `workflow-settings.example.json` is only a template for other installations. Missing fields are not defaults. The installed skill reads its adjacent `workflow-settings.json`; checkout commands must set `READCUBE_WORKFLOW_SETTINGS` to an explicit configuration file. Neither the service host's configuration nor the sample is selected silently.
 
-A client on another computer can use the PocketBase service on the service host without installing or hosting PocketBase locally. Supply a separately reviewed settings file with the approved private HTTPS service origin, restricted workflow account references, that computer's credential reader, and its own private run/download/baseline paths. Do not copy the service host's loopback origin or absolute paths onto the client. Missing reachability or authentication fails closed; never silently switch to local files. The service host's configuration remains authoritative only for that host. Native credential approval and the managed computer's existing authenticated browser restriction still apply.
+A client on another computer can use the PocketBase service on the service host without installing or hosting PocketBase locally. Supply a separately reviewed settings file with the approved private HTTPS service origin, restricted workflow account references, that computer's credential reader, and its own private run/download/baseline paths. Do not copy the service host's loopback origin or absolute paths onto the client. Missing reachability or authentication fails closed; never silently switch to local files. The service host's configuration remains authoritative only for that host. Native credential approval still applies. If a managed computer is being used, the following may be required: use only the browser profile that already holds the organization's single sign-on session, as described in [internet access](internet-access.md).
 
-## Minimal remote client, including a managed computer
+## Minimal remote client
 
 The client needs Node.js 22.18 or later, a checkout of this repository, the ReadCube plugin, the approved native
 1Password CLI/Keychain integration, and network access to the service host.
@@ -14,7 +14,7 @@ The installed discovery skill includes its credential reader and a bundled
 browser-policy payload; no separate `agent-access` installation is needed. Other research
 connectors remain separately configured tools, as required by the requested work.
 
-For an existing managed-computer client, retain its reviewed settings file, endpoint,
+For an existing client, retain its reviewed settings file, endpoint,
 account references, credential binary paths and local state paths. An upgrade
 passes those exact bytes to the installer below; it does not generate a new
 machine configuration. If configuring a new computer, supply every field in
@@ -44,7 +44,9 @@ read-only discovery snapshot through `scripts/workflow-state.mjs snapshot
 NEW_PRIVATE_JSON`. This needs that computer's approved credential access and service
 host reachability. Authentication or network failure stops the operation; no
 local server or file-storage fallback is selected. Keep the private snapshot local.
-If institutional SSO is needed, use only its existing authenticated Edge session as
+If a managed computer is being used, the following may be required: use only the
+browser profile that already holds the organization's single sign-on session, not
+another browser, a browser launched by automation, or a copied profile, as
 described in [internet access](internet-access.md).
 
 The credential reader is included with this skill. It uses the configured macOS security and 1Password binaries and the existing `readcube-vault-reader` Keychain entry. It forwards the service token only to the 1Password child process. A denied or unavailable Keychain read stops; installation does not create credentials or broaden vault access.
@@ -69,8 +71,8 @@ node plugins/literature-scout/skills/readcube-discovery-intake/scripts/shared-ac
 ```
 
 The check refuses a changed, missing or extra file, so an edited installed copy fails
-the remote-client check. Managed-computer and research-specific permissions stay in
-`references/internet-access.md` outside the shared payload.
+the remote-client check. Managed-computer browser restrictions and research-specific
+permissions stay in `references/internet-access.md` outside the shared payload.
 
 Test the source independently of installed files:
 

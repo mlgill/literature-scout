@@ -5,7 +5,7 @@ description: Discover and screen recent research with Dimensions, ReadCube and S
 
 # Research discovery and intake
 
-Before internet-service work, read [internet access](references/internet-access.md), including the bundled shared policy and the managed-computer authenticated browser exception.
+Before internet-service work, read [internet access](references/internet-access.md), including the bundled shared policy and its browser restriction for managed computers.
 
 This skill requires the `readcube` plugin from the `readcube-mcp` repository to be installed; it provides the ReadCube MCP tools and the `readcube:readcube-research-workflows` skill. Use the installed `readcube:readcube-research-workflows` skill for all library reads and guarded writes. Check live status first. A request to build or run this workflow does not authorize scheduling. Review-only requests do not authorize imports.
 
