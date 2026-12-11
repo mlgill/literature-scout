@@ -2,33 +2,35 @@
 
 Agent skills for Claude Code and Codex that find new research papers on topics you configure, screen them against the papers you have already reviewed and the feedback you gave, save the relevant ones to a Papers by ReadCube library, and write printable, source-grounded evidence briefs. A third skill checks and fills bibliographic metadata on records you select. A small local service built on PocketBase can keep the record of what was reviewed and saved; without it, that record is kept in local JSON files.
 
-Every change to your library goes through the `readcube` plugin from [readcube-mcp](https://github.com/mlgill/readcube-mcp), which you install first. So does every library read except the discovery collector's: [`scripts/dimensions-pilot.ts`](scripts/dimensions-pilot.ts) is read-only and signs in with your ReadCube login to make the same web requests the ReadCube web app makes (`services.readcube.com`, `sync.readcube.com`). That interface is not a published API and can change without notice.
-
-To use it you need Claude Code or Codex, a Papers by ReadCube account, 1Password, and a Mac for every step that reads a credential ([details](#what-it-needs)). This is an unofficial project, not affiliated with ReadCube, Digital Science, Scite, OpenAlex or Research Solutions.
+You need Claude Code or Codex, the `readcube` plugin, a Papers by ReadCube account, 1Password, and a Mac for the steps that read credentials ([details](#what-it-needs)).
 
 ## Why "literature-scout"
 
 A scout goes ahead of a group, surveys what is out there, and reports back what deserves the group's attention; the group makes the decision. The discovery skill does the same for a reader: it surveys new literature, brings back a screened shortlist with a reason for each paper, and you decide what to keep.
 
+## Status and affiliation
+
+This is an unofficial project. It is not affiliated with, endorsed by or supported by ReadCube, Digital Science, Scite, OpenAlex or Research Solutions. Every change to your library goes through the `readcube` plugin from [readcube-mcp](https://github.com/mlgill/readcube-mcp), and so does every library read except the discovery collector's. The collector, [`scripts/dimensions-pilot.ts`](scripts/dimensions-pilot.ts), is read-only: it signs in with your ReadCube login and makes the same web requests the ReadCube web app makes (`services.readcube.com`, `sync.readcube.com`). That interface is not a published API and can change without notice; when it does, collection fails until the code is updated. You are responsible for checking that your use of ReadCube and of each other service listed below complies with its terms of service.
+
 ## What it needs
 
 | Dependency | Needed | Used for | Without it |
 | --- | --- | --- | --- |
-| [`readcube` plugin](https://github.com/mlgill/readcube-mcp) (marketplace `readcube-mcp`) | Required by all three skills | The MCP tools for every library read and guarded write (`get_paper`, `search_library`, DOI import, `add-tags`, attachment, `repair-metadata`, `repair-record-fields`); its `readcube-research-workflows` skill; the downloader, download recovery, figure extraction and OCR helpers in its `dist/` | The skills cannot read or change your library. The brief renderer still validates and renders JSON you supply. |
-| Papers by ReadCube account | Required | Your library; the collector signs in with the same login | Nothing to screen against or save to. |
-| [1Password CLI](https://developer.1password.com/docs/cli/) and a 1Password [service account](https://developer.1password.com/docs/service-accounts/) token in the macOS Keychain | Required for every step that reads a credential: the collector, the Scite script, the PocketBase client | [`onepassword-reader.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/onepassword-reader.mjs) reads the token with `security` from the entry `readcube-vault-reader`, then runs `op read` on a reference from your settings | Those steps stop. There is no prompt fallback. |
-| Dimensions topic search, through ReadCube's article search | Required for discovery | One search per configured topic, limited to the discovery window | No new candidates. No separate Dimensions account is used. |
-| ReadCube list recommendations | Optional, per topic | Recommendations from a ReadCube list you name for that topic | Set the topic's `list` to `null`; its topic search still runs. |
-| Scite API key | Optional | [`scite-discovery.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/scite-discovery.mjs): papers citing seed papers you choose (Scite's MCP endpoint) or Scite's recommendations (its API); second source for metadata repair | No citation-based candidates. Remove `scite` from `composition.metadata.source_order`. The full settings validator still requires the `scite_recommendations` reference fields. |
-| OpenAlex | Optional | First source for metadata repair; no credential | Remove `openalex` from `composition.metadata.source_order`. |
-| Article Galaxy MCP server, configured in your agent host ([setup notes](plugins/literature-scout/skills/readcube-discovery-intake/references/service-connections.md)) | Optional | Availability, rights and price lookups for papers that are not open access | No lookups. What is saved does not change: the intake planner runs only with purchases disabled, so such papers are saved with the PDF pending either way. |
-| PocketBase 0.40.4, macOS arm64 ([pinned](plugins/literature-scout/pocketbase-pilot/runtime-lock.json)) | Optional | Review history, interest profile and download history behind a restricted account, with version-checked appends | Set `workflow_state.storage.backend` to `"files"`; see [the service](#optional-the-pocketbase-service) for what that loses. |
-| Kopia and an S3-compatible bucket | Optional, with PocketBase | Encrypted, versioned backups of the stopped database | Stopped local copies with `backup-service.mjs` only. |
-| An HTTPS route to the service (the service README uses Tailscale Serve) | Optional, with PocketBase | Using one service from a second computer | The service is usable only on its own computer: the client accepts plain HTTP only for loopback addresses. |
-| Nitro PDF Pro and Poppler `pdftotext` | Optional | OCR of scanned PDFs before upload, through the `readcube` plugin's helper | Scanned PDFs are not made searchable; the skill reports the gap. `composition.processing.ocr` can be `"skip"`. |
-| Node.js 22.18 or later, and `npm ci` in a clone of this repository | Required | Every script; the collector runs from the repository root and imports `tough-cookie` | — |
-| Python 3.11 or later with [`uv`](https://docs.astral.sh/uv/) | Optional | The lexical ranking helper `discovery-rank.py` and the Python tests | No ranking helper; the skill treats it as optional. |
-| Playwright Chromium | Development only | The browser test of a rendered brief | That test skips. |
+| [`readcube` plugin](https://github.com/mlgill/readcube-mcp) (marketplace `readcube-mcp`) | Required by all three skills | Every library read and guarded write, plus its download, figure and OCR helpers. | The skills cannot read or change your library. |
+| Papers by ReadCube account | Required | Your library; the collector signs in with the same login. | Nothing to screen against or save to. |
+| [1Password CLI](https://developer.1password.com/docs/cli/) and a [service account](https://developer.1password.com/docs/service-accounts/) token in the macOS Keychain | Required for steps that read a credential | Reading your ReadCube login, Scite key and PocketBase account. | The collector, the Scite script and the PocketBase client stop. |
+| ReadCube article search (the skill and the collector's output call this Dimensions search) | Required for discovery | One search per configured topic within the discovery window. | No new candidates. No separate Dimensions account is used. |
+| ReadCube list recommendations | Optional, per topic | Recommendations from a ReadCube list you name. | Only the topic search runs. |
+| Scite API key | Optional | Papers citing seed papers you choose, or Scite recommendations; second metadata source. | No citation-based candidates; metadata repair skips Scite. |
+| OpenAlex | Optional | First metadata-repair source; no credential. | Metadata repair skips OpenAlex. |
+| Article Galaxy MCP server in your agent host ([notes](plugins/literature-scout/skills/readcube-discovery-intake/references/service-connections.md)) | Optional | Availability, rights and price lookups. | No lookups. Papers that are not open access are saved with the PDF pending either way. |
+| PocketBase 0.40.4, macOS arm64 | Optional | Review, profile and download history behind a restricted account. | History is kept in local JSON files, with fewer checkpoints ([details](#optional-the-pocketbase-service)). |
+| Kopia and an S3-compatible bucket | Optional, with PocketBase | Encrypted, versioned backups. | Stopped local copies only. |
+| An HTTPS route to the service | Optional, with PocketBase | Using one service from a second computer. | The service is usable only on its own computer. |
+| Nitro PDF Pro and Poppler `pdftotext` | Optional | OCR of scanned PDFs before upload. | Scanned PDFs are not made searchable; the skill reports the gap. |
+| Node.js 22.18 or later, and `npm ci` in a clone | Required | Every script; the collector runs from the clone. | — |
+| Python 3.11 or later with [`uv`](https://docs.astral.sh/uv/) | Optional | The lexical ranking helper and the Python tests. | No ranking helper. |
+| Playwright Chromium | Development only | The browser test of a rendered brief. | That test skips. |
 
 The research brief renderer uses only Node built-ins and writes HTML that you print from a browser.
 
@@ -56,7 +58,7 @@ codex plugin add literature-scout@literature-scout
 
 The marketplace `literature-scout` is defined in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json). The plugin installs three skills and no MCP server. Start a new session afterward. Installing contacts no literature service.
 
-Discovery also needs a clone, because the collector is outside the plugin directory:
+Discovery also needs a clone, because the collector is outside the plugin directory (planned: #11):
 
 ```sh
 git clone https://github.com/mlgill/literature-scout.git
@@ -68,7 +70,7 @@ npm ci
 
 ### Settings
 
-Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube-discovery-intake/workflow-settings.example.json) to a private location outside the repository and replace every value. A missing value is an error, never a default. To start without the PocketBase service, set `workflow_state.storage` to `{"backend": "files"}`. [`config/example-mac/`](plugins/literature-scout/config/example-mac/README.md) holds a complete configuration for a Mac that also hosts the service.
+Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube-discovery-intake/workflow-settings.example.json) to a private location outside the repository and replace every value. A missing value is an error, never a default. To start without the PocketBase service, set `workflow_state.storage` to `{"backend": "files"}`. [`config/example-mac/`](plugins/literature-scout/config/example-mac/README.md) holds a complete configuration for a Mac that also hosts the service. To turn off an optional source, set a topic's `list` to `null` (no recommendations) or remove `scite` or `openalex` from `composition.metadata.source_order`; set `composition.processing.ocr` to `"skip"` without OCR. The settings validator used by the remote-client check still requires the `scite_recommendations` fields.
 
 | Key | Meaning |
 | --- | --- |
@@ -79,7 +81,7 @@ Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube
 | `composition.metadata` | Which fields metadata repair checks and the order of sources (`openalex`, `scite`, `main_pdf`). |
 | `composition.destination` | The intake tag, which must be `reading-list`, and an optional ordinary ReadCube list to add saved papers to. |
 | `composition.reuse_preferences`, `desired_count`, `maintenance` | Whether your recorded feedback informs screening; a target number of papers or `null`; batch size and snapshot age for library cleanup. |
-| `credential_reader` | Absolute paths to `op` and `security`, and the Keychain entry name; the settings validator accepts only `readcube-vault-reader`. |
+| `credential_reader` | Absolute paths to `op` and `security`, and the Keychain entry name, currently fixed at `readcube-vault-reader` (planned: #11). |
 | `downloads` | A private directory for download history and the download methods allowed, with desktop control last. |
 | `workflow_state` | Storage backend (`files` or `pocketbase` with its URL and account reference) and private paths for the interest profile, history, run receipts and an accepted starting set. |
 | `intake`, `acquisition` | The intake planner runs only with the example's values: on a requested run, import open-access papers and attach their PDFs, save others with the PDF pending, `allow_paid_acquisition: false`, `require_purchase_confirmation: true`. |
@@ -89,13 +91,13 @@ The interest profile can start empty: `{"schema_version": 1, "feedback": [], "th
 
 ### Credentials
 
-Settings hold 1Password references (26-character vault and item IDs), never secrets. Store your ReadCube login and, if you use Scite, your Scite key as 1Password items readable by the service account. Store the service account token in the Keychain; `-w` last makes `security` prompt for it, so it stays out of your shell history:
+Settings hold 1Password references (26-character vault and item IDs), never secrets. Store your ReadCube login and, if you use Scite, your Scite key as 1Password items readable by a 1Password service account. [`onepassword-reader.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/onepassword-reader.mjs) reads the service account token from the macOS Keychain with `security`, then runs `op read` on each reference; it has no prompt fallback. The Keychain entry name is currently fixed at `readcube-vault-reader`; issue [#11](https://github.com/mlgill/literature-scout/issues/11) makes it configurable. Create the entry with the command below; `-w` last makes `security` prompt for the token, so it stays out of your shell history:
 
 ```sh
 security add-generic-password -a "$USER" -s readcube-vault-reader -w
 ```
 
-The reader passes the token only to the `op` process, with an allowlist of environment variables, and keeps values in memory. The `readcube` plugin's `connect_readcube` accepts the same entry name.
+The reader passes the token only to the `op` process, with an allowlist of environment variables, and keeps values in memory.
 
 ### Check, then run
 
@@ -107,7 +109,7 @@ echo '{"kind":"discovery"}' > /absolute/private/request.json
 node plugins/literature-scout/skills/readcube-discovery-intake/scripts/workflow-request.mjs /absolute/private/request.json "$(date +%F)" /absolute/private/resolved.json
 ```
 
-It prints `workflow_request_verified_no_provider_writes` and writes the window and topics a run would use. It checks the discovery and composition settings only. [`install-discovery-skill.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/references/installation.md), which installs a standalone copy of the skill with its own settings file, also checks storage, the vocabulary and the credential reader, and names every placeholder you left in.
+It prints `workflow_request_verified_no_provider_writes` and writes the window and topics a run would use. It checks the discovery and composition settings only (planned: #11). [`install-discovery-skill.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/references/installation.md), which installs a standalone copy of the skill with its own settings file, also checks storage, the vocabulary and the credential reader, and names every placeholder you left in.
 
 Then ask the agent, for example: "Screen this week's new papers on my research interests without importing anything." A review-only request makes no library changes.
 
