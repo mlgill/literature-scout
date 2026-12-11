@@ -43,4 +43,11 @@ const workflowSchema=fields({
   acquisition:fields({provider:literal('article-galaxy'),allow_paid_acquisition:bool,require_purchase_confirmation:bool}),
   credential_reader:fields({op_binary:absolute,security_binary:absolute,keychain_service:literal('readcube-vault-reader')}),
 });
-export function validateWorkflowSettings(settings){check(workflowSchema(settings),'unexpected_or_invalid_config_field');return settings;}
+// Template values from workflow-settings.example.json that a user must replace. Report every one by setting path.
+const placeholder=/REPLACE_WITH|ABSOLUTE_PRIVATE_STATE/;
+export function unreplacedPlaceholders(value,prefix=''){
+  if(typeof value==='string')return placeholder.test(value)?[prefix]:[];
+  if(value!==null&&typeof value==='object')return Object.entries(value).flatMap(([key,child])=>unreplacedPlaceholders(child,prefix?`${prefix}.${key}`:key));
+  return [];
+}
+export function validateWorkflowSettings(settings){const left=unreplacedPlaceholders(settings);check(left.length===0,`placeholder_not_replaced: ${left.join(', ')}`);check(workflowSchema(settings),'unexpected_or_invalid_config_field');return settings;}
