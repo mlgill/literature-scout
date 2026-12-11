@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
 import {installSkill} from './install-discovery-skill.mjs';
-function fixture(t){const root=fs.mkdtempSync(path.join(os.tmpdir(),'discovery-install-test-'));t.after(()=>fs.rmSync(root,{recursive:true}));fs.chmodSync(root,0o700);const source=path.join(root,'source'),dest=path.join(root,'installed'),backup=path.join(root,'previous'),settings=path.join(root,'settings.json');fs.mkdirSync(source,{mode:0o700});fs.writeFileSync(path.join(source,'SKILL.md'),'synthetic skill');fs.mkdirSync(path.join(source,'references'));fs.copyFileSync(new URL('../skills/readcube-discovery-intake/references/topic-vocabulary.json',import.meta.url),path.join(source,'references/topic-vocabulary.json'));const config=JSON.parse(fs.readFileSync(new URL('../skills/readcube-discovery-intake/workflow-settings.example.json',import.meta.url)));config.workflow_state.storage={backend:'files'};fs.writeFileSync(settings,JSON.stringify(config));return {root,source,dest,backup,settings};}
+function fixture(t){const root=fs.mkdtempSync(path.join(os.tmpdir(),'discovery-install-test-'));t.after(()=>fs.rmSync(root,{recursive:true}));fs.chmodSync(root,0o700);const source=path.join(root,'source'),dest=path.join(root,'installed'),backup=path.join(root,'previous'),settings=path.join(root,'settings.json');fs.mkdirSync(source,{mode:0o700});fs.writeFileSync(path.join(source,'SKILL.md'),'synthetic skill');fs.mkdirSync(path.join(source,'references'));fs.copyFileSync(new URL('../skills/readcube-discovery-intake/references/topic-vocabulary.json',import.meta.url),path.join(source,'references/topic-vocabulary.json'));const config=JSON.parse(fs.readFileSync(new URL('../skills/readcube-discovery-intake/workflow-settings.example.json',import.meta.url)));config.workflow_state.storage={backend:'files'};fs.writeFileSync(settings,JSON.stringify(config).replaceAll('/ABSOLUTE_PRIVATE_STATE','/Users/example/state').replaceAll('REPLACE_WITH_VERIFIED_VAULT_ID','v'.repeat(26)).replaceAll('REPLACE_WITH_VERIFIED_RECOMMEND_ITEM_ID','r'.repeat(26)));return {root,source,dest,backup,settings};}
 test('fresh install then upgrade retains exact old code and private configuration',t=>{
   const f=fixture(t);installSkill(f.source,f.dest,f.settings,f.backup);
   assert.equal(fs.existsSync(f.backup),false);
@@ -25,4 +26,12 @@ test('the example Mac workflow settings install unchanged without reading creden
   const f=fixture(t),settings=new URL('../config/example-mac/workflow.json',import.meta.url);
   installSkill(f.source,f.dest,fileURLToPath(settings),f.backup);
   assert.deepEqual(fs.readFileSync(path.join(f.dest,'workflow-settings.json')),fs.readFileSync(settings));
+});
+test('installing a copy of workflow-settings.example.json names every setting still holding a placeholder and installs nothing',t=>{
+  const f=fixture(t),example=new URL('../skills/readcube-discovery-intake/workflow-settings.example.json',import.meta.url);
+  fs.copyFileSync(example,f.settings);
+  const run=spawnSync(process.execPath,[fileURLToPath(new URL('./install-discovery-skill.mjs',import.meta.url)),f.source,f.dest,f.settings,f.backup],{encoding:'utf8'});
+  assert.equal(run.status,1);
+  for(const setting of ['downloads.history','workflow_state.storage.onepassword_vault_id','workflow_state.storage.onepassword_item_id','workflow_state.profile','scite_recommendations.onepassword_item_id'])assert.match(run.stderr,new RegExp(setting.replaceAll('.','\\.')));
+  assert.equal(fs.existsSync(f.dest),false);
 });
