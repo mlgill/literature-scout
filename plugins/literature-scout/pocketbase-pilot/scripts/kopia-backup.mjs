@@ -19,6 +19,7 @@ import {
 } from "./deployment.mjs";
 import { backupService, BackupServiceError } from "./backup-service.mjs";
 import { readOnePasswordCredential } from "../../skills/readcube-discovery-intake/scripts/onepassword-reader.mjs";
+import { safeMessage } from "../../skills/readcube-discovery-intake/scripts/check-settings.mjs";
 import { liveStore, snapshotBinding } from "../../skills/readcube-discovery-intake/scripts/pocketbase-store.mjs";
 
 const check = (ok, code) => {
@@ -544,8 +545,8 @@ export async function runBackup(c, dependencies) {
       staging_removed: true,
     };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    const reason = /^[a-z_]+$/.test(message) ? message : "backup_phase_failed";
+    // A code, optionally followed by setting names (`credential_read_unavailable: credential_reader.keychain_service`).
+    const reason = safeMessage(error, "backup_phase_failed");
     record("attention-required", {
       reason,
       ...(error instanceof BackupServiceError ? { service_outcomes: error.outcomes } : {}),
