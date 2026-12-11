@@ -24,7 +24,7 @@ This is an unofficial project. It is not affiliated with, endorsed by or support
 | Scite API key | Optional | Papers citing seed papers you choose, or Scite recommendations; second metadata source. | No citation-based candidates; metadata repair skips Scite. |
 | OpenAlex | Optional | First metadata-repair source; no credential. | Metadata repair skips OpenAlex. |
 | Article Galaxy MCP server in your agent host ([notes](plugins/literature-scout/skills/readcube-discovery-intake/references/service-connections.md)) | Optional | Availability, rights and price lookups. | No lookups. Papers that are not open access are saved with the PDF pending either way. |
-| PocketBase 0.40.4, macOS arm64 | Optional | Review, profile and download history behind a restricted account. | History is kept in local JSON files, with fewer checkpoints ([details](#optional-the-pocketbase-service)). |
+| PocketBase 0.40.4 (the build pinned in [`runtime-lock.json`](plugins/literature-scout/pocketbase-pilot/runtime-lock.json); the committed pin is macOS arm64) | Optional | Review, profile and download history behind a restricted account. | History is kept in local JSON files, with fewer checkpoints ([details](#optional-the-pocketbase-service)). |
 | Kopia and an S3-compatible bucket | Optional, with PocketBase | Encrypted, versioned backups. | Stopped local copies only. |
 | An HTTPS route to the service | Optional, with PocketBase | Using one service from a second computer. | The service is usable only on its own computer. |
 | Nitro PDF Pro and Poppler `pdftotext` | Optional | OCR of scanned PDFs before upload. | Scanned PDFs are not made searchable; the skill reports the gap. |
