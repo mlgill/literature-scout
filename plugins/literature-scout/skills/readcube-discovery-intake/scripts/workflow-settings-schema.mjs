@@ -41,7 +41,7 @@ const workflowSchema=fields({
   intake:fields({import_relevant_open_access_on_requested_run:bool,attach_available_open_access_documents:bool,non_open_access_mode:literal('bibliographic_only_no_purchase')}),
   scite_recommendations:fields({onepassword_vault_id:reference,onepassword_item_id:reference,credential_field:literal('credential'),required_title_capability:literal('Recommend')}),
   acquisition:fields({provider:literal('article-galaxy'),allow_paid_acquisition:bool,require_purchase_confirmation:bool}),
-  credential_reader:fields({op_binary:absolute,security_binary:absolute,keychain_service:literal('readcube-vault-reader')}),
+  credential_reader:fields({op_binary:absolute,security_binary:absolute,keychain_service:text}),
 });
 // Template values from workflow-settings.example.json that a user must replace. Report every one by setting path.
 const placeholder=/REPLACE_WITH|ABSOLUTE_PRIVATE_STATE/;

@@ -14,7 +14,7 @@
   "credential_reader": {
     "op_binary": "/opt/homebrew/bin/op",
     "security_binary": "/usr/bin/security",
-    "keychain_service": "readcube-vault-reader"
+    "keychain_service": "example-op-service-token"
   },
   "downloads": {
     "history": "/Users/example/.local/state/readcube-discovery-intake/download-history",

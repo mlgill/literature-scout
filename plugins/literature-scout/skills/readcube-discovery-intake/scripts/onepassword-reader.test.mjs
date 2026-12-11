@@ -14,11 +14,18 @@ test('token is passed only to op; ambient credentials and logs never forwarded',
 });
 test('Keychain denial stops before op without leaking diagnostics',()=>{
   let calls=0;
-  assert.throws(()=>readOnePasswordCredential(reference,()=>{calls++;return {status:1,stdout:'sensitive',stderr:'sensitive'};},{USER:'fixture'},config),/^Error: credential_read_unavailable$/);
+  assert.throws(()=>readOnePasswordCredential(reference,()=>{calls++;return {status:1,stdout:'sensitive',stderr:'sensitive'};},{USER:'fixture'},config),/^Error: credential_read_unavailable: credential_reader\.keychain_service$/);
   assert.equal(calls,1);
 });
 test('a hex-encoded Keychain token is decoded before use; a non-token Keychain value is refused',()=>{
   let calls=0;
   assert.equal(readOnePasswordCredential(reference,()=>({status:0,stdout:++calls===1?Buffer.from('ops_fixture').toString('hex'):'value'}),{USER:'fixture'},config),'value');
   assert.throws(()=>readOnePasswordCredential(reference,()=>({status:0,stdout:'invalid'}),{USER:'fixture'},config),/service_account_token/);
+});
+test('a missing or blank Keychain entry name stops before any command runs and names the setting, with no built-in name',()=>{
+  for(const keychain_service of [undefined,'',' ']){
+    let calls=0;
+    assert.throws(()=>readOnePasswordCredential(reference,()=>{calls++;return {status:0,stdout:'ops_fixture'};},{USER:'fixture'},{...config,keychain_service}),/^Error: credential_setting_missing: credential_reader\.keychain_service$/);
+    assert.equal(calls,0);
+  }
 });

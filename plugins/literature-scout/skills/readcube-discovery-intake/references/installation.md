@@ -49,7 +49,7 @@ browser profile that already holds the organization's single sign-on session, no
 another browser, a browser launched by automation, or a copied profile, as
 described in [internet access](internet-access.md).
 
-The credential reader is included with this skill. It uses the configured macOS security and 1Password binaries and the existing `readcube-vault-reader` Keychain entry. It forwards the service token only to the 1Password child process. A denied or unavailable Keychain read stops; installation does not create credentials or broaden vault access.
+The credential reader is included with this skill. It uses the configured macOS security and 1Password binaries and the existing Keychain entry named by `credential_reader.keychain_service`; there is no built-in name. It forwards the service token only to the 1Password child process. A denied or unavailable Keychain read stops; installation does not create credentials or broaden vault access.
 
 From the checkout root, install with four absolute paths:
 
