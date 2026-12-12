@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "2026-10-05",
+  "revision": "2026-12-12",
   "topics": [
     {
       "name": "llm",
@@ -15,10 +15,10 @@
       "exclude": "General agents with merely hypothetical chemistry applications; unrelated biomedical text tasks. Usually also `llm`."
     },
     {
-      "name": "scientific-agents",
+      "name": "protein-design",
       "kind": "topic",
-      "include": "Agents that plan, execute, coordinate or evaluate scientific research workflows; scientific discovery and research-agent benchmarks.",
-      "exclude": "Generic coding agents, memory, search or optimization with no demonstrated scientific-workflow contribution. Transfer potential alone is insufficient."
+      "include": "Computational or experimental design of protein sequences, structures or binders, including generative design models and evaluation of designed proteins.",
+      "exclude": "Structure prediction or protein analysis without a design objective. Can accompany `biologics`."
     },
     {
       "name": "reasoning",
@@ -45,10 +45,10 @@
       "exclude": "Chemistry or binding studies with no reaction-focused contribution."
     },
     {
-      "name": "retrosynthesis",
+      "name": "enzyme-kinetics",
       "kind": "topic",
-      "include": "Backward synthesis prediction, precursor disconnection, route search/planning or evaluation of retrosynthetic methods.",
-      "exclude": "Forward-only reaction prediction or general molecular generation. Can accompany `reactions`."
+      "include": "Measurement, modeling or prediction of enzyme rate constants, catalytic mechanisms and kinetic parameters such as kcat and KM.",
+      "exclude": "Binding affinity alone, or enzyme structure without a kinetic contribution. Can accompany `reactions`."
     },
     {
       "name": "equivariant",
@@ -143,8 +143,8 @@
   ],
   "retired": [
     {
-      "name": "nms",
-      "reason": "the user confirmed this was a mistake for nmr; do not recreate.",
+      "name": "nmr-spectroscopy",
+      "reason": "Merged into `nmr`, which covers the same papers; do not recreate.",
       "replacement": "nmr"
     }
   ]
