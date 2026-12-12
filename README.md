@@ -100,7 +100,7 @@ codex plugin marketplace add mlgill/literature-scout
 codex plugin add literature-scout@literature-scout
 ```
 
-The marketplace `literature-scout` is defined in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json). The plugin installs three skills and no MCP server. Start a new session afterward. Installing contacts no literature service.
+The marketplace `literature-scout` is defined in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json). The plugin installs three skills and no MCP server. Start a new session afterward. Installing contacts no literature service. Without an SSH key registered with GitHub, Claude Code prints `SSH clone failed, retrying with HTTPS` when it adds a marketplace; this is expected, and the install continues over HTTPS.
 
 ### Where the installed plugin lives
 
