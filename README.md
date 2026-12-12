@@ -85,9 +85,9 @@ The pinned PocketBase build is a setting, not a macOS requirement: [`runtime-loc
 Install the `readcube` plugin, then this one. Claude Code:
 
 ```sh
-claude plugin marketplace add mlgill/readcube-mcp
+claude plugin marketplace add https://github.com/mlgill/readcube-mcp.git
 claude plugin install readcube@readcube-mcp
-claude plugin marketplace add mlgill/literature-scout
+claude plugin marketplace add https://github.com/mlgill/literature-scout.git
 claude plugin install literature-scout@literature-scout
 ```
 
@@ -100,7 +100,7 @@ codex plugin marketplace add mlgill/literature-scout
 codex plugin add literature-scout@literature-scout
 ```
 
-The marketplace `literature-scout` is defined in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json). The plugin installs three skills and no MCP server. Start a new session afterward. Installing contacts no literature service. Without an SSH key registered with GitHub, Claude Code prints `SSH clone failed, retrying with HTTPS` when it adds a marketplace; this is expected, and the install continues over HTTPS.
+The marketplace `literature-scout` is defined in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json). The plugin installs three skills and no MCP server. Start a new session afterward. Installing contacts no literature service.
 
 ### Where the installed plugin lives
 
