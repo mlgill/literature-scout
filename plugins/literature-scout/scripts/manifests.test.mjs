@@ -1,5 +1,5 @@
-// Catches: a plugin that installs under different names or versions on Claude Code
-// and Codex, or a skill folder the hosts cannot load. The person installing sees
+// Catches: a plugin that installs under different names or versions on Claude Code,
+// Codex and Antigravity, or a skill folder the hosts cannot load. The person installing sees
 // the wrong plugin id or a missing skill.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,10 +11,12 @@ const plugin = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = join(plugin, "..", "..");
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
-test("both host manifests agree and every skill folder is loadable", () => {
+test("the host manifests agree and every skill folder is loadable", () => {
   const claude = json(join(plugin, ".claude-plugin", "plugin.json"));
   const codex = json(join(plugin, ".codex-plugin", "plugin.json"));
   for (const key of ["name", "version", "repository", "license"]) assert.equal(claude[key], codex[key], key);
+  const antigravity = json(join(plugin, ".antigravity-plugin", "plugin.json"));
+  for (const key of ["name", "version"]) assert.equal(claude[key], antigravity[key], `Antigravity ${key}`);
   assert.equal(claude.name, "literature-scout");
 
   const claudeMarket = json(join(repo, ".claude-plugin", "marketplace.json"));

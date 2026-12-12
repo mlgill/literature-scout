@@ -4,6 +4,8 @@ Newest first.
 
 ## Unreleased
 
+- Antigravity support: the plugin carries `.antigravity-plugin/plugin.json`, so `agy plugin install` on a checkout of `plugins/literature-scout` loads the three skills without conversion. A test requires the Antigravity manifest's name and version to match the Claude Code manifest.
+
 ## 0.2.0
 
 - Breaking, settings format: every entry of `composition.collector.topics` needs a `seed_tag` key, a tag name or `null`, beside `list`. A topic may set `list` or `seed_tag`, not both. A settings file written for 0.1.1 fails `check-settings.mjs`, the installer and the collector with `topic_seed_tag_missing`, which `check-settings.mjs` follows with each topic's setting path (`composition.collector.topics.0.seed_tag`, …); setting both fails with `topic_list_and_seed_tag_both_set`. To update, add `"seed_tag": null` to each topic to keep the 0.1.1 behavior, or name a tag for a topic whose `list` is `null`. One-off request topics carry the same key. The collector's command line is unchanged.
