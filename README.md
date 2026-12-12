@@ -1,6 +1,6 @@
-<img align="right" src="docs/assets/mascot.png" width="144" alt="A fox in a teal scarf scouting papers with a magnifying glass">
-
 # literature-scout
+
+<img align="right" src="docs/assets/mascot.png" width="144" alt="A fox in a teal scarf scouting papers with a magnifying glass">
 
 [![Node.js 22.18+](https://img.shields.io/badge/Node.js-22.18%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Requires readcube-mcp](https://img.shields.io/badge/requires-readcube--mcp-0A66C2)](https://github.com/mlgill/readcube-mcp)
