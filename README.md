@@ -30,9 +30,39 @@ This is an unofficial project. It is not affiliated with, endorsed by or support
 | Nitro PDF Pro and Poppler `pdftotext` | Optional | OCR of scanned PDFs before upload. | Scanned PDFs are not made searchable; the skill reports the gap. |
 | Node.js 22.18 or later | Required | Every script. Node runs the TypeScript collector directly by stripping its type annotations; its cookie library (`tough-cookie` and its dependency `tldts`) is copied into the plugin, so there is no `npm` step. | — |
 | Python 3.11 or later with [`uv`](https://docs.astral.sh/uv/) | Optional | The lexical ranking helper and the Python tests. | No ranking helper. |
-| Playwright Chromium | Development only | The browser test of a rendered brief. | That test skips. |
+| Playwright Chromium (`npx playwright install chromium` after `npm ci`) | Development only | The browser test of a rendered brief. | That test skips. |
 
 The research brief renderer uses only Node built-ins and writes HTML that you print from a browser.
+
+## Trying it without accounts
+
+With a clone, Node.js 22.18 or later and no ReadCube, Scite or 1Password account, you can run these from the repository root.
+
+The test suites (the Python suite needs `uv`; see [Development](#development) for what the Node suite skips):
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+npm run test:python
+```
+
+The settings check on the template. It exits with status 1 and names the ten settings that still hold placeholders; if the 1Password CLI is not at the template's `/opt/homebrew/bin/op`, it also prints `credential_executable_unavailable: credential_reader.op_binary` (and `security_binary` where `/usr/bin/security` does not exist, as on Linux):
+
+```sh
+node plugins/literature-scout/skills/readcube-discovery-intake/scripts/check-settings.mjs "$PWD/plugins/literature-scout/skills/readcube-discovery-intake/workflow-settings.example.json"
+```
+
+The research brief renderer on its bundled examples. The last command writes `brief.html`, `brief.txt`, `brief.json` and `manifest.json` to a new directory and prints its path; open `brief.html` in a browser:
+
+```sh
+cd plugins/literature-scout/skills/readcube-research-brief
+node scripts/brief.mjs validate-request --request assets/example-request.json
+node scripts/brief.mjs validate-evidence --request assets/example-request.json --evidence assets/example-evidence.json
+node scripts/brief.mjs render --request assets/example-request.json --evidence assets/example-evidence.json --out "$(mktemp -d)/brief-example"
+```
+
+Discovery, saving to a library and metadata repair cannot run without accounts: the collector signs in to ReadCube with a login read through 1Password, and every library read and write goes through the `readcube` plugin and your ReadCube account. A settings file cannot reach `"status":"verified"` unless `credential_reader.op_binary` and `credential_reader.security_binary` name executable files. The check does not run them, but without the 1Password CLI installed at the configured path it reports `credential_executable_unavailable`.
 
 ## Operating systems
 
@@ -72,11 +102,35 @@ codex plugin add literature-scout@literature-scout
 
 The marketplace `literature-scout` is defined in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json). The plugin installs three skills and no MCP server. Start a new session afterward. Installing contacts no literature service.
 
+### Where the installed plugin lives
+
+Each client copies the plugin into a directory it manages under its own configuration directory and may replace that copy when the plugin is updated. Neither client documents a fixed path for it, so look it up instead of typing one: ask the agent for the path of the `readcube-discovery-intake` skill's `SKILL.md`, or search the two clients' configuration directories:
+
+```sh
+find ~/.claude ~/.codex -path '*/skills/readcube-discovery-intake/SKILL.md' 2>/dev/null
+```
+
+The directory holding that `SKILL.md` is the discovery skill's directory; the plugin's directory is two levels above it. Look it up again after an update. Because the client may replace the copy, keep your settings file outside it and name it with `READCUBE_WORKFLOW_SETTINGS`.
+
+### Optional: a standalone copy of the discovery skill
+
+[`scripts/install-discovery-skill.mjs`](plugins/literature-scout/scripts/install-discovery-skill.mjs), run from a clone, copies the discovery skill to a directory you choose, writes your settings file beside it as `workflow-settings.json`, records the hash of every file in `installation-manifest.json`, and moves any earlier copy to a new backup path. The marketplace install is enough unless one of these applies:
+
+- You run the PocketBase service. Its `deployment.json` names this copy's directory and settings file (`skill_directory` and `settings`), and the service backup includes them.
+- You use the service from a second computer. `remote-client.mjs` checks this copy's manifest and settings.
+- You want the settings file fixed beside the skill instead of named by `READCUBE_WORKFLOW_SETTINGS`.
+
+If you put the copy in a directory your client loads skills from while the plugin is also installed, the client has two skills with the same name; keep one. [Installation](plugins/literature-scout/skills/readcube-discovery-intake/references/installation.md) gives the command and the private backup directory it requires.
+
 ## Set up a first discovery run
 
 ### Settings
 
-Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube-discovery-intake/workflow-settings.example.json) to a private location outside the repository and replace every value. A missing value is an error, never a default. To start without the PocketBase service, set `workflow_state.storage` to `{"backend": "files"}`. [`config/example-mac/`](plugins/literature-scout/config/example-mac/README.md) holds a complete configuration for a Mac that also hosts the service. To turn off an optional source, set a topic's `list` to `null` (no recommendations) or remove `scite` or `openalex` from `composition.metadata.source_order`; set `composition.processing.ocr` to `"skip"` without OCR. The settings check below still requires the `scite_recommendations` fields.
+Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube-discovery-intake/workflow-settings.example.json) to a private location outside the repository and replace every value. This file is the template for a new setup. The values that identify your computer and accounts (state paths, the Keychain entry name, 1Password IDs) hold a `REPLACE_WITH_…` or `/ABSOLUTE_PRIVATE_STATE` marker, and the settings check below names any you leave. The other values, such as the two example topics and the `op` path, are working examples for you to review. A missing value is an error, never a default. To start without the PocketBase service, set `workflow_state.storage` to `{"backend": "files"}`.
+
+[`config/example-mac/`](plugins/literature-scout/config/example-mac/README.md) is a filled-in sample of all four files for a Mac that also hosts the PocketBase service: it shows how `workflow.json`, `deployment.json`, `provision.json` and `lan-proxy.json` fit together, and `verify-machine-config.mjs` checks that they agree. Its values are well-formed examples (`/Users/example/...` paths, example vault IDs), so the settings check cannot tell when one is left unchanged; if you start from it, replace each value yourself.
+
+To turn off an optional source, set a topic's `list` to `null` (no recommendations) or remove `scite` or `openalex` from `composition.metadata.source_order`; set `composition.processing.ocr` to `"skip"` without OCR. The settings check below still requires the `scite_recommendations` fields.
 
 | Key | Meaning |
 | --- | --- |
@@ -107,14 +161,14 @@ The `readcube` plugin's `keychainServiceName` reads the same kind of entry, so b
 
 ### Check, then run
 
-The discovery scripts read the file named by `READCUBE_WORKFLOW_SETTINGS`, or else `workflow-settings.json` beside the skill's `SKILL.md`. Export the variable in the shell you start the agent from. Then check the file from the discovery skill's directory (`skills/readcube-discovery-intake` in the installed plugin, or `plugins/literature-scout/skills/readcube-discovery-intake` in a clone):
+The discovery scripts read the file named by `READCUBE_WORKFLOW_SETTINGS`, or else `workflow-settings.json` beside the skill's `SKILL.md`. Export the variable in the shell you start the agent from. Then check the file from the discovery skill's directory ([found as above](#where-the-installed-plugin-lives) for the installed plugin, or `plugins/literature-scout/skills/readcube-discovery-intake` in a clone):
 
 ```sh
 export READCUBE_WORKFLOW_SETTINGS=/absolute/path/to/workflow-settings.json
 node scripts/check-settings.mjs "$READCUBE_WORKFLOW_SETTINGS"
 ```
 
-[`check-settings.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/check-settings.mjs) checks the schema, every placeholder, the storage backend, the topic vocabulary path, and that the `op` and `security` paths are executable files. It prints one JSON line with `"status":"verified"`, or one line per kind of problem naming each setting, for example `placeholder_not_replaced: downloads.history, workflow_state.profile`. It runs neither executable, reads no credential and contacts nothing. The installer and the remote-client check run the same check.
+[`check-settings.mjs`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/check-settings.mjs) checks the schema (keys, types and value formats such as absolute paths and 26-character 1Password IDs), the storage backend, that the topic vocabulary file loads, that the `op` and `security` paths are executable files, and that no value still holds one of the template's placeholder markers (`REPLACE_WITH` or `ABSOLUTE_PRIVATE_STATE`). It does not recognize other sample values: a copy of `config/example-mac/workflow.json` passes with its `/Users/example` paths and example vault IDs unchanged. It does not check that state paths exist or that 1Password references resolve. It prints one JSON line with `"status":"verified"`, or one line per kind of problem naming each setting, for example `placeholder_not_replaced: downloads.history, workflow_state.profile`. It runs neither executable, reads no credential and contacts nothing. The standalone installer (`install-discovery-skill.mjs`) and the remote-client check run the same check.
 
 Then ask the agent, for example: "Screen this week's new papers on my research interests without importing anything." A review-only request makes no library changes.
 
@@ -147,6 +201,7 @@ They compose: after each verified save, discovery runs metadata repair and then 
 
 ```sh
 npm ci
+npx playwright install chromium
 npm test
 npm run test:python
 npm run format:check
@@ -154,7 +209,15 @@ npm run format:check
 
 `npm run format` rewrites the JavaScript, TypeScript and Python sources with Prettier and `ruff format` (line width 120; the ruff version is pinned in `package.json`); `npm run format:check` fails if any file would change. The two formatting commits are listed in `.git-blame-ignore-revs`; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` to skip them in `git blame`.
 
-`npm test` runs every `*.test.mjs` and `*.test.ts` file with `node --test`; it needs no credentials and uses no live service. On a Mac it also runs the macOS-only tests in `*.macos.test.mjs` files, which drive the LAN proxy installer's launchd handling with `launchctl` replaced by a fake; on other systems it reports them as skipped (`not run: needs macOS`). CI runs only on Linux, so run `npm test` on a Mac before merging a change to the service scripts. Without a PocketBase binary or Kopia it reports those tests as skipped (`not run: missing PocketBase binary`, set `READCUBE_TEST_POCKETBASE_BINARY`; `not run: missing Kopia binary`, set `READCUBE_KOPIA_TEST_BINARY`), and without Playwright's Chromium it skips the browser test. `npm run verify` is the full gate and fails on any skipped test; [REPRODUCING.md](plugins/literature-scout/pocketbase-pilot/REPRODUCING.md#tests-and-acceptance) lists what it needs.
+`npm test` runs every `*.test.mjs` and `*.test.ts` file with `node --test`; it needs no credentials and uses no live service. On a Mac it also runs the macOS-only tests in `*.macos.test.mjs` files, which drive the LAN proxy installer's launchd handling with `launchctl` replaced by a fake; on other systems it reports them as skipped (`not run: needs macOS`). CI runs only on Linux, so run `npm test` on a Mac before merging a change to the service scripts. Without a PocketBase binary or Kopia it reports those tests as skipped (`not run: missing PocketBase binary`, set `READCUBE_TEST_POCKETBASE_BINARY`; `not run: missing Kopia binary`, set `READCUBE_KOPIA_TEST_BINARY`), and without Playwright's Chromium it skips the browser test (`not run: missing Playwright Chromium`). On a Mac with Chromium installed and neither PocketBase nor Kopia, expect 11 skipped tests: 10 need PocketBase and 1 needs Kopia. Without Chromium, expect 12. On Linux, the 5 macOS-only tests are skipped as well.
+
+`npm run verify` is the full gate and fails on any skipped test. It takes the pinned PocketBase binary and a new output directory, and reads the Kopia binary from the environment:
+
+```sh
+READCUBE_KOPIA_TEST_BINARY=ABS_KOPIA_BINARY npm run verify -- ABS_PINNED_BINARY NEW_PRIVATE_VERIFICATION_DIRECTORY
+```
+
+[REPRODUCING.md](plugins/literature-scout/pocketbase-pilot/REPRODUCING.md#tests-and-acceptance) lists what it needs.
 
 ## License
 

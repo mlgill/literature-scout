@@ -13,7 +13,7 @@
   "interface": {
     "displayName": "Literature Scout",
     "shortDescription": "Screen new papers, write evidence briefs, repair metadata.",
-    "longDescription": "Discover and screen recent research with Dimensions, ReadCube and Scite using recorded interest feedback; build printable, source-grounded evidence briefs from selected or newly found papers; and verify and repair bibliographic metadata on selected ReadCube records. Library access comes from the separate ReadCube plugin.",
+    "longDescription": "Discover and screen recent research with ReadCube search and recommendations and Scite using recorded interest feedback; build printable, source-grounded evidence briefs from selected or newly found papers; and verify and repair bibliographic metadata on selected ReadCube records. Library access comes from the separate ReadCube plugin.",
     "developerName": "Michelle Gill",
     "category": "Research",
     "capabilities": ["Read", "Write"],
