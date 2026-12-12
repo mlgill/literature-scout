@@ -1,6 +1,9 @@
 // Experimental read-only collector. Observed public client contracts:
 // https://app.readcube.com/chunk-2M5BD7G4.js (transport)
 // https://app.readcube.com/chunk-J2MQ462C.js (recommendation from_date and query syntax)
+// Chunk names change with each web app release. The client's recommendation requests are
+// sync.readcube.com/collections/LIBRARY/lists/LIST/recommendations and, without a list, /items/recommendations;
+// it has no tag or smart-list form, so a seed tag reaches this collector as a managed list (scripts/seed-lists.mjs).
 // Credentials and cookies stay in memory; output is a narrow bibliographic projection.
 import { spawnSync } from "node:child_process";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
@@ -246,9 +249,12 @@ async function main() {
           source,
           topic: t.topic,
           status: "not_requested",
+          seed_tag: t.seed_tag,
           coverage_complete: false,
           detail:
-            "Explicit none seed-list argument; no recommendation call made. Topic search remains separately requested.",
+            t.seed_tag === null
+              ? "Explicit none seed-list argument and no seed tag; no recommendation call made. Topic search remains separately requested."
+              : "Seed tag configured but its managed seed list was not supplied; no recommendation call made. Topic search remains separately requested.",
         });
         continue;
       }
@@ -279,7 +285,7 @@ async function main() {
           recommendation_time_range:
             kind === "recommended" ? (Object.hasOwn(workflow.request, "window") ? "all_years" : range.option) : null,
           screening_window: window,
-          scope: kind === "recommended" ? { library, list: t.list } : null,
+          scope: kind === "recommended" ? { library, list: t.list, seed_tag: t.seed_tag } : null,
           query: kind === "search" ? url.searchParams.get("query") : null,
           detail:
             "Bounded configured sample, not exhaustive; missing exact dates remain unknown. No saved searches or library mutations.",
@@ -297,11 +303,24 @@ async function main() {
         });
       }
     }
+  // Topics whose recommendation source made no call, named in the summary so a skipped core source is not mistaken for
+  // a source that returned nothing.
+  const recommendations_not_requested = source_runs
+    .filter((r) => r.source === "readcube_dimensions_recommended" && r.status === "not_requested")
+    .map((r) => ({ topic: r.topic, seed_tag: r.seed_tag }));
   await mkdir(resolve(outputDirectory), { recursive: true, mode: 0o700 });
   await writeFile(
     resolve(outputDirectory, "candidates.json"),
     JSON.stringify(
-      { observed_at: new Date().toISOString(), window, discovery_policy, workflow, source_runs, candidates },
+      {
+        observed_at: new Date().toISOString(),
+        window,
+        discovery_policy,
+        workflow,
+        source_runs,
+        recommendations_not_requested,
+        candidates,
+      },
       null,
       2,
     ),
@@ -310,6 +329,7 @@ async function main() {
   console.log(
     JSON.stringify({
       source_runs,
+      recommendations_not_requested,
       candidate_count: candidates.length,
       output: resolve(outputDirectory, "candidates.json"),
     }),

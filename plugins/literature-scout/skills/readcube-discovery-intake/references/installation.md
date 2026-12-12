@@ -65,6 +65,8 @@ mkdir -m 700 /ABSOLUTE/PATH/TO/discovery-skill-backups
 
 Then pass a new path inside it, such as `/ABSOLUTE/PATH/TO/discovery-skill-backups/2026-01-15`, as the backup argument. The parent of `INSTALLED_SKILL_DIRECTORY` must also exist (`install_parent_directory_missing`) and must be owned by you and not writable by group or others (`owned_install_parent_required`).
 
+Upgrading a settings file from 0.1.1: add `"seed_tag": null` to every entry of `composition.collector.topics`, or a tag name for a topic that should take its recommendation seeds from a tag, in which case that topic's `list` must be `null`. Until then the check reports `topic_seed_tag_missing` with each topic's setting path.
+
 To check a settings file without installing anything, run `node scripts/check-settings.mjs ABSOLUTE_SETTINGS_FILE` from this skill's directory. It applies the same check as the installer and the remote-client check (schema, placeholders, storage backend, topic vocabulary, and that the credential executables exist), prints one JSON line on success or one line per kind of problem naming each setting, and reads no credential and contacts nothing.
 
 The installer verifies source hashes and settings, preserves an existing installation in the named new backup, and refuses unknown installed files. It does not restart the app, install the MCP, start PocketBase, create accounts, or alter the library. Preserve its installation manifest; its `source` identifies the checkout that supplied this installation. Read `plugins/literature-scout/pocketbase-pilot/REPRODUCING.md` in that checkout before database setup or recovery. The installed skill does not contain the database-management package.

@@ -18,7 +18,7 @@ test("actual request builder and page runner honor custom query/window and bound
   settings.composition.collector.page_size = 17;
   settings.composition.collector.max_pages = 3;
   const before = JSON.stringify(settings),
-    topic = { topic: "custom NMR", query: "(NMR AND diffusion)", list: null };
+    topic = { topic: "custom NMR", query: "(NMR AND diffusion)", list: null, seed_tag: null };
   const w = collectorWorkflow(
     settings,
     { kind: "discovery", topics: [topic], desired_count: 1, window: { start: "2010-01-01", end: "2026-01-01" } },
@@ -120,7 +120,7 @@ test("projection excludes response secrets, signed URLs and arbitrary fields", (
 // Catches: a sign-in whose session cookie is lost or sent to the wrong host (the copied cookie library in vendor/ with
 // its rewritten import, or a change to how the collector stores cookies). The user's discovery run would fail to
 // authenticate, or the ReadCube session would leak to another host. Also catches topics from the user's settings being
-// skipped or paired with the wrong recommendation list.
+// skipped or paired with the wrong recommendation list, and a skipped recommendation source missing from the summary.
 test("the collector signs in, sends the ReadCube session only to ReadCube hosts and writes its candidates", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "collector-sign-in-"));
   t.after(() => fs.rmSync(root, { recursive: true }));
@@ -209,6 +209,10 @@ globalThis.fetch=async(input,options={})=>{
       ["enzyme_kinetics", "readcube_dimensions_search", "ok", null],
     ],
   );
+  // The topic without recommendations is named in the run summary, not left as a silent gap.
+  assert.deepEqual(JSON.parse(run.stdout).recommendations_not_requested, [
+    { topic: "enzyme_kinetics", seed_tag: null },
+  ]);
   const requests = fs
     .readFileSync(log, "utf8")
     .trim()

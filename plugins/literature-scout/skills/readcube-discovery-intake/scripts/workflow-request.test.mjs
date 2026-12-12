@@ -11,7 +11,7 @@ import { planMaintenanceRequest } from "./library-enrichment.mjs";
 const settings = JSON.parse(fs.readFileSync(new URL("../workflow-settings.example.json", import.meta.url)));
 const request = {
   kind: "discovery",
-  topics: [{ topic: "one-off NMR", query: "NMR diffusion", list: null }],
+  topics: [{ topic: "one-off NMR", query: "NMR diffusion", list: null, seed_tag: null }],
   desired_count: 2,
   window: { start: "2020-01-01", end: "2026-10-05" },
 };
