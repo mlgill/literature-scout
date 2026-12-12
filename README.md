@@ -85,9 +85,9 @@ The pinned PocketBase build is a setting, not a macOS requirement: [`runtime-loc
 Install the `readcube` plugin, then this one. Claude Code:
 
 ```sh
-claude plugin marketplace add mlgill/readcube-mcp
+claude plugin marketplace add https://github.com/mlgill/readcube-mcp.git
 claude plugin install readcube@readcube-mcp
-claude plugin marketplace add mlgill/literature-scout
+claude plugin marketplace add https://github.com/mlgill/literature-scout.git
 claude plugin install literature-scout@literature-scout
 ```
 
