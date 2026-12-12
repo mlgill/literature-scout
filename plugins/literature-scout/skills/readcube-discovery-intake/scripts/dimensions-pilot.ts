@@ -16,20 +16,47 @@ import {
 import { resolveWorkflowRequest, validateComposition } from "./workflow-request.mjs";
 // Copied npm release; provenance and the one changed line are in vendor/source.json.
 import { CookieJar } from "./vendor/tough-cookie/index.mjs";
-const [item, vault, library, agentsList, retroList, from, through, output] = process.argv.slice(2);
-const requestMode = agentsList === "--request";
+const [item, vault, library, ...rest] = process.argv.slice(2);
+const requestMode = rest[0] === "--request";
+// Discovery mode: one TOPIC=LIST_ID or TOPIC=none argument per configured collector topic, then from, through, output.
+// Request mode: --request REQUEST_JSON RUN_END OUTPUT_DIRECTORY, read below as from=RUN_END and through=OUTPUT_DIRECTORY.
+const [topicListArgs, [from, through, output]] = requestMode
+  ? [[], rest.slice(2)]
+  : [rest.slice(0, -3), rest.slice(-3)];
+const requestPath = requestMode ? rest[1] : undefined;
+const topicListArg = /^(.+)=(none|[a-f0-9-]{36})$/;
 const isCli = process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 if (
   isCli &&
   (![item, vault].every((v) => typeof v === "string" && /^[a-z0-9]{26}$/.test(v)) ||
     !(typeof library === "string" && /^[a-f0-9-]{36}$/.test(library)) ||
     (!requestMode &&
-      (![agentsList, retroList].every((v) => v === "none" || (typeof v === "string" && /^[a-f0-9-]{36}$/.test(v))) ||
+      (topicListArgs.length === 0 ||
+        !topicListArgs.every((v) => topicListArg.test(v)) ||
         ![from, through].every((v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) ||
         !output)) ||
-    (requestMode && (!retroList || !from || !through || output !== undefined)))
+    (requestMode && (rest.length !== 4 || !requestPath || !from || !through || output !== undefined)))
 ) {
-  throw new Error("Explicit item vault library agentsList retroList from through output arguments required");
+  throw new Error(
+    "Explicit item vault library TOPIC=LIST_ID_or_none (one per configured collector topic) from through output arguments required",
+  );
+}
+// Pairs each configured collector topic with its list argument. Every configured topic needs exactly one argument, and
+// an argument naming a topic that is not configured is refused, so a misspelled or forgotten topic stops the run.
+function topicsWithLists(configured: any[], args: string[]) {
+  const lists = new Map<string, string | null>();
+  for (const arg of args) {
+    const [, topic, list] = arg.match(topicListArg) ?? [];
+    if (topic === undefined) throw new Error("invalid_topic_list_argument");
+    if (lists.has(topic)) throw new Error("duplicate_topic_list_argument");
+    lists.set(topic, list === "none" ? null : list);
+  }
+  for (const topic of lists.keys())
+    if (!configured.some((t) => t.topic === topic)) throw new Error("topic_list_argument_names_unconfigured_topic");
+  return configured.map((t) => {
+    if (!lists.has(t.topic)) throw new Error("topic_list_argument_missing_for_configured_topic");
+    return { ...t, list: lists.get(t.topic) };
+  });
 }
 let jar: any;
 const login = "https://services.readcube.com/authentication/login";
@@ -177,18 +204,8 @@ async function main() {
   const workflow = collectorWorkflow(
     settings,
     requestMode
-      ? JSON.parse(await readFile(resolve(retroList), "utf8"))
-      : {
-          kind: "discovery",
-          topics: composition.collector.topics.map((t: any) => ({
-            ...t,
-            ...(t.topic === "scientific_agents"
-              ? { list: agentsList === "none" ? null : agentsList }
-              : t.topic === "retrosynthesis"
-                ? { list: retroList === "none" ? null : retroList }
-                : {}),
-          })),
-        },
+      ? JSON.parse(await readFile(resolve(requestPath!), "utf8"))
+      : { kind: "discovery", topics: topicsWithLists(composition.collector.topics, topicListArgs) },
     requestMode ? from : through,
   );
   if (!requestMode) assertDiscoveryWindow(settings, from, through);

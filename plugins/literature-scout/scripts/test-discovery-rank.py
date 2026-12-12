@@ -19,7 +19,7 @@ spec.loader.exec_module(ranker)
 def candidate(title="Autonomous chemistry agents evaluate hypotheses", **changes):
     observation = {
         "title": title,
-        "abstract": "Scientific agents for autonomous research and retrosynthesis.",
+        "abstract": "Scientific agents for autonomous research and enzyme kinetics.",
         "doi": None,
         "arxiv_id": None,
         "date": "2026-01-03",
