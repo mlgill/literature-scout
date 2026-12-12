@@ -20,7 +20,7 @@ This is an unofficial project. It is not affiliated with, endorsed by or support
 | Papers by ReadCube account | Required | Your library; the collector signs in with the same login. | Nothing to screen against or save to. |
 | [1Password CLI](https://developer.1password.com/docs/cli/) and a [service account](https://developer.1password.com/docs/service-accounts/) token in the macOS Keychain | Required for steps that read a credential | Reading your ReadCube login, Scite key and PocketBase account. | The collector, the Scite script and the PocketBase client stop. |
 | ReadCube article search (the skill and the collector's output call this Dimensions search) | Required for discovery | One search per configured topic within the discovery window. | No new candidates. No separate Dimensions account is used. |
-| ReadCube list recommendations | Optional, per topic | Recommendations from a ReadCube list you name. | Only the topic search runs. |
+| ReadCube recommendations | Optional, per topic | Recommendations seeded from a ReadCube list you name, or from a tag: the skill keeps a managed list of the tag's papers for this ([seed lists from tags](plugins/literature-scout/skills/readcube-discovery-intake/references/local-collector.md#seed-lists-from-tags)). | Only the topic search runs, and the run summary names the topic. |
 | Scite API key | Optional | Papers citing seed papers you choose, or Scite recommendations; second metadata source. | No citation-based candidates; metadata repair skips Scite. |
 | OpenAlex | Optional | First metadata-repair source; no credential. | Metadata repair skips OpenAlex. |
 | Article Galaxy MCP server in your agent host ([notes](plugins/literature-scout/skills/readcube-discovery-intake/references/service-connections.md)) | Optional | Availability, rights and price lookups. | No lookups. Papers that are not open access are saved with the PDF pending either way. |
@@ -130,13 +130,13 @@ Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube
 
 [`config/example-mac/`](plugins/literature-scout/config/example-mac/README.md) is a filled-in sample of all four files for a Mac that also hosts the PocketBase service: it shows how `workflow.json`, `deployment.json`, `provision.json` and `lan-proxy.json` fit together, and `verify-machine-config.mjs` checks that they agree. Its values are well-formed examples (`/Users/example/...` paths, example vault IDs), so the settings check cannot tell when one is left unchanged; if you start from it, replace each value yourself.
 
-To turn off an optional source, set a topic's `list` to `null` and pass `TOPIC=none` to the collector (no recommendations) or remove `scite` or `openalex` from `composition.metadata.source_order`; set `composition.processing.ocr` to `"skip"` without OCR. The settings check below still requires the `scite_recommendations` fields.
+To turn off an optional source, set a topic's `list` and `seed_tag` to `null` and pass `TOPIC=none` to the collector (no recommendations; the run summary reports the topic as not configured) or remove `scite` or `openalex` from `composition.metadata.source_order`; set `composition.processing.ocr` to `"skip"` without OCR. The settings check below still requires the `scite_recommendations` fields.
 
 | Key | Meaning |
 | --- | --- |
 | `topic_vocabulary_path` | The topic tag definitions used after each save, relative to the discovery skill directory or absolute. The bundled file is an example. |
 | `discovery.lookback_months` | How far back from the run date a paper's first publication may be. |
-| `composition.collector` | Your topics, each a name, a search `query` and an optional ReadCube `list` for recommendations, plus page size (at most 100) and page count. |
+| `composition.collector` | Your topics, each a name, a search `query`, and its recommendation seed: `list`, an ordinary ReadCube list you keep, or `seed_tag`, a tag whose papers the skill copies into a managed list before each run. Both keys are required; set the unused one, or both, to `null`. Setting both is an error. Plus page size (at most 100) and page count. |
 | `composition.processing` | Whether a save also does metadata repair, main PDF, OCR (`if_needed` or `skip`), topic tags and supplements. |
 | `composition.metadata` | Which fields metadata repair checks and the order of sources (`openalex`, `scite`, `main_pdf`). |
 | `composition.destination` | The intake tag, which must be `reading-list`, and an optional ordinary ReadCube list to add saved papers to. |

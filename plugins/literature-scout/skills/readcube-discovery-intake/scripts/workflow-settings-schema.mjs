@@ -8,16 +8,39 @@ const positive = (x) => Number.isSafeInteger(x) && x > 0;
 const text = (x) => typeof x === "string" && x.trim().length > 0;
 const exact = (x, keys) => check(object(x) && Object.keys(x).every((k) => keys.includes(k)), "unknown_request_field");
 
+// Each topic names its recommendation seed explicitly: `list` is an ordinary list the user keeps, `seed_tag` a tag whose
+// papers the skill copies into a tool-managed list before collection (scripts/seed-lists.mjs). Both keys are required;
+// null means no seed of that kind. In a request (and in the collector's resolved run topics) `list` is the list used for
+// this run, which for a seed-tag topic is the synced managed list, so both may be set there.
 export function validateWorkflowTopics(x) {
   check(
-    Array.isArray(x) &&
-      x.length > 0 &&
-      x.every((t) => object(t) && text(t.topic) && text(t.query) && (t.list === null || text(t.list))),
+    Array.isArray(x) && x.length > 0 && x.every((t) => object(t) && Object.hasOwn(t, "seed_tag")),
+    Array.isArray(x) && x.length > 0 && x.every(object) ? "topic_seed_tag_missing" : "explicit_topics_required",
+  );
+  check(
+    x.every(
+      (t) =>
+        text(t.topic) &&
+        text(t.query) &&
+        (t.list === null || text(t.list)) &&
+        (t.seed_tag === null || text(t.seed_tag)),
+    ),
     "explicit_topics_required",
   );
-  for (const t of x) exact(t, ["topic", "query", "list"]);
+  for (const t of x) exact(t, ["topic", "query", "list", "seed_tag"]);
   check(new Set(x.map((t) => t.topic)).size === x.length, "duplicate_topic");
   return x;
+}
+// Settings paths of configured topics that lack the seed_tag key (a file written for 0.1.1), and of topics that set
+// both list and seed_tag.
+export function topicSeedProblems(composition) {
+  const topics = object(composition) && object(composition.collector) ? composition.collector.topics : null;
+  const at = (i) => `composition.collector.topics.${i}.seed_tag`;
+  if (!Array.isArray(topics)) return { missing: [], both: [] };
+  return {
+    missing: topics.flatMap((t, i) => (object(t) && !Object.hasOwn(t, "seed_tag") ? [at(i)] : [])),
+    both: topics.flatMap((t, i) => (object(t) && text(t.list) && text(t.seed_tag) ? [at(i)] : [])),
+  };
 }
 export function validateWorkflowProcessing(x) {
   exact(x, ["metadata", "main_pdf", "ocr", "topic_tags", "supplements"]);
@@ -74,6 +97,11 @@ export function validateComposition(settings) {
   exact(c.collector, ["topics", "page_size", "max_pages"]);
   exact(c.maintenance, ["batch_size", "snapshot_max_age_ms"]);
   validateWorkflowTopics(c.collector.topics);
+  // In settings a topic has one seed source: the user's list or a seed tag, never both.
+  check(
+    c.collector.topics.every((t) => t.list === null || t.seed_tag === null),
+    "topic_list_and_seed_tag_both_set",
+  );
   validateWorkflowProcessing(c.processing);
   validateWorkflowDestination(c.destination);
   validateMetadataPolicy(c.metadata);
@@ -118,9 +146,18 @@ const fields =
         ];
 const array = (valid) => (input) => Array.isArray(input) && input.length > 0 && input.every(valid);
 const bool = (input) => typeof input === "boolean";
+// The seed_tag problems are reported under their own codes by settingsProblems; the rest of the composition is still
+// checked, with those topics' seed_tag read as null.
 const composition = (input) => {
+  const seeds = topicSeedProblems(input),
+    flagged = new Set([...seeds.missing, ...seeds.both]);
+  const copy = structuredClone(input);
+  if (flagged.size)
+    copy.collector.topics.forEach((t, i) => {
+      if (flagged.has(`composition.collector.topics.${i}.seed_tag`)) t.seed_tag = null;
+    });
   try {
-    validateComposition({ composition: input });
+    validateComposition({ composition: copy });
     return true;
   } catch {
     return false;
@@ -188,9 +225,12 @@ export function unreplacedPlaceholders(value, prefix = "") {
 export function settingsProblems(settings) {
   if (!object(settings)) return [["settings_object_required", []]];
   const left = unreplacedPlaceholders(settings),
-    invalid = workflowSchema(settings).filter((setting) => !left.includes(setting));
+    invalid = workflowSchema(settings).filter((setting) => !left.includes(setting)),
+    seeds = topicSeedProblems(settings.composition);
   return [
     ["placeholder_not_replaced", left],
+    ["topic_seed_tag_missing", seeds.missing],
+    ["topic_list_and_seed_tag_both_set", seeds.both],
     ["invalid_setting", invalid],
   ].filter(([, names]) => names.length > 0);
 }
