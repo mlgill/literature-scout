@@ -89,3 +89,24 @@ test("installing a copy of workflow-settings.example.json names every setting st
     assert.match(run.stderr, new RegExp(setting.replaceAll(".", "\\.")));
   assert.equal(fs.existsSync(f.dest), false);
 });
+test("a missing backup parent directory was reported only as skill_install_failed; the installer now names it and leaves the installed skill in place", (t) => {
+  const f = fixture(t);
+  installSkill(f.source, f.dest, f.settings, f.backup);
+  fs.writeFileSync(path.join(f.source, "SKILL.md"), "updated skill");
+  const missingParent = path.join(f.root, "backups-not-created");
+  const run = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL("./install-discovery-skill.mjs", import.meta.url)),
+      f.source,
+      f.dest,
+      f.settings,
+      path.join(missingParent, "previous"),
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /backup_parent_directory_missing/);
+  assert.equal(fs.readFileSync(path.join(f.dest, "SKILL.md"), "utf8"), "synthetic skill");
+  assert.equal(fs.existsSync(missingParent), false);
+});

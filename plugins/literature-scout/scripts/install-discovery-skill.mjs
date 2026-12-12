@@ -25,7 +25,15 @@ export function installSkill(source, destination, settingsPath, backup) {
     "independent_install_paths_required",
   );
   check(!fs.existsSync(backup), "backup_must_be_new");
-  privateDirectory(path.dirname(backup));
+  // The backup's parent must already exist, owned by this user with no group or other access.
+  // The installer does not create it: like the other scripts here, it never creates a parent directory.
+  check(fs.existsSync(path.dirname(backup)), "backup_parent_directory_missing");
+  try {
+    privateDirectory(path.dirname(backup));
+  } catch {
+    throw new Error("backup_parent_directory_not_private");
+  }
+  check(fs.existsSync(path.dirname(destination)), "install_parent_directory_missing");
   const parent = fs.lstatSync(path.dirname(destination));
   check(
     parent.isDirectory() && !parent.isSymbolicLink() && parent.uid === process.getuid() && (parent.mode & 0o022) === 0,

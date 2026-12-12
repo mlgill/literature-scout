@@ -17,7 +17,7 @@
   "origins": ["http://127.0.0.1:8091", "http://localhost:8091"],
   "additional_state": [
     {"name": "runs", "path": "/ABSOLUTE_PRIVATE_STATE/runs"},
-    {"name": "legacy-events", "path": "/ABSOLUTE_PRIVATE_STATE/events"},
-    {"name": "legacy-downloads", "path": "/ABSOLUTE_PRIVATE_STATE/download-history"}
+    {"name": "events", "path": "/ABSOLUTE_PRIVATE_STATE/events"},
+    {"name": "downloads", "path": "/ABSOLUTE_PRIVATE_STATE/download-history"}
   ]
 }

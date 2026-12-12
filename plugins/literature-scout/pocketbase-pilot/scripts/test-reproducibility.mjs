@@ -120,6 +120,10 @@ export function verifyReproducibility(binary, output) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const [binary, output, ...extra] = process.argv.slice(2);
-  if (extra.length || !binary || !output) throw new Error("explicit_binary_and_new_private_output_directory_required");
-  if (!verifyReproducibility(binary, output)) process.exitCode = 1;
+  if (extra.length || !binary || !output) {
+    console.error(
+      "usage: READCUBE_KOPIA_TEST_BINARY=ABSOLUTE_KOPIA_BINARY npm run verify -- ABSOLUTE_POCKETBASE_BINARY NEW_PRIVATE_VERIFICATION_DIRECTORY",
+    );
+    process.exitCode = 1;
+  } else if (!verifyReproducibility(binary, output)) process.exitCode = 1;
 }

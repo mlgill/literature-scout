@@ -17,7 +17,7 @@
   "origins": ["http://127.0.0.1:8091", "http://localhost:8091", "https://example-mac.tailnet.example"],
   "additional_state": [
     {"name": "runs", "path": "/Users/example/.local/state/readcube-discovery-intake/runs"},
-    {"name": "legacy-events", "path": "/Users/example/.local/state/readcube-discovery-intake/events"},
-    {"name": "legacy-downloads", "path": "/Users/example/.local/state/readcube-discovery-intake/download-history"}
+    {"name": "events", "path": "/Users/example/.local/state/readcube-discovery-intake/events"},
+    {"name": "downloads", "path": "/Users/example/.local/state/readcube-discovery-intake/download-history"}
   ]
 }

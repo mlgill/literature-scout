@@ -35,7 +35,7 @@
     "profile": "/Users/example/.local/state/readcube-discovery-intake/interest-profile.json",
     "history": "/Users/example/.local/state/readcube-discovery-intake/events",
     "runs": "/Users/example/.local/state/readcube-discovery-intake/runs",
-    "accepted_baseline": "/Users/example/.local/state/readcube-discovery-intake/runs/first-round-baseline/accepted-baseline.json"
+    "accepted_baseline": "/Users/example/.local/state/readcube-discovery-intake/runs/accepted-baseline/accepted-baseline.json"
   },
   "intake": {
     "import_relevant_open_access_on_requested_run": true,
