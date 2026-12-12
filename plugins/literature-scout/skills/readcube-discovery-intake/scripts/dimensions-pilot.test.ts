@@ -119,7 +119,8 @@ test("projection excludes response secrets, signed URLs and arbitrary fields", (
 });
 // Catches: a sign-in whose session cookie is lost or sent to the wrong host (the copied cookie library in vendor/ with
 // its rewritten import, or a change to how the collector stores cookies). The user's discovery run would fail to
-// authenticate, or the ReadCube session would leak to another host.
+// authenticate, or the ReadCube session would leak to another host. Also catches topics from the user's settings being
+// skipped or paired with the wrong recommendation list.
 test("the collector signs in, sends the ReadCube session only to ReadCube hosts and writes its candidates", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "collector-sign-in-"));
   t.after(() => fs.rmSync(root, { recursive: true }));
@@ -146,7 +147,7 @@ globalThis.fetch=async(input,options={})=>{
   fs.appendFileSync(process.env.FAKE_READCUBE_LOG,JSON.stringify({host:url.host,path:url.pathname,cookie:new Headers(options.headers).get('cookie')})+'\\n');
   if(url.href==='https://services.readcube.com/authentication/login')return json({user:{id:'fixture'}},{'Set-Cookie':'session=private; Domain=readcube.com; Path=/; Secure; HttpOnly'});
   if(url.href==='https://services.readcube.com/collections')return json({collections:[{id:library,name:null,shared:false,status:'active'}]});
-  if(url.href===\`https://sync.readcube.com/collections/\${library}/lists\`)return json({lists:[{id:list,collection_id:library,name:'Agents',deleted:false,parent_id:null,item_ids:[]}]});
+  if(url.href===\`https://sync.readcube.com/collections/\${library}/lists\`)return json({lists:[{id:list,collection_id:library,name:'Protein design',deleted:false,parent_id:null,item_ids:[]}]});
   if(url.origin+url.pathname===\`https://sync.readcube.com/collections/\${library}/lists/\${list}/recommendations\`)return json({results:[{title:'Recommended paper',doi:'10.1234/recommended',publication_date:'2026-09-01'}],total:1});
   if(url.origin+url.pathname==='https://services.readcube.com/articles/search')return json({results:[{title:'Search paper',doi:'10.1234/'+url.searchParams.get('query').length,publication_date:'2026-08-01'}],total:1});
   return new Response('not found',{status:404});
@@ -170,8 +171,8 @@ globalThis.fetch=async(input,options={})=>{
       "a".repeat(26),
       "b".repeat(26),
       library,
-      list,
-      "none",
+      `protein_design=${list}`,
+      "enzyme_kinetics=none",
       "2024-10-05",
       "2026-10-05",
       output,
@@ -198,6 +199,16 @@ globalThis.fetch=async(input,options={})=>{
     "Search paper",
     "Search paper",
   ]);
+  // The topics come from the settings file, each paired with the list argument given under its name.
+  assert.deepEqual(
+    result.source_runs.map((r: any) => [r.topic, r.source, r.status, r.scope?.list ?? null]),
+    [
+      ["protein_design", "readcube_dimensions_recommended", "ok", list],
+      ["protein_design", "readcube_dimensions_search", "ok", null],
+      ["enzyme_kinetics", "readcube_dimensions_recommended", "not_requested", null],
+      ["enzyme_kinetics", "readcube_dimensions_search", "ok", null],
+    ],
+  );
   const requests = fs
     .readFileSync(log, "utf8")
     .trim()

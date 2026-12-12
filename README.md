@@ -130,7 +130,7 @@ Copy [`workflow-settings.example.json`](plugins/literature-scout/skills/readcube
 
 [`config/example-mac/`](plugins/literature-scout/config/example-mac/README.md) is a filled-in sample of all four files for a Mac that also hosts the PocketBase service: it shows how `workflow.json`, `deployment.json`, `provision.json` and `lan-proxy.json` fit together, and `verify-machine-config.mjs` checks that they agree. Its values are well-formed examples (`/Users/example/...` paths, example vault IDs), so the settings check cannot tell when one is left unchanged; if you start from it, replace each value yourself.
 
-To turn off an optional source, set a topic's `list` to `null` (no recommendations) or remove `scite` or `openalex` from `composition.metadata.source_order`; set `composition.processing.ocr` to `"skip"` without OCR. The settings check below still requires the `scite_recommendations` fields.
+To turn off an optional source, set a topic's `list` to `null` and pass `TOPIC=none` to the collector (no recommendations) or remove `scite` or `openalex` from `composition.metadata.source_order`; set `composition.processing.ocr` to `"skip"` without OCR. The settings check below still requires the `scite_recommendations` fields.
 
 | Key | Meaning |
 | --- | --- |
