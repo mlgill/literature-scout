@@ -1,16 +1,83 @@
 # literature-scout
 
-Agent skills for Claude Code and Codex that find new research papers on topics you configure, screen them against the papers you have already reviewed and the feedback you gave, save the relevant ones to a Papers by ReadCube library, and write printable, source-grounded evidence briefs. A third skill checks and fills bibliographic metadata on records you select. A small local service built on PocketBase can keep the record of what was reviewed and saved; without it, that record is kept in local JSON files.
+[![Node.js 22.18+](https://img.shields.io/badge/Node.js-22.18%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Requires readcube-mcp](https://img.shields.io/badge/requires-readcube--mcp-0A66C2)](https://github.com/mlgill/readcube-mcp)
+[![Hosts](https://img.shields.io/badge/hosts-Claude%20Code%20%7C%20Codex%20%7C%20Antigravity-6E56CF)](#install)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20offline-555555)](#operating-systems)
+[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-lightgrey)](./LICENSE)
 
-You need Claude Code or Codex, the `readcube` plugin, a Papers by ReadCube account, 1Password, and a Mac for the steps that read credentials ([details](#what-it-needs)).
+Three composable agent skills for **Claude Code**, **Codex**, and **Antigravity** that survey new scientific papers, screen them against your existing library and past feedback, enrich bibliographic metadata, and render printable, source-grounded HTML evidence briefs.
+
+- **`readcube-discovery-intake`:** Collects candidates across configured topics (ReadCube article search, list- or tag-seeded recommendations, and optional Scite citations), deduplicates by DOI and arXiv ID against your library and append-only review history, explains why each shortlisted paper matters, and imports approved picks through guarded previews.
+- **`readcube-metadata-repair`:** Resolves missing or incomplete bibliographic fields (`authors`, `title`, `venue`, `year`, `abstract`, `DOI`) across OpenAlex, Scite, and the paper's main PDF—leaving unresolved fields blank rather than guessing.
+- **`readcube-research-brief`:** Validates structured claim-and-evidence JSON against a research question and renders a standalone, print-ready evidence brief (`brief.html`, `brief.txt`, `brief.json`, `manifest.json`) using zero external npm dependencies.
+
+You need Claude Code, Codex, or Antigravity, the `readcube` plugin, a Papers by ReadCube account, 1Password, and a Mac for the steps that read credentials ([details](#what-it-needs)).
+
+**Companion projects:** Built on **[readcube-mcp](https://github.com/mlgill/readcube-mcp)** for all guarded library reads and `Preview` → `Confirm` writes, and developed alongside **[lab-meeting](https://github.com/mlgill/lab-meeting)** for multi-persona code review and bounded automated repair.
 
 ## Why "literature-scout"
 
 A scout goes ahead of a group, surveys what is out there, and reports back what deserves the group's attention; the group makes the decision. The discovery skill does the same for a reader: it surveys new literature, brings back a screened shortlist with a reason for each paper, and you decide what to keep.
 
-## Status and affiliation
+> [!NOTE]
+> **Unofficial project.** Not affiliated with, endorsed by, or supported by ReadCube, Digital Science, Scite, OpenAlex, or Research Solutions. Every library mutation goes through `readcube-mcp`; the read-only discovery collector (`dimensions-pilot.ts`) signs in with your ReadCube account via 1Password CLI and calls `services.readcube.com` and `sync.readcube.com`, which are unpublished web endpoints that can change without notice. You are responsible for checking that your use of each service complies with its terms of service.
 
-This is an unofficial project. It is not affiliated with, endorsed by or supported by ReadCube, Digital Science, Scite, OpenAlex or Research Solutions. Every change to your library goes through the `readcube` plugin from [readcube-mcp](https://github.com/mlgill/readcube-mcp), and so does every library read except the discovery collector's. The collector, [`dimensions-pilot.ts`](plugins/literature-scout/skills/readcube-discovery-intake/scripts/dimensions-pilot.ts), is read-only: it signs in with your ReadCube login and makes the same web requests the ReadCube web app makes (`services.readcube.com`, `sync.readcube.com`). That interface is not a published API and can change without notice; when it does, collection fails until the code is updated. You are responsible for checking that your use of ReadCube and of each other service listed below complies with its terms of service.
+## Install
+
+Install **[readcube-mcp](https://github.com/mlgill/readcube-mcp)** first, then `literature-scout`. Installing registers the three skills and contacts no external service. Start a new session afterward.
+
+**Claude Code:**
+
+```bash
+claude plugin marketplace add https://github.com/mlgill/readcube-mcp.git
+claude plugin install readcube@readcube-mcp
+claude plugin marketplace add https://github.com/mlgill/literature-scout.git
+claude plugin install literature-scout@literature-scout
+```
+
+**Codex:**
+
+```bash
+codex plugin marketplace add mlgill/readcube-mcp
+codex plugin add readcube@readcube-mcp
+codex plugin marketplace add mlgill/literature-scout
+codex plugin add literature-scout@literature-scout
+```
+
+**Antigravity** (from local checkouts):
+
+```bash
+agy plugin install ../readcube-mcp/plugins/readcube
+agy plugin install ./plugins/literature-scout
+```
+
+## The three skills
+
+```mermaid
+flowchart TD
+    subgraph Collect["1. Candidate Collection (read-only)"]
+        S1["ReadCube topic search + list/tag seeds (seed-lists.mjs)"]
+        S2["Optional Scite citations & recommendations"]
+    end
+    S1 --> D["Deduplicate by DOI / arXiv ID against ReadCube library + append-only history"]
+    S2 --> D
+    H[("Durable State: wx JSON files or restricted PocketBase")] <--> D
+    D --> R["Agent screens abstracts & publication dates -> shortlist with per-paper rationale"]
+    R -->|"Review-only request"| Z["Stop with zero library writes"]
+    R -->|"Approved intake run"| P["intake-workflow.mjs plan (network_writes: false, purchase_allowed: false)"]
+    P --> W["Write outcome_unknown checkpoint -> readcube-mcp preview_* / confirm_*"]
+    W --> M["readcube-metadata-repair (OpenAlex -> Scite -> main PDF) + topic tags"]
+    M --> B["readcube-research-brief: brief.mjs validates evidence JSON & renders brief.html"]
+```
+
+**`readcube-discovery-intake`** ([SKILL.md](plugins/literature-scout/skills/readcube-discovery-intake/SKILL.md)). Ask it to screen new papers on your topics, on a one-off topic, or to save specific papers. It collects candidates, groups them by DOI and arXiv ID, checks them against your current library and history, and annotates matches with your recorded feedback; the agent then reads abstracts, verifies first-publication dates and selects papers with a reason each. On a requested intake run it imports the selected papers, tags each `reading-list`, attaches open-access main PDFs, repairs metadata and adds existing topic tags. It writes new private files only (prepared candidates, plan, run receipt), appends history events, and changes ReadCube only through the `readcube` plugin's preview and confirm tools. It never imports on a review-only request, schedules runs, deletes papers, removes the `reading-list` tag, or fetches supplements unless asked.
+
+**`readcube-metadata-repair`** ([SKILL.md](plugins/literature-scout/skills/readcube-metadata-repair/SKILL.md)). Ask it to verify or fill the metadata of records you select. It checks authors, title, venue, year, abstract and DOI against OpenAlex, then Scite, then the paper's main PDF, stopping when the fields are resolved, and leaves a field empty rather than guessing. It writes through `repair-metadata` and `repair-record-fields` previews and keeps the original record, preview and receipt privately. It never extends to the whole library, imports, merges records, replaces files or buys anything.
+
+**`readcube-research-brief`** ([SKILL.md](plugins/literature-scout/skills/readcube-research-brief/SKILL.md)). Ask it a research question about a list, tag, smart list or set of records, about newly found papers, or both. The agent gathers evidence and writes request and evidence JSON; [`brief.mjs`](plugins/literature-scout/skills/readcube-research-brief/references/contract-and-cli.md) validates them and renders `brief.html`, `brief.txt`, `brief.json` and `manifest.json` into a new directory. It never discovers or imports for an existing-only request. A purchase needs `purchasing.mode: "authorized"` with the authorization recorded in the request, and the evidence validator rejects a recorded purchase above the request's limits.
+
+They compose: after each verified save, discovery runs metadata repair and then topic tagging on that record; a brief over new papers reuses discovery's collection and duplicate checks. See [composable workflows](plugins/literature-scout/skills/readcube-discovery-intake/references/composable-workflows.md).
 
 ## What it needs
 
@@ -38,6 +105,15 @@ The research brief renderer uses only Node built-ins and writes HTML that you pr
 
 With a clone, Node.js 22.18 or later and no ReadCube, Scite or 1Password account, you can run these from the repository root.
 
+The research brief renderer on its bundled examples. The last command writes `brief.html`, `brief.txt`, `brief.json` and `manifest.json` to a new directory and prints its path; open `brief.html` in a browser:
+
+```sh
+cd plugins/literature-scout/skills/readcube-research-brief
+node scripts/brief.mjs validate-request --request assets/example-request.json
+node scripts/brief.mjs validate-evidence --request assets/example-request.json --evidence assets/example-evidence.json
+node scripts/brief.mjs render --request assets/example-request.json --evidence assets/example-evidence.json --out "$(mktemp -d)/brief-example"
+```
+
 The test suites (the Python suite needs `uv`; see [Development](#development) for what the Node suite skips):
 
 ```sh
@@ -51,15 +127,6 @@ The settings check on the template. It exits with status 1 and names the ten set
 
 ```sh
 node plugins/literature-scout/skills/readcube-discovery-intake/scripts/check-settings.mjs "$PWD/plugins/literature-scout/skills/readcube-discovery-intake/workflow-settings.example.json"
-```
-
-The research brief renderer on its bundled examples. The last command writes `brief.html`, `brief.txt`, `brief.json` and `manifest.json` to a new directory and prints its path; open `brief.html` in a browser:
-
-```sh
-cd plugins/literature-scout/skills/readcube-research-brief
-node scripts/brief.mjs validate-request --request assets/example-request.json
-node scripts/brief.mjs validate-evidence --request assets/example-request.json --evidence assets/example-evidence.json
-node scripts/brief.mjs render --request assets/example-request.json --evidence assets/example-evidence.json --out "$(mktemp -d)/brief-example"
 ```
 
 Discovery, saving to a library and metadata repair cannot run without accounts: the collector signs in to ReadCube with a login read through 1Password, and every library read and write goes through the `readcube` plugin and your ReadCube account. A settings file cannot reach `"status":"verified"` unless `credential_reader.op_binary` and `credential_reader.security_binary` name executable files. The check does not run them, but without the 1Password CLI installed at the configured path it reports `credential_executable_unavailable`.
@@ -80,27 +147,7 @@ In practice a deployment needs a Mac: every step that reads a credential (so eve
 
 The pinned PocketBase build is a setting, not a macOS requirement: [`runtime-lock.json`](plugins/literature-scout/pocketbase-pilot/runtime-lock.json) names the platform, architecture, archive and checksums the setup script checks, and the committed file pins the darwin arm64 build. Linux support is tracked in [#19](https://github.com/mlgill/literature-scout/issues/19).
 
-## Install
-
-Install the `readcube` plugin, then this one. Claude Code:
-
-```sh
-claude plugin marketplace add https://github.com/mlgill/readcube-mcp.git
-claude plugin install readcube@readcube-mcp
-claude plugin marketplace add https://github.com/mlgill/literature-scout.git
-claude plugin install literature-scout@literature-scout
-```
-
-Codex:
-
-```sh
-codex plugin marketplace add mlgill/readcube-mcp
-codex plugin add readcube@readcube-mcp
-codex plugin marketplace add mlgill/literature-scout
-codex plugin add literature-scout@literature-scout
-```
-
-The marketplace `literature-scout` is defined in [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json). The plugin installs three skills and no MCP server. Start a new session afterward. Installing contacts no literature service.
+## Plugin location and standalone copy
 
 ### Where the installed plugin lives
 
@@ -179,16 +226,6 @@ The service stores the interest profile, the immutable intake and download histo
 With `"files"` instead, the coordinator keeps history as JSON files and records a checkpoint before an import and a `saved` event after it, but refuses the per-step checkpoints for tagging and attaching that follow an import (`continuation_requires_pocketbase`). Profile updates through `workflow-state.mjs` and the remote-client check also require PocketBase.
 
 [REPRODUCING.md](plugins/literature-scout/pocketbase-pilot/REPRODUCING.md) covers creating a database from an import manifest (`deployment.mjs init-copy`), creating the administrator and workflow accounts, registering the launchd job, backing up a running service (`backup-service.mjs`) and restoring to an isolated copy first. [BACKUPS.md](plugins/literature-scout/pocketbase-pilot/BACKUPS.md) covers encrypted Kopia backups. [The service README](plugins/literature-scout/pocketbase-pilot/README.md) describes access and credentials.
-
-## The three skills
-
-**`readcube-discovery-intake`** ([SKILL.md](plugins/literature-scout/skills/readcube-discovery-intake/SKILL.md)). Ask it to screen new papers on your topics, on a one-off topic, or to save specific papers. It collects candidates, groups them by DOI and arXiv ID, checks them against your current library and history, and annotates matches with your recorded feedback; the agent then reads abstracts, verifies first-publication dates and selects papers with a reason each. On a requested intake run it imports the selected papers, tags each `reading-list`, attaches open-access main PDFs, repairs metadata and adds existing topic tags. It writes new private files only (prepared candidates, plan, run receipt), appends history events, and changes ReadCube only through the `readcube` plugin's preview and confirm tools. It never imports on a review-only request, schedules runs, deletes papers, removes the `reading-list` tag, or fetches supplements unless asked.
-
-**`readcube-metadata-repair`** ([SKILL.md](plugins/literature-scout/skills/readcube-metadata-repair/SKILL.md)). Ask it to verify or fill the metadata of records you select. It checks authors, title, venue, year, abstract and DOI against OpenAlex, then Scite, then the paper's main PDF, stopping when the fields are resolved, and leaves a field empty rather than guessing. It writes through `repair-metadata` and `repair-record-fields` previews and keeps the original record, preview and receipt privately. It never extends to the whole library, imports, merges records, replaces files or buys anything.
-
-**`readcube-research-brief`** ([SKILL.md](plugins/literature-scout/skills/readcube-research-brief/SKILL.md)). Ask it a research question about a list, tag, smart list or set of records, about newly found papers, or both. The agent gathers evidence and writes request and evidence JSON; [`brief.mjs`](plugins/literature-scout/skills/readcube-research-brief/references/contract-and-cli.md) validates them and renders `brief.html`, `brief.txt`, `brief.json` and `manifest.json` into a new directory. It never discovers or imports for an existing-only request. A purchase needs `purchasing.mode: "authorized"` with the authorization recorded in the request, and the evidence validator rejects a recorded purchase above the request's limits.
-
-They compose: after each verified save, discovery runs metadata repair and then topic tagging on that record; a brief over new papers reuses discovery's collection and duplicate checks. See [composable workflows](plugins/literature-scout/skills/readcube-discovery-intake/references/composable-workflows.md).
 
 ## How it avoids doing damage
 
