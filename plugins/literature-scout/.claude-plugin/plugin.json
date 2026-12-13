@@ -1,7 +1,7 @@
 {
   "name": "literature-scout",
   "displayName": "Literature Scout",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license": "CC-BY-NC-SA-4.0",
   "description": "Discover and screen new research papers, write source-grounded evidence briefs, and repair bibliographic metadata in Papers by ReadCube libraries. Skills only; requires the ReadCube plugin for library access.",
   "author": {
