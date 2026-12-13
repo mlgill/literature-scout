@@ -2,8 +2,9 @@
 
 Newest first.
 
-## Unreleased
+## 0.2.1
 
+- Collector documentation now identifies the ReadCube Login item and vault IDs and the live personal-library lookup required by both command forms, without adding settings fields. The skill and installation guide now state the environment-first settings precedence used by discovery commands for plugin installs and source checkouts ([#26](https://github.com/mlgill/literature-scout/issues/26)).
 - Antigravity support: the plugin carries `.antigravity-plugin/plugin.json`, so `agy plugin install` on a checkout of `plugins/literature-scout` loads the three skills without conversion. A test requires the Antigravity manifest's name and version to match the Claude Code manifest.
 
 ## 0.2.0
