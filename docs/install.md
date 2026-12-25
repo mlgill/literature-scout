@@ -2,11 +2,44 @@
 
 Choose your host below. Restart the session after installation, then try the [discovery request](../README.md#try-it-in-your-agent) with two papers you know.
 
+## Install with npm
+
+Install the plugin files in your home directory, then run the commands for your host in the same terminal.
+
+```sh
+npm install --prefix "$HOME/.local/share/literature-scout" literature-scout
+scout="$HOME/.local/share/literature-scout/node_modules/literature-scout"
+```
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add "$scout"
+claude plugin install literature-scout@literature-scout
+```
+
+**Codex**
+
+```sh
+codex plugin marketplace add "$scout"
+codex plugin add literature-scout@literature-scout
+```
+
+**Antigravity**
+
+```sh
+agy plugin install "$scout/plugins/literature-scout"
+```
+
+## Install from GitHub
+
 | Host | Installation |
 | --- | --- |
 | Claude Code | `claude plugin marketplace add mlgill/literature-scout` then `claude plugin install literature-scout@literature-scout` |
 | Codex | `codex plugin marketplace add mlgill/literature-scout` then `codex plugin add literature-scout@literature-scout` |
 | Antigravity | From a local checkout, run `agy plugin install ./plugins/literature-scout` |
+
+## Plugin files
 
 The plugin directory contains `skills/discovery-intake/SKILL.md`. Keep private settings outside this directory because clients may replace it on update. Keep the complete plugin directory together so sibling skill links stay intact. Use the [standalone installer](../plugins/literature-scout/scripts/install-discovery-skill.mjs) only when you need a fixed skill directory, such as for the optional service. A standalone discovery skill copy leaves out the plugin-level scripts and the sibling skills, so seed searches, topic searches and Zotero filing need the full plugin. Avoid loading two copies under the same name.
 

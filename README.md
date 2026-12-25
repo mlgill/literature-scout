@@ -26,7 +26,7 @@ For an optional next step with your selected papers, see the [research brief gui
 
 ## Setup
 
-Install the full plugin for Claude Code, Codex or Antigravity with the [install guide](docs/install.md). Discovery uses Node.js 22.x (22.18+) or 24.2 or later. Public topic searches also use Python 3.11 or later. [Saving to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md#before-your-first-save) uses a local [Zotero MCP](https://github.com/mlgill/zotero-mcp) connection with writes enabled.
+[Install the plugin](docs/install.md) for Claude Code, Codex or Antigravity using npm or GitHub. Discovery uses Node.js 22.x (22.18+) or 24.2 or later. Public topic searches also use Python 3.11 or later. [Saving to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md#before-your-first-save) uses a local [Zotero MCP](https://github.com/mlgill/zotero-mcp) connection with writes enabled.
 
 ## Limitations
 

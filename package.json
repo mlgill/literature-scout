@@ -17,7 +17,6 @@
     "!**/*.db*",
     "!**/__pycache__/**"
   ],
-  "private": true,
   "type": "module",
   "description": "Find and screen papers, file to Zotero, check metadata and write evidence briefs.",
   "engines": {
