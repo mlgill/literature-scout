@@ -30,8 +30,6 @@ Install the full plugin for Claude Code, Codex or Antigravity with the [install 
 
 ## License
 
-This repository, plugin and standalone skill are private.
-
 Literature Scout's own code, documentation and artwork (`docs/assets/mascot.png`) are source-available under [CC BY-NC-SA 4.0](LICENSE). Sharing requires attribution, noncommercial use and share-alike for adaptations.
 
 This license and the plugin license fields cover only that original material; they do not cover third-party material (which keeps its own terms), papers or library content, or trademarks. See [third-party notices](THIRD_PARTY.md) and the [changelog](CHANGELOG.md). This independent project has no vendor affiliation.
