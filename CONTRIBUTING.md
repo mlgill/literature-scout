@@ -6,6 +6,8 @@ The plugin keeps three skills under `plugins/literature-scout/skills`. The compl
 
 | Change | Entry point | What must remain true |
 | --- | --- | --- |
+| Recommendations and exports | `scripts/multi-discovery.mjs` | Send only approved seeds and keep sources when grouping results. |
+| Zotero filing | `discovery-intake/scripts/zotero-filing.mjs` | Check duplicates before import and verify each approved change. |
 | Selection or rendering | `research-brief/scripts/brief.mjs` | Bind the provider, library, identity, revisions, order and evidence. Never collapse distinct records by DOI. |
 | Public search | `public-discovery.py` | Show public destinations before dispatch. Keep private seed metadata local. Preserve per-source failure, coverage and rank. |
 | Reviewed changes | `discovery-intake/scripts/zotero-review.mjs` | Check the exact authorized change against the trusted capture and journal. The checker cannot supply consent. |
@@ -24,7 +26,7 @@ npm test
 npm run test:python
 ```
 
-Exercise the [brief example](README.md#try-a-brief) in a disposable checkout. For provider changes run the actual CLI with synthetic captured results and check what reaches the reader. Report the OS, versions, tested commit, commands, skipped cases and any unverified desktop behavior. Use a fresh private directory for outputs.
+Exercise the [brief example](docs/research-brief.md) in a disposable checkout. For provider changes run the actual CLI with synthetic captured results and check what reaches the reader. Report the OS, versions, tested commit, commands, skipped cases and any unverified desktop behavior. Use a fresh private directory for outputs.
 
 CI uses Linux. Run platform-specific tests on macOS too. Chromium, PocketBase and Kopia checks can skip when the corresponding binaries are missing. A passing subset does not certify the optional service. See [full service verification](plugins/literature-scout/pocketbase-pilot/REPRODUCING.md#tests-and-acceptance) before claiming that coverage.
 

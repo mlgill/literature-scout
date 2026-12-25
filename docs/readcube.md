@@ -1,6 +1,6 @@
 # Existing ReadCube workflows
 
-These instructions apply to the optional ReadCube route. The [offline brief](../README.md#try-a-brief), [Zotero handoff](providers.md) and [attended public search](../plugins/literature-scout/skills/discovery-intake/references/public-discovery.md) work independently of that account.
+These instructions apply to the optional ReadCube route. The [offline brief](research-brief.md), [Zotero handoff](providers.md) and [attended public search](../plugins/literature-scout/skills/discovery-intake/references/public-discovery.md) work independently of that account.
 
 ## Install
 
