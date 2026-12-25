@@ -14,7 +14,7 @@ Seed searches, topic searches and Zotero filing do not need the optional [Pocket
 
 ## Requirements
 
-Use Node.js 22.18 or later. Public topic searches also use Python 3.11 or later. See [limitations](../README.md#limitations) for tested platforms.
+Use Node.js 22.x (22.18+) or 24.2 or later. Public topic searches also use Python 3.11 or later. See [limitations](../README.md#limitations) for tested platforms.
 
 ## Check a source checkout
 

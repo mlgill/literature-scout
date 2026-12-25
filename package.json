@@ -23,7 +23,7 @@
   "type": "module",
   "description": "Find and screen papers, file to Zotero, check metadata and write evidence briefs.",
   "engines": {
-    "node": ">=22.18.0"
+    "node": "^22.18.0 || >=24.2.0"
   },
   "scripts": {
     "test": "node scripts/run-node-tests.mjs",

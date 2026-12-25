@@ -16,7 +16,7 @@ For PocketBase, set `workflow_state.storage.credentials` to `"environment"` as i
 
 ## Minimal remote client
 
-A client of the optional service needs Node.js 22.18 or later, the discovery skill and network access to the service.
+A client of the optional service needs Node.js 22.x (22.18+) or 24.2 or later, the discovery skill and network access to the service.
 
 To upgrade an existing client, check its settings against the example before installing. For a new computer, start from `workflow-settings.example.json` and set every field; its loopback URL and its placeholder paths must all be replaced. Keep the settings and state outside Git.
 
