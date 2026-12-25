@@ -12,7 +12,6 @@ const tests = (dir) =>
   fs
     .readdirSync(dir)
     .filter((n) => /\.test\.(?:mjs|ts)$/.test(n))
-    .filter((n) => process.env.READCUBE_KOPIA_TEST_BINARY || !n.startsWith("kopia-"))
     .sort()
     .map((n) => path.join(dir, n));
 // TAP output lets a skipped test fail the gate: every prerequisite is supplied here.
@@ -57,8 +56,6 @@ export function verifyReproducibility(binary, output) {
     if (Object.hasOwn(process.env, key)) env[key] = process.env[key];
   env.READCUBE_TEST_POCKETBASE_BINARY = binary;
   env.READCUBE_TEST_COORDINATOR_DIRECTORY = path.join(skill, "scripts");
-  if (process.env.READCUBE_KOPIA_TEST_BINARY)
-    env.READCUBE_KOPIA_TEST_BINARY = absolute(process.env.READCUBE_KOPIA_TEST_BINARY);
   const checks = verificationChecks(binary);
   const results = [];
   for (const [name, command, args, cwd] of checks) {
