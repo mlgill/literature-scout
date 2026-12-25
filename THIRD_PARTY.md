@@ -1,12 +1,14 @@
 # Third-party notices
 
-The [project license](LICENSE) covers Literature Scout's own code and documentation. It does not cover third-party works, papers or the material listed under the distribution hold below.
+This repository, plugin and standalone skill are private.
+
+The [project license](LICENSE) (CC BY-NC-SA 4.0) covers Literature Scout's own code, documentation and artwork (`docs/workflow.svg`). It does not cover third-party works, papers or library content, or trademarks.
 
 The plugin includes [plugin notices](plugins/literature-scout/THIRD_PARTY.md), and both the plugin and standalone skill include [local notices](plugins/literature-scout/skills/discovery-intake/THIRD_PARTY.md) alongside the discovery skill.
 
-## Distribution hold
+## Artwork
 
-The mascot on the current main branch and historical artwork require provenance review. Do not redistribute the repository, plugin or standalone skill until the applicable material is cleared.
+The workflow illustration (`docs/workflow.svg`) is covered by the project license. Agent-generated artwork.
 
 ## Separately installed tools and services
 
