@@ -2,15 +2,19 @@
 
 The maintained source is `plugins/literature-scout/skills/discovery-intake` in this repository. PocketBase schema, hooks and service-management scripts are in `plugins/literature-scout/pocketbase-pilot`. An example non-secret Mac configuration is committed under `plugins/literature-scout/config/example-mac`. Keep passwords, tokens, databases, papers, receipts and exports outside Git.
 
-A new user makes the private settings file from `workflow-settings.example.json`, the template beside `SKILL.md`, and replaces every value. `plugins/literature-scout/config/example-mac/` is a filled-in sample of the service-host files: its `workflow.json` shows a completed settings file, and the adjacent `deployment.json` and `provision.json` show the service and account-provisioning configuration. Missing fields are not defaults. Discovery commands first read the file named by `READCUBE_WORKFLOW_SETTINGS` if the variable is set, otherwise `workflow-settings.json` beside `SKILL.md`. For plugin installs and source checkouts, keep private settings outside the replaceable skill directory and set the variable to their absolute path. The standalone installer below writes the adjacent file; its installation and remote-client checks inspect that installed file. An explicitly set empty path, missing file or invalid file fails without falling back. Neither the service host's configuration nor the sample is selected silently.
+## Settings file
+
+Commands read the private settings file at the absolute path in `READCUBE_WORKFLOW_SETTINGS` when that environment variable is set; otherwise they read `workflow-settings.json` beside `SKILL.md`. For plugin installs and source checkouts, keep private settings outside the replaceable skill directory and point that variable to their absolute path. The standalone installer below writes the adjacent file; its installation and remote-client checks inspect that installed file. An explicitly set empty, relative, missing or invalid path fails without falling back. Neither the service host's configuration nor `workflow-settings.example.json` is selected silently.
+
+A new user setting up the full workflow makes the private settings file from `workflow-settings.example.json`, the template beside `SKILL.md`, and replaces every value (Zotero filing uses a smaller subset; see [Zotero filing](zotero-filing.md)). `plugins/literature-scout/config/example-mac/` is a filled-in sample of the service-host files: its `workflow.json` shows a completed settings file, and the adjacent `deployment.json` and `provision.json` show the service and account-provisioning configuration. Missing fields are not defaults.
 
 A client on another computer can use the PocketBase service on the service host without installing or hosting PocketBase locally. Supply a separately reviewed settings file with the approved private HTTPS service origin, restricted workflow account references, that computer's credential reader, and its own private run/download/baseline paths. Do not copy the service host's loopback origin or absolute paths onto the client. Missing reachability or authentication fails closed; never silently switch to local files. The service host's configuration remains authoritative only for that host. Native credential approval still applies.
 
-Keep existing standalone installations pinned until their release jobs, dependent skills and callers can migrate together. Use a directory named `discovery-intake` for a new standalone installation. Avoid loading the same skill from both a plugin and a standalone copy.
+Use a directory named `discovery-intake` for a standalone installation, and avoid loading the same skill from both a plugin and a standalone copy.
 
 ## Minimal remote client
 
-The client needs Node.js 22.18 or later, a checkout of this repository, the ReadCube plugin, the approved native
+The client needs Node.js 22.18 or later, a checkout of this repository, the approved native
 1Password CLI/Keychain integration, and network access to the service host.
 Configure other research connectors only as needed for the requested work.
 
@@ -39,7 +43,7 @@ start a service, provision an account, migrate state or create a schedule. These
 remote-only restrictions do not change the service host's valid loopback setup.
 
 A successful result is an offline configuration check. On the target computer,
-separately verify the active MCP's `get_status`/`connect_readcube` and an authorized
+separately verify the selected library connection's live status and an authorized
 read-only discovery snapshot through `scripts/workflow-state.mjs snapshot
 NEW_PRIVATE_JSON`. This needs that computer's approved credential access and service
 host reachability. Authentication or network failure stops the operation; no

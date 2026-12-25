@@ -80,6 +80,8 @@ For a real run, first resolve and validate a private `request.json`, then execut
 
 ## Optional figure extraction
 
+Both helpers below belong to the private `readcube` plugin on the optional ReadCube route. Skip this section without it.
+
 For a current attached PDF, the existing `export_reading_region` operation returns a PNG from an explicit page/region with its manifest. Its rendered region uses top-left pixels at the selected DPI. Follow the reading and annotations reference of the `readcube:readcube-research-workflows` skill (its `references/reading-and-annotations.md`) for the exact coordinate contract.
 
 The local PDF figure extractor bundled with the `readcube` plugin (documented in the `readcube:readcube-research-workflows` skill's `references/figure-extraction.md`) is independent of brief rendering. Its packaged CLI is `node PLUGIN_ROOT/dist/extract-figure.js REQUEST_JSON`. The installed `readcube` plugin's directory is two levels above the directory that holds the installed `readcube-research-workflows` skill's `SKILL.md` (`PLUGIN_ROOT/skills/readcube-research-workflows/SKILL.md`). It takes an inspected local PDF, explicit one-based physical page, crop in displayed top-left points, desired PNG/SVG formats and PNG DPI, source provenance and a new destination. Read its exact CLI/schema before calling it; never pass pixel coordinates as points. Inspect caption and crop content, preserve hashes/geometry/renderer metadata and the original PDF, and disclose raster content inside SVG. Neither helper detects the right figure from a caption or validates its scientific interpretation. A brief does not depend on running either helper.

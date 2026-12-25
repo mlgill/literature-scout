@@ -1,10 +1,10 @@
-# ReadCube PocketBase pilot
+# PocketBase pilot
 
 For current source-controlled setup, backup and recovery, use [REPRODUCING.md](REPRODUCING.md). The sections below describe the service's layout, access and cutover from file storage. Preserve the running service and the accepted baseline (`workflow_state.accepted_baseline`) when recreating the setup. Do not rerun the initial import against the active database.
 
-For encrypted incremental NAS backups, the central configuration and staged rollout plan are in [BACKUPS.md](BACKUPS.md). Full ReadCube library backup remains out of scope.
+For encrypted incremental NAS backups, the central configuration and staged rollout plan are in [BACKUPS.md](BACKUPS.md). Full library backup remains out of scope.
 
-After a verified cutover from file storage, this service is the authoritative discovery workflow-state store. It is reached locally on the service host and from other computers through private HTTPS, such as a Tailscale Serve route. ReadCube remains authoritative for library records and attachments. Original preference/history files are retained read-only for recovery; they are not a writable mirror. Private run receipts and downloaded documents remain outside the database.
+After a verified cutover from file storage, this service is the authoritative discovery workflow-state store. It is reached locally on the service host and from other computers through private HTTPS, such as a Tailscale Serve route. The library provider remains authoritative for library records and attachments. Original preference/history files are retained read-only for recovery; they are not a writable mirror. Private run receipts and downloaded documents remain outside the database.
 
 ## Data and service boundaries
 
@@ -80,7 +80,7 @@ node plugins/literature-scout/pocketbase-pilot/scripts/offline-test.mjs \
 
 The synthetic recovery cases in that suite kill a dedicated migration process at an event-signalled point after an uncommitted fixture write, then assert rollback by exact export. Two migration processes are released from a start gate against the same fixture DB for same-payload and changed-payload replay; the test verifies safe results and byte-exact export after a serial retry. It does not claim to prove overlapping SQLite transactions: PocketBase/SQLite may serialize them or return a lock error. A path occupied by a regular file also exercises fail-closed behavior when the DB directory cannot be opened. These cases never touch the active pilot, backup, or real source files.
 
-The separate `workflow-api-acceptance.test.mjs` suite exercises actual disposable servers with expired/invalid/inactive credentials, locked generic APIs, immutable replay/conflict, concurrent version checks, profile history, lost storage acknowledgements, unavailable service, file-backend parity and served stopped-copy restoration. Its binary and coordinator-directory environment variables are explicit non-secret test paths. These storage tests do not inject failures into live ReadCube/provider mutations or establish unattended discovery readiness.
+The separate `workflow-api-acceptance.test.mjs` suite exercises actual disposable servers with expired/invalid/inactive credentials, locked generic APIs, immutable replay/conflict, concurrent version checks, profile history, lost storage acknowledgements, unavailable service, file-backend parity and served stopped-copy restoration. Its binary and coordinator-directory environment variables are explicit non-secret test paths. These storage tests do not inject failures into live provider mutations or establish unattended discovery readiness.
 
 Also verify the process is listening only on loopback, successful superuser authentication, rejection of anonymous collection and record requests, and that all six collection rules remain `null`. Keep the active data and backup copies separately private and stopped when the pilot is not being exercised.
 

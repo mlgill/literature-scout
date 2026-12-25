@@ -4,11 +4,11 @@ Write to the research question, using the explicit evidence JSON contract and sy
 
 ## Capture evidence before synthesis
 
-Keep an immutable private snapshot of the resolved selection and current records. Bind each paper to its library/record identity when present, verified identifiers, bibliographic version and dates, exact file hash or explicit absence, evidence source URL, and checked time. Preserve unknown dates/versions as null or clearly described unknowns. Never make up a DOI or infer dates from it. Newly discovered unsaved papers use their explicit local evidence identity and public source provenance; they must not acquire invented ReadCube record IDs.
+Keep an immutable private snapshot of the resolved selection and current records. Bind each paper to its library/record identity when present, verified identifiers, bibliographic version and dates, exact file hash or explicit absence, evidence source URL, and checked time. Preserve unknown dates/versions as null or clearly described unknowns. Never make up a DOI or infer dates from it. Newly discovered unsaved papers use their explicit local evidence identity and public source provenance; they must not acquire invented library record IDs.
 
 For current attached PDFs, `export_reading_packet` captures original bytes and current metadata; `read_reading_evidence` rereads the selected pages with source-stability checks. Retain packet/source fingerprints, file hash, and one-based physical PDF pages. Printed labels, sections, table/figure numbers and HTML anchors are additional locators only when verified. Chunk sets exceeding the tool's per-packet paper limit explicitly, retaining each packet's membership and coverage. A changed source requires refreshed evidence or an explicit historical-snapshot qualification, not silent reuse as current.
 
-Record extracted pages, textless or truncated pages, available full text, abstract-only sources, missing PDFs and failed accesses independently. For a public/local PDF not attached to ReadCube, use the existing acquisition receipt and verified local bytes, then source-grounded page extraction; do not import merely to make reading possible. Keep acquisition and attachment status separate. Full-text availability does not mean every page was reviewed.
+Record extracted pages, textless or truncated pages, available full text, abstract-only sources, missing PDFs and failed accesses independently. For a public/local PDF not attached in the library, use the existing acquisition receipt and verified local bytes, then source-grounded page extraction; do not import merely to make reading possible. Keep acquisition and attachment status separate. Full-text availability does not mean every page was reviewed.
 
 ## Paper-specific evidence
 

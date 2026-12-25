@@ -1,6 +1,6 @@
 # Reproduce the Mac discovery service
 
-This directory and `../skills/discovery-intake` contain the service and coordinator source. An example of the complete policy and Mac configuration is in [`../config/example-mac`](../config/example-mac/README.md); copy it to a private directory and replace its placeholder values. ReadCube owns the papers, tags and attachments. PocketBase owns the discovery profile and immutable workflow history. Git contains neither database nor private research data.
+This directory and `../skills/discovery-intake` contain the service and coordinator source. An example of the complete policy and Mac configuration is in [`../config/example-mac`](../config/example-mac/README.md); copy it to a private directory and replace its placeholder values. The library provider owns the papers, tags and attachments. PocketBase owns the discovery profile and immutable workflow history. Git contains neither database nor private research data.
 
 ## Required inputs
 
@@ -20,7 +20,7 @@ Before current-machine backup/reconstruction, verify the runtime copies with `no
 | Recover the actual current service | Verified stopped backup and `restore-copy` | Accounts, all profile revisions, versioned heads, events and evidence |
 | Rebuild schema from an original import manifest | `init-copy`, then explicit account provisioning | Manifest profile/events/evidence; not later revisions or existing account state |
 | Reinstall coordinator code and approved policy | `install-discovery-skill.mjs` with authoritative `workflow.json` | Exact approved policy, with previous installation/settings retained separately |
-| Recover the accepted paper/tag starting set | Private accepted-baseline snapshot plus current ReadCube checks | Exact record IDs and projected metadata/tags; no blind reimports |
+| Recover the accepted paper/tag starting set | Private accepted-baseline snapshot plus current library checks | Exact record IDs and projected metadata/tags; no blind reimports |
 
 An empty test database or old import manifest is not a replacement for the current state. JSON exports are useful for inspection but do not reconstruct the full versioned head. Use the stopped database backup for real recovery.
 
@@ -35,7 +35,7 @@ node plugins/literature-scout/pocketbase-pilot/scripts/backup-service.mjs ABS_DE
 
 The helper checks the exact LaunchAgent definition and running state, unloads only that job, verifies no database files remain open, copies into a new private directory, checks source/destination hashes, and reloads the same job even if copying fails. It never force-kills a process or replaces a database. A failed reload requires immediate manual attention. Do not run discovery while this brief backup operation is in progress.
 
-The backup includes the pinned executable, deployed hooks and migrations, complete database, public directory, private settings and credential references, installed coordinator, and the explicitly named additional-state directories. The example configuration's `additional_state` includes all private run receipts (including the accepted baseline), legacy intake history and legacy download history. The source profile's current content is in PocketBase; its historical source path remains provenance. ReadCube attachment bytes are not a complete part of this backup; library backups are a separate workflow.
+The backup includes the pinned executable, deployed hooks and migrations, complete database, public directory, private settings and credential references, installed coordinator, and the explicitly named additional-state directories. The example configuration's `additional_state` includes all private run receipts (including the accepted baseline), legacy intake history and legacy download history. The source profile's current content is in PocketBase; its historical source path remains provenance. Library attachment bytes are not a complete part of this backup; library backups are a separate workflow.
 
 The final `service_reload: dispatched` result is not a health claim. After the helper exits, verify the local health endpoint and run a new authenticated workflow snapshot. Compare profile hash, head versions, event/evidence content and counts with the pre-backup snapshot. Inspect the actual listener to confirm loopback-only binding. Do not infer success from a loaded job alone.
 
@@ -79,9 +79,7 @@ Choose a workflow Login with its own title and password, separate from the admin
 
 For current-machine reconstruction, preserve `deployment.json` and `provision.json` exactly as `deployment.local.json` and `provision.local.json` at their runtime paths above, with owner-only permissions. Existing files must be compared and preserved before an authorized replacement; never overwrite a changed local copy blindly. These files do not create accounts or recover a database. Existing credentials remain in 1Password; absent or inaccessible credentials require separate reconciliation, not automatic provisioning.
 
-Keep existing standalone installations and any release job using the old source path pinned until a coordinated migration. Installing the new skill in `readcube-discovery-intake` would give the directory and skill different names. Loading it alongside the plugin could expose two copies of `discovery-intake`. Preserve existing settings, service paths and history.
-
-For a new standalone installation only, use an absolute `INSTALLED_DISCOVERY` path ending in `discovery-intake` and set the private deployment configuration’s `skill_directory` and `settings` paths accordingly. Replace the other placeholders with absolute paths.
+For a standalone installation, use an absolute `INSTALLED_DISCOVERY` path ending in `discovery-intake`, avoid loading two copies of `discovery-intake` alongside the plugin, and set the private deployment configuration’s `skill_directory` and `settings` paths accordingly. Replace the other placeholders with absolute paths.
 
 ```text
 node plugins/literature-scout/scripts/install-discovery-skill.mjs ABS_CHECKOUT/plugins/literature-scout/skills/discovery-intake INSTALLED_DISCOVERY ABS_CONFIG_DIRECTORY/workflow.json NEW_ABSOLUTE_BACKUP
@@ -106,7 +104,7 @@ READCUBE_KOPIA_TEST_BINARY=ABS_KOPIA_BINARY npm run verify -- ABS_PINNED_BINARY 
 
 This delegates to `scripts/test-reproducibility.mjs`; the direct script entrypoint remains available. Supply absolute paths, with a new verification directory under an existing owner-only parent. It requires the already installed `uv`, the pinned PocketBase binary, a Kopia binary, the locked development dependencies (`npm ci`), and the pinned Chromium test browser (`npx playwright install chromium`). It discovers every Node test in the research-brief, browser-test, coordinator, project-script, repository-script and PocketBase-script directories, then runs offline migrations and both Python suites. A skipped test fails the gate, so missing prerequisites fail rather than skip. It stops on a failed suite and saves private logs plus hashes of the tested source, fixtures, configuration, lockfile and built bundles. It adds no job timeouts or packages while running.
 
-PocketBase API acceptance here starts only disposable loopback fixture services, with generated test accounts and fresh temporary databases. No existing service, production database, private credentials, authenticated browser profile or live ReadCube library is used. Real service-restoration readback, live library/provider acceptance and scheduled end-to-end runs remain separately authorized gates; a green offline result does not claim those outcomes.
+PocketBase API acceptance here starts only disposable loopback fixture services, with generated test accounts and fresh temporary databases. No existing service, production database, private credentials, authenticated browser profile or live library is used. Real service-restoration readback, live library/provider acceptance and scheduled end-to-end runs remain separately authorized gates; a green offline result does not claim those outcomes.
 
 From the repository root, `npm test` runs every Node test file in the repository against this checkout's coordinator scripts and reports each test it cannot run, with the missing PocketBase binary, Kopia binary or Playwright browser, or off macOS, as skipped. `npm run test:python` runs both Python suites. To run the suites individually, set the two non-secret test paths explicitly:
 
@@ -124,7 +122,7 @@ uv run plugins/literature-scout/scripts/test-discovery-feeds.py
 
 The suites use disposable data, fixture accounts and simulated provider boundaries. They test permission denial, version conflicts, immutable replay, lost acknowledgements, worker interruption, invalid evidence, stopped-copy restoration, private copying and installation. They do not perform production imports, paid acquisition, real provider-failure injection, or scheduled discovery.
 
-`npm test` is the quick local loop and skips tests whose tools are absent; `npm run verify` is the full gate. The ReadCube MCP server's own checks belong to its repository.
+`npm test` is the quick local loop and skips tests whose tools are absent; `npm run verify` is the full gate.
 
 ## Accepted baseline
 

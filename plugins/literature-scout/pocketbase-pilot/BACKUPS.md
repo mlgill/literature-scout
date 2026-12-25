@@ -1,6 +1,6 @@
 # PocketBase and workflow backups
 
-Scope: stopped PocketBase database, deployed runtime/code, credential-reference settings, installed coordinator, and the additional workflow-state directories listed in the existing deployment configuration. This is **not** a full ReadCube library/PDF backup.
+Scope: stopped PocketBase database, deployed runtime/code, credential-reference settings, installed coordinator, and the additional workflow-state directories listed in the existing deployment configuration. This is **not** a full library/PDF backup.
 
 ## Plan and acceptance gates
 

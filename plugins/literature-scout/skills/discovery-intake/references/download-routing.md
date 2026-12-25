@@ -1,6 +1,6 @@
 # Source-aware downloads
 
-Acquisition is a local pipeline stage, not a library operation. Do not create a ReadCube record or invent an ID just to download a paper. Import/attach only after the existing identity, date, duplicate and authorization checks.
+Acquisition is a local pipeline stage, not a library operation. Do not create a library record or invent an ID just to download a paper. Import/attach only after the existing identity, date, duplicate and authorization checks.
 
 Routine discovery/intake uses `primary` only and skips every supplement, whether or not the main PDF is available. Main-PDF failure for any reason leaves a bibliographic entry with that PDF pending, not a supplement-download fallback. The supplement routing, format validation and history support below are retained for optional, explicitly requested supplement work; they are not intake requirements.
 
@@ -12,13 +12,11 @@ A website navigation or HTTP 200 alone is not a download success. Record success
 
 ## Standalone direct downloader
 
-The downloader is part of the `readcube` plugin from the `readcube-mcp` repository, not this repository. The installed `readcube` plugin's directory is two levels above the directory that holds the installed `readcube-research-workflows` skill's `SKILL.md` (`PLUGIN_ROOT/skills/readcube-research-workflows/SKILL.md`). From that directory run:
+The direct downloader is not part of this repository. This section and the recovery steps below apply only on the [optional ReadCube route](../SKILL.md#optional-readcube-integration), with an agent that already has the private `readcube` plugin. Without it, skip both. `PLUGIN_ROOT` is two levels above the directory that holds the installed `readcube-research-workflows` skill's `SKILL.md` (`PLUGIN_ROOT/skills/readcube-research-workflows/SKILL.md`). From that directory run:
 
 `node dist/acquire-document.js REQUEST_JSON EXISTING_PRIVATE_OUTPUT_DIRECTORY`
 
-From a `readcube-mcp` checkout's `plugins/readcube` directory with locked dependencies installed, the source equivalent is `node --import tsx scripts/acquire-document.ts REQUEST_JSON EXISTING_PRIVATE_OUTPUT_DIRECTORY`.
-
-The request has `paper_title` (verified title) and `acquisition` (the explicit `acquisitionInputSchema` in `plugins/readcube/src/acquisition.ts` in the `readcube-mcp` repository, except `document.path` is allocated by the runner and can be omitted). No `libraryId`, `paperId` or `primaryPolicy` is needed. Include inspected identity, source URL, original filename, role/version, media type, byte/redirect limits, allowed origins, exact source size/hash or null, and checked-source coverage. Never put signed URLs or credentials in a request file: use a canonical public URL or an approved browser download instead.
+The request has `paper_title` (verified title) and `acquisition` (that plugin's acquisition input schema, except `document.path` is allocated by the runner and can be omitted). No `libraryId`, `paperId` or `primaryPolicy` is needed. Include inspected identity, source URL, original filename, role/version, media type, byte/redirect limits, allowed origins, exact source size/hash or null, and checked-source coverage. Never put signed URLs or credentials in a request file: use a canonical public URL or an approved browser download instead.
 
 Each attempt creates a private `paper-IDENTITYHASH-RANDOM` directory under the supplied existing root. It preserves the original filename inside that directory and writes `acquisition.jsonl` alongside it, binding verified title, DOI/title identity, role, version, source and the resulting bytes/hash. The distinct directory protects different papers with the same filename, repeated downloads, and even equal-title DOI-less papers. The final file is published without overwriting. Preserve the directory/receipt and inspect the finished receipt; a started-only receipt is unresolved, not success. Do not repeat blindly after interruption.
 
@@ -26,7 +24,7 @@ This CLI uses the existing DNS/redirect restrictions and parser and makes no lib
 
 ### Interrupted-attempt recovery
 
-ReadCube 0.9.2 introduced schema-2 journals with a durable validated checkpoint before publishing the file, then a finished receipt. For an interrupted attempt, resolve the active installed `readcube` plugin directory as described above and use `node ABS_INSTALLED_PLUGIN_ROOT/dist/reconcile-acquisition.js ABSOLUTE_ATTEMPT_DIRECTORY NEW_ABSOLUTE_REPORT_JSON`, or run `node --import tsx scripts/reconcile-acquisition.ts ABSOLUTE_ATTEMPT_DIRECTORY NEW_ABSOLUTE_REPORT_JSON` from an explicitly selected `readcube-mcp` checkout's `plugins/readcube` directory. Check the installed version and helper path before use. The new private report must be outside the attempt directory. The helper is offline: it never downloads, retries, attaches, or changes the original file/journal.
+The downloader writes a schema-2 journal with a durable validated checkpoint before publishing the file, then a finished receipt. For an interrupted attempt, run `node PLUGIN_ROOT/dist/reconcile-acquisition.js ABSOLUTE_ATTEMPT_DIRECTORY NEW_ABSOLUTE_REPORT_JSON` with the absolute plugin directory resolved above. Check that the installed helper exists and supports schema-2 journals before use. The new private report must be outside the attempt directory. The helper is offline: it never downloads, retries, attaches, or changes the original file/journal.
 
 Recovery binds exact local bytes/hash, canonical paths, file/directory/journal identity and checkpoint provenance. Preserve the original directory; copying it invalidates identity-based recovery. Missing, truncated, conflicting or legacy schema-1 evidence remains uncertain under this contract. An uncertain recovery report does not invalidate a separately verified historical receipt, nor authorize retry.
 
@@ -38,7 +36,7 @@ Use `scripts/download-history.mjs record HISTORY REQUEST_JSON` after a verified 
 
 The explicit `workflow_state.storage.backend` also controls download observations. In `files` mode the helper writes the new private event described above. In `pocketbase` mode, `choose` reads the authenticated snapshot and returns a `storage_binding`; include that binding alongside the event fields in the subsequent `record` request. `record` verifies the stored event and returns a new binding without writing the old history directory. If there is no prior choice result, obtain a binding with `scripts/workflow-state.mjs snapshot NEW_PRIVATE_JSON` before recording. A stale binding requires reviewing the current snapshot, never silently forcing the write or falling back to files. The directory argument is source provenance in PocketBase mode. See [coordinated-intake.md](coordinated-intake.md).
 
-Record actual methods, not proposed ones. Do not seed ChemRxiv success from a page visit or label a native Save dialog as Playwright. Success on downloaded bytes does not mean ReadCube attachment succeeded. Read history before future downloads and append observations afterward; this is agent-coordinated routing, not an unattended browser service.
+Record actual methods, not proposed ones. Do not seed ChemRxiv success from a page visit or label a native Save dialog as Playwright. Success on downloaded bytes does not mean a library attachment succeeded. Read history before future downloads and append observations afterward; this is agent-coordinated routing, not an unattended browser service.
 
 ## Correct an inaccurate observation without rewriting history
 

@@ -1,6 +1,6 @@
 # From a shelf to a brief
 
-Choose the library and records explicitly. Keep existing provider choices and permissions. For the optional ReadCube integration, see its [setup guide](readcube.md).
+Choose the library and records explicitly. Keep existing provider choices and permissions.
 
 Suppose you want a brief on two papers from a collection. Give the host the **two keys** if you mean those papers, or the **collection key** if you mean every direct member. A search or the highlighted rows in a desktop window cannot substitute for either choice.
 
@@ -26,8 +26,6 @@ Before capture, bind the request to a provider, connection, library and observat
 
 For the full ordinary collection use `{"kind":"collection","id":"CLST2345"}`. Request at most 50 items. Retain both original tool results under `capabilities` and `snapshot` in a private handoff file. The host must stop on errors, incompatible capabilities, changed identities or incomplete coverage. Never remove the scope to make validation pass.
 
-ReadCube uses its own authorized status and item or list calls. Keep its explicit library ID, exact tool envelopes and capture time. The [same recipe](../plugins/literature-scout/skills/research-brief/references/provider-snapshot.md) describes both handoffs. Each provider needs its own capture.
-
 ## Check the result
 
 From the brief skill directory, use private paths in place of these placeholders. Each output path must be new.
@@ -44,4 +42,4 @@ Between the first and second commands, review every screened ID, prepare evidenc
 
 - A public search needs separate consent for the exact query and destinations. Individual public search requests use a 30-second socket timeout. It cannot bound total search duration. Use Ctrl-C during retrieval. Treat any incomplete or unreadable output as an uncertain dispatch, even after a refusal message. Never retry automatically. Public search results establish neither holdings nor first publication.
 - A proposed import needs a fresh, complete inventory. A repair receipt covers only changed fields. Check omitted fields against the original source before assuming they were already correct. If status is uncertain, reconcile against the operator's journal before proceeding.
-- Preserve existing ReadCube workflows and settings. To switch providers, keep the old history separate and create a new scoped request and snapshot. Never translate local versions, carry over keys by DOI, or import anything automatically. PocketBase can track intake history and preferences. It is not the library provider.
+- To switch providers, keep the old history separate and create a new scoped request and snapshot. Never translate local versions, carry over keys by DOI, or import anything automatically. PocketBase can track intake history and preferences. It is not the library provider.

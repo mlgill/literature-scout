@@ -16,7 +16,7 @@ Simplify discovery setup and clarify the steps for finding and downloading paper
 
 ## 0.3.10
 
-Renamed the three skills from `readcube-*` to `discovery-intake`, `metadata-repair` and `research-brief`. See the [upgrade guide](docs/install.md#update-existing-callers) before updating callers. Existing settings and service paths stay in place.
+Renamed the three skills to `discovery-intake`, `metadata-repair` and `research-brief`. Existing settings and service paths stay in place.
 
 ## 0.3.9
 
@@ -28,11 +28,11 @@ Keep ResearchRabbit CSV papers when the export marks the DOI, authors or year as
 
 ## 0.3.7
 
-Removed the experimental direct discovery collector. Existing ReadCube batches remain local inputs. Native recommendations require an authorized MCP capability, which remains disabled. No automatic provider or library selection changed.
+Removed the experimental direct discovery collector. Existing collector batches remain local inputs. No automatic provider or library selection changed.
 
 ## 0.3.6
 
-Select discovery sources independently of the library. Combine reviewed Semantic Scholar requests with ResearchRabbit exports or existing ReadCube batches. Inspect provenance, date uncertainty and duplicate groups before a separate intake decision.
+Select discovery sources independently of the library. Combine reviewed Semantic Scholar requests with ResearchRabbit exports or existing collector batches. Inspect provenance, date uncertainty and duplicate groups before a separate intake decision.
 
 ## 0.3.5
 
@@ -53,12 +53,12 @@ File one vetted candidate in an explicitly selected Zotero library with reviewed
 
 ## 0.3.1
 
-- The installation listings clarify that research briefs accept Zotero or ReadCube selections. Metadata repair applies to ReadCube.
+- The installation listings clarify which library selections research briefs and metadata repair accept.
 
 
 ## 0.3.0
 
-- Research briefs can use versioned ReadCube and Zotero snapshots and check attachment evidence. Reviewed intake and organization plans now check the provider's capabilities.
+- Research briefs can use versioned library snapshots and check attachment evidence. Reviewed intake and organization plans now check the provider's capabilities.
 - Public discovery ranks candidates against local seeds. It accounts for unmatched title terms and missing seed matches, skips untitled records and retains usable results from the same page.
 
 ## 0.2.1

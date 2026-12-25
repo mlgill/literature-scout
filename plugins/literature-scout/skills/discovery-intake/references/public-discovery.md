@@ -1,6 +1,6 @@
 # Public-topic discovery
 
-For an explicit, one-off search without library access, use the full plugin directory (the one containing `skills/` and `scripts/`) or its checkout. Requires Python 3.11+ and uv. A standalone skill copy lacks these scripts. Stop if they are absent. Keep the ReadCube workflow, scheduling and recommendation settings unchanged.
+For an explicit, one-off search without library access, use the full plugin directory (the one containing `skills/` and `scripts/`) or its checkout. Requires Python 3.11+ and uv. A standalone skill copy lacks these scripts. Stop if they are absent. Keep scheduling and recommendation settings unchanged.
 
 ## Review the outgoing request
 

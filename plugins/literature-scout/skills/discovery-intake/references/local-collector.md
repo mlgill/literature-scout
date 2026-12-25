@@ -1,6 +1,18 @@
 # ReadCube discovery and ranking
 
-Native recommendations are disabled. Topic search through this provider is unavailable. Never substitute a library search or a different provider. The [multi-source workflow](multi-discovery.md) can import a permitted existing candidates.json locally. Its source labels preserve evidence only. No file, setting or library connection activates a tool.
+This file belongs to the [optional ReadCube route](../SKILL.md#optional-readcube-integration) for an agent that already has that private integration. Native recommendations are disabled. Topic search through this provider is unavailable. Never substitute a library search or a different provider. No file, setting or library connection activates a tool.
+
+## Offline batches
+
+The [multi-source workflow](multi-discovery.md) reads a permitted existing candidates.json locally through its `readcube` source key. It makes no vendor call and claims no native recommendation access. Add the key beside the other sources:
+
+```json
+"readcube": {"file":"/private/example/candidates.json"}
+```
+
+A batch requires observed_at, source_runs and candidates matching the offline batch schema. Retain the input to resolve topic, query and list provenance. Search results and previously authorized recommendations keep their original channels. Source labels preserve evidence only. An unavailable batch never authorizes a collection request.
+
+The vetted item from the multi-source handoff is only for Zotero. For ReadCube intake, start [coordinated intake](coordinated-intake.md) separately with a collector batch containing `source_runs` and `candidates`.
 
 ## MCP contract
 
@@ -22,7 +34,7 @@ The review-pool size is a collection budget, not an import quota. Pass the same 
 
 Only for separately requested maintenance. A topic whose settings name a `seed_tag` is seeded from one tool-managed ordinary list per tag, named `literature-scout managed seeds: TAG`, whose members are exactly the library papers carrying that tag. The user keeps organizing by tags; the list exists only for recommendations and is never an intake destination. `scripts/seed-lists.mjs` plans the list from fresh reads and keeps a ledger of the lists it created as new, never-overwritten files in `WORKFLOW_STATE_RUNS/seed-lists/` (the directory named by `workflow_state.runs`). It makes no network or library call. A list counts as tool-managed only through a ledger entry made from a verified `create-list` receipt; a matching name never establishes ownership, and a retired list ID is never used again.
 
-Run these steps only with explicit maintenance approval, from this skill's directory with `READCUBE_WORKFLOW_SETTINGS` set, for each topic whose `seed_tag` is not null. Save every input, preview and receipt in the private run directory.
+Run these steps only with explicit maintenance approval, from this skill's directory using the active [settings file](installation.md#settings-file), for each topic whose `seed_tag` is not null. Save every input, preview and receipt in the private run directory.
 
 1. Read the library with the `readcube` plugin: `inventory_tags` (`libraryId`, `pageSize`, `maxPages`) and `list_lists` (`libraryId`).
 2. Write an input JSON with `topic` (the topic's `topic` value), `library_id`, `tag_inventory` (the unchanged `inventory_tags` result), `lists` (the unchanged `list_lists` result) and `list_members: null`, and run `node scripts/seed-lists.mjs plan INPUT_JSON`. The seed tag comes from settings, not from the input.

@@ -7,11 +7,11 @@ description: Check bibliographic fields against the exact paper version. Prepare
 
 Run this skill only for missing or outdated fields during requested intake, or for user-requested verification and repairs on selected records. It does not authorize expanding scope to the whole library, new imports, merging, file replacement, purchases or scheduling. Verification includes identifying suspect nonempty fields. Flag possible stale values for review. Preserve and flag genuinely unresolved conflicts.
 
-For a Zotero proposal, follow [local Zotero review](../discovery-intake/references/zotero-review.md). Use the source order and field guidance below for evidence only. During [Zotero filing](../discovery-intake/references/zotero-filing.md), propose a repair only on explicit request and only for missing nonidentity fields on the exact version. Stop on conflicts. Skip all ReadCube execution steps, including newer-revision updates. A proposal never authorizes a save. Each edit requires separate native approval.
+For a Zotero proposal, follow [local Zotero review](../discovery-intake/references/zotero-review.md). Use the source order and field guidance below for evidence only. During [Zotero filing](../discovery-intake/references/zotero-filing.md), propose a repair only on explicit request and only for missing nonidentity fields on the exact version. Stop on conflicts. Skip the optional integration's execution steps below, including newer-revision updates. A proposal never authorizes a save. Each edit requires separate native approval.
 
 ## Optional ReadCube integration
 
-Use this route only for a request or workflow that selects ReadCube. It requires the `readcube` plugin from the `readcube-mcp` repository to be installed. It provides the ReadCube MCP tools and the `readcube:readcube-research-workflows` skill. Use that skill for connection, current records, guarded edits and verification.
+Use this route only when the request selects ReadCube and this agent already has the `readcube` plugin and its `readcube:readcube-research-workflows` skill. Without it, stop this route. Use that skill for connection, current records, guarded edits and verification.
 
 Requested intake and cleanup include updating metadata proven outdated by a verified newer revision of the same work. Do not preserve stale values merely because they are nonempty.
 
@@ -67,4 +67,4 @@ Save the original snapshot, full preview and a dispatch marker before each write
 
 During intake, finish the coordinator's verified import/tag/attachment `complete_save` chain first. Metadata repair is a separate guarded phase on that saved record, with its own private receipts and unresolved-field report. Do not invent a metadata continuation operation or rewrite immutable intake history. Unresolved metadata does not undo a successful import.
 
-Keep existing standalone copies pinned until a coordinated migration. Never edit the plugin cache.
+Never edit the plugin cache.
