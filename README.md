@@ -16,17 +16,17 @@ Scout stops after screening so you choose what to keep.
 
 Scout finds candidates in two ways:
 
-- **From papers you know:** Use [seed papers or a ResearchRabbit export](plugins/literature-scout/skills/discovery-intake/references/multi-discovery.md). Scout sends the seed identifiers you approve to Semantic Scholar for recommendations, groups matching results while noting where each came from, and flags conflicting versions.
+- **From papers you know:** Use [seed papers or a ResearchRabbit export](plugins/literature-scout/skills/discovery-intake/references/multi-discovery.md). Scout reads ResearchRabbit exports locally and, separately, sends the seed identifiers you approve to Semantic Scholar for recommendations. It groups matching results while noting where each came from and flags conflicting versions.
 - **From a research topic:** Run a [public topic search](plugins/literature-scout/skills/discovery-intake/references/public-discovery.md) across Crossref, OpenAlex and arXiv after previewing the query.
 
-When you choose papers to keep, Scout checks your Zotero library by title, DOI or URL for possible duplicates, then [saves each record to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md) one at a time. Adding a paper to an existing collection or applying topic tags from your vocabulary is optional. Zotero filing adds metadata without downloading PDFs and requires macOS approval for each save or edit. The full save, tagging and collection workflow has so far been tested only with synthetic data.
+When you choose papers to keep, Scout checks your Zotero library by title, DOI or URL for possible duplicates, then [saves each record to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md) one at a time. For each saved item, Scout proposes the existing `reading-list` tag, topic tags only when supported by the title or abstract, and an existing collection only on request. A Mac approval dialog confirms each save or edit. Saving adds citation details without downloading PDFs, and the full save, tagging and collection workflow has so far been tested only with synthetic data.
+
+<a name="try-a-brief"></a>
+For an optional next step with your selected papers, see the [research brief guide](docs/research-brief.md).
 
 ## Setup
 
 Install the full plugin for Claude Code, Codex or Antigravity with the [install guide](docs/install.md). Discovery runs on macOS and Linux with Node.js 22.18+ (24.2+ on Node 24), plus Python 3.11+ and `uv` for public topic searches. [Saving to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md) requires macOS and local [Zotero MCP](https://github.com/mlgill/zotero-mcp) with writes enabled. To contribute, see the [contributing guide](CONTRIBUTING.md).
-
-<a name="try-a-brief"></a>
-You can also summarize the papers you gather in an optional [research brief](docs/research-brief.md).
 
 ## License
 
