@@ -45,7 +45,7 @@ Select the library and records explicitly. Existing workflows keep their current
 
 ## Operating systems
 
-Scout supports macOS and Linux for offline workflows, public discovery and local Zotero reads and briefs (Windows is not supported). Direct Zotero reads, snapshots, briefs and filing `choices` run through a local [Zotero MCP](https://github.com/mlgill/zotero-mcp) setup. Reviewed Zotero filing (`plan`/`file` via Zotero MCP `--agent-writes`) requires macOS native approval. Credential helpers, OCR and optional service scripts also require macOS. See [platform requirements](docs/install.md#operating-systems). Public discovery scripts require Python 3.11+ and `uv`.
+Scout supports macOS and Linux for offline workflows, public discovery and local Zotero reads and briefs (Windows is not supported). Direct Zotero reads, snapshots and filing `choices` work on macOS or Linux via a local [Zotero MCP](https://github.com/mlgill/zotero-mcp) setup. Reviewed Zotero filing (`plan`/`file` via Zotero MCP `--agent-writes`) requires macOS native approval. Credential helpers, OCR and optional service scripts also require macOS. See [platform requirements](docs/install.md#operating-systems). Public discovery scripts require Python 3.11+ and `uv`.
 
 ## Current limits
 
