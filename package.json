@@ -1,5 +1,22 @@
 {
   "name": "literature-scout",
+  "version": "0.3.13",
+  "license": "CC-BY-NC-SA-4.0",
+  "repository": "github:mlgill/literature-scout",
+  "files": [
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/marketplace.json",
+    "plugins/literature-scout",
+    "docs",
+    "scripts",
+    "THIRD_PARTY.md",
+    "CHANGELOG.md",
+    "!**/workflow-settings.json",
+    "!**/*.local.json",
+    "!**/pb_data/**",
+    "!**/*.db*",
+    "!**/__pycache__/**"
+  ],
   "private": true,
   "type": "module",
   "description": "Find and screen papers, file to Zotero, check metadata and write evidence briefs.",
