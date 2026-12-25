@@ -66,9 +66,9 @@ Finally the tool removes only the new run directory after ownership, canonical p
 
 ## Failure and crash recovery
 
-On any unsuccessful operation, staging and the lock remain. Raw child output and secrets are not written to receipts. No create, restore, service-stop, unpin or deletion is automatically retried, and no timeout is added. Inspect the numbered private receipts to determine the last completed phase.
+On a caught failure before the repository policy update starts (staging setup, credential reads, or repository connection checks), the runner writes an `attention-required` receipt, retains staging, and releases only its own verified lock so a later run can proceed once the cause is fixed; a replacement lock is left untouched. Crashes and failures once repository policy, service control, upload, restore, unpin or maintenance starts retain both staging and the lock. Raw child output and secrets are not written to receipts. No policy update, create, restore, service-stop, unpin or deletion is automatically retried, and no timeout is added. Inspect the numbered private receipts to determine the last completed phase.
 
-Before retrying: verify the exact launchd service and its health; inspect the recorded snapshot/root IDs and pins in the dedicated repository; decide whether the previous upload committed; verify or retain staged evidence. Remove a stale lock only after confirming its owning process is gone and reconciling the previous outcome. Do not delete an uncertain upload or unverified staging merely to clear an error. A crash after verification or cleanup may require reconciling receipts even though the remote snapshot is already safe.
+When a lock is retained, reconcile before retrying: verify the exact launchd service and its health; inspect the recorded snapshot/root IDs and pins in the dedicated repository; decide whether the previous upload committed; verify or retain staged evidence. Remove a stale lock only after confirming its owning process is gone and reconciling the previous outcome. Do not delete an uncertain upload or unverified staging merely to clear an error. A crash after verification or cleanup may require reconciling receipts even though the remote snapshot is already safe.
 
 ## First-use application restore drill
 
