@@ -1,12 +1,10 @@
 # Third-party notices
 
-The [plugin license](LICENSE) and plugin manifest `license` fields cover only Literature Scout's own code and documentation under CC BY-NC-SA 4.0 (attribution, noncommercial use, share-alike for adaptations). They do not cover third-party works, papers or library content, trademarks, or the material listed under the distribution hold below.
+This plugin and standalone skill are private.
+
+The [plugin license](LICENSE) and plugin manifest `license` fields cover only Literature Scout's own code and documentation under CC BY-NC-SA 4.0 (attribution, noncommercial use, share-alike for adaptations). They do not cover third-party works, papers or library content, or trademarks.
 
 The discovery skill also includes [local notices](skills/discovery-intake/THIRD_PARTY.md).
-
-## Distribution hold
-
-The repository mascot and historical artwork require provenance review. Do not redistribute the repository, plugin or standalone skill until the applicable material is cleared.
 
 ## Separately installed tools and services
 
