@@ -51,12 +51,6 @@ const ALLOWLIST = [
       "placeholder LAN listener address in the example configuration; the README of that directory lists it as a placeholder",
   },
   {
-    file: "plugins/literature-scout/pocketbase-pilot/README.md",
-    kind: "private IPv4 address",
-    values: ["192.168.0.10"],
-    reason: "quotes the example lan-proxy.json listen_url",
-  },
-  {
     file: "plugins/literature-scout/pocketbase-pilot/scripts/lan-proxy.test.mjs",
     kind: "private IPv4 address",
     values: ["192.168.0.10", "172.16.0.10"],

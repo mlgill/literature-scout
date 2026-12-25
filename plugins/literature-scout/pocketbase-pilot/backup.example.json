@@ -5,7 +5,7 @@
   "staging_root": "/ABSOLUTE_PRIVATE_BACKUPS/staging",
   "reports_root": "/ABSOLUTE_PRIVATE_BACKUPS/reports",
   "kopia_binary": "/opt/homebrew/bin/kopia",
-  "source_identity": "readcube@workflow:/pocketbase",
+  "source_identity": "scout@workflow:/pocketbase",
   "lan_machine": "example-mac.local",
   "repository": {
     "lan_endpoint": "REPLACE_VERIFIED_LAN_ENDPOINT:443",
@@ -29,5 +29,5 @@
   "verification": "full-restore-manifest",
   "readiness": {"mode": "fresh-log-and-new-running-pid", "probe_interval_ms": 250},
   "maintenance": {"enabled": false, "mode": "full-after-verified-backup", "safety": "full", "owner": "REPLACE@VERIFIED-KOPIA-OWNER"},
-  "restore_drill": {"root": "/ABSOLUTE_PRIVATE_BACKUPS/restore-drills", "port": 18091, "label_prefix": "com.example.readcube-restore"}
+  "restore_drill": {"root": "/ABSOLUTE_PRIVATE_BACKUPS/restore-drills", "port": 18091, "label_prefix": "com.example.scout-restore"}
 }

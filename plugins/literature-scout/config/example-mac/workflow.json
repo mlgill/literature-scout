@@ -18,7 +18,7 @@
     "keychain_service": "example-op-service-token"
   },
   "downloads": {
-    "history": "/Users/example/.local/state/readcube-discovery-intake/download-history",
+    "history": "/Users/example/.local/state/literature-scout/download-history",
     "allowed_methods": ["direct", "playwright-headless", "playwright-visible", "desktop"],
     "desktop_requires_explicit_request": false,
     "desktop_policy": "last_resort_for_authorized_paper_downloads"
@@ -33,10 +33,10 @@
       "identity_field": "username",
       "password_field": "password"
     },
-    "profile": "/Users/example/.local/state/readcube-discovery-intake/interest-profile.json",
-    "history": "/Users/example/.local/state/readcube-discovery-intake/events",
-    "runs": "/Users/example/.local/state/readcube-discovery-intake/runs",
-    "accepted_baseline": "/Users/example/.local/state/readcube-discovery-intake/runs/accepted-baseline/accepted-baseline.json"
+    "profile": "/Users/example/.local/state/literature-scout/interest-profile.json",
+    "history": "/Users/example/.local/state/literature-scout/events",
+    "runs": "/Users/example/.local/state/literature-scout/runs",
+    "accepted_baseline": "/Users/example/.local/state/literature-scout/runs/accepted-baseline/accepted-baseline.json"
   },
   "intake": {
     "import_relevant_open_access_on_requested_run": true,

@@ -3,7 +3,7 @@
   "upstream_url": "http://127.0.0.1:8091",
   "uid": 501,
   "label": "com.example.pocketbase-lan-proxy",
-  "directory": "/Users/example/.local/state/readcube-discovery-intake/lan-proxy",
+  "directory": "/Users/example/.local/state/literature-scout/lan-proxy",
   "plist": "/Users/example/Library/LaunchAgents/com.example.pocketbase-lan-proxy.plist",
   "launch_path": "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin"
 }

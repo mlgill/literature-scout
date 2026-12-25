@@ -8,7 +8,9 @@ Choose your host below. Restart the session after installation, then try the [di
 | Codex | `codex plugin marketplace add mlgill/literature-scout` then `codex plugin add literature-scout@literature-scout` |
 | Antigravity | From a local checkout, run `agy plugin install ./plugins/literature-scout` |
 
-The plugin directory contains `skills/discovery-intake/SKILL.md`. Keep private settings outside this directory because clients may replace it on update. Keep the complete plugin directory together so sibling skill links stay intact. Use the [standalone installer](../plugins/literature-scout/scripts/install-discovery-skill.mjs) only when you need a fixed skill directory, such as for the optional service. A standalone discovery skill copy leaves out the plugin-level scripts and the sibling skills, so seed searches, topic searches and Zotero filing need the full plugin. Avoid loading two copies under the same name. For the optional PocketBase service, take a backup and run [verification](../plugins/literature-scout/pocketbase-pilot/REPRODUCING.md) before upgrading.
+The plugin directory contains `skills/discovery-intake/SKILL.md`. Keep private settings outside this directory because clients may replace it on update. Keep the complete plugin directory together so sibling skill links stay intact. Use the [standalone installer](../plugins/literature-scout/scripts/install-discovery-skill.mjs) only when you need a fixed skill directory, such as for the optional service. A standalone discovery skill copy leaves out the plugin-level scripts and the sibling skills, so seed searches, topic searches and Zotero filing need the full plugin. Avoid loading two copies under the same name.
+
+Seed searches, topic searches and Zotero filing do not need the optional [PocketBase workflow-state service](../plugins/literature-scout/pocketbase-pilot/README.md) (Zotero filing uses the local Zotero MCP server instead). That service stores shared state for coordinated intake only. If you host it, take a [backup](../plugins/literature-scout/pocketbase-pilot/REPRODUCING.md#back-up-the-running-service) before upgrading.
 
 ## Requirements
 
