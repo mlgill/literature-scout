@@ -6,7 +6,7 @@ Suppose you want a brief on two papers from a collection. Give the host the **tw
 
 ## Bind the selection
 
-Run the provider on the same machine as the library. See [tested platforms](install.md#operating-systems). Keep captures outside the checkout. Do not paste private records into a remote model.
+Run the provider on the same machine as the library. See [tested platforms](../README.md#limitations). Keep captures outside the checkout. Do not paste private records into a remote model.
 
 For Zotero, use Zotero 10+ with local application access enabled. This exposes reads to processes on the same machine through port 23119 on loopback. See the [official local API](https://www.zotero.org/support/dev/web_api/v3/local_api). No login, web key or new storage provider is needed.
 

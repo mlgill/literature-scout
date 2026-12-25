@@ -4,7 +4,8 @@ Newest first.
 
 ## 0.3.12
 
-Simplify discovery setup and clarify the steps for finding and downloading papers.
+- Searches stop at the shortlist by default. Set `after_screening` in the settings file to file relevant papers with your chosen tag. A request for one run takes precedence.
+- Simplify discovery setup and clarify the steps for finding and downloading papers.
 
 ## 0.3.11
 

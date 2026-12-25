@@ -18,7 +18,7 @@
     "category": "Research",
     "capabilities": ["Read", "Write"],
     "defaultPrompt": [
-      "Screen this week's new papers on my research interests without importing anything.",
+      "Find papers related to two DOIs I give you, screen them for my topic and show me a shortlist.",
       "Create a printable research evidence brief from a Zotero collection I specify.",
       "Check the metadata of my selected papers and show me any conflicts."
     ]

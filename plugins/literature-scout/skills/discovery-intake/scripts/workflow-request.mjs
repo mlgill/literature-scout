@@ -22,7 +22,15 @@ const exact = (x, keys) => check(object(x) && Object.keys(x).every((k) => keys.i
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
     if (process.argv.length === 3 && process.argv[2] === "after-screening") {
-      const settings = readDiscoverySettings({ optional: true });
+      // Name the settings file as the cause. The generic message below points at paths this command does not take.
+      let settings;
+      try {
+        settings = readDiscoverySettings({ optional: true });
+      } catch (error) {
+        const known = error?.message === "absolute_settings_path_required";
+        throw new Error(known ? error.message : "settings_file_unreadable");
+      }
+      check(object(settings), "settings_file_unreadable");
       const provider = settings.after_screening;
       if (provider === undefined || provider === "screen") console.log(JSON.stringify({ action: "screen" }));
       else {
