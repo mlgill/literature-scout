@@ -1,0 +1,14 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "literature-scout",
+  "displayName": "Literature Scout",
+  "version": "0.3.12",
+  "license": "CC-BY-NC-SA-4.0",
+  "description": "Screen papers, check bibliographic metadata and write evidence briefs. Zotero is the default library for new workflows.",
+  "author": {
+    "name": "Michelle Gill",
+    "url": "https://github.com/mlgill"
+  },
+  "repository": "https://github.com/mlgill/literature-scout",
+  "keywords": ["literature", "papers", "zotero", "research", "metadata"]
+}

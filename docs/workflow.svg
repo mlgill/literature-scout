@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 190" width="940" height="190" role="img" aria-labelledby="title desc">
+<title id="title">Fox researcher and the evidence workflow</title>
+<desc id="desc">Snapshot then Check evidence then Brief. Only the selected records move forward.</desc>
+<rect width="940" height="190" rx="26" fill="#102d40"/>
+<circle cx="110" cy="91" r="80" fill="#204558"/>
+<g transform="translate(26 3)"><path fill="#e57039" d="M24 82 19 16Q43 21 63 46Q84 40 105 46 128 20 149 16L144 82 157 100Q115 138 84 142 53 138 11 100Z"/>
+<path d="m32 36 3 33 17-14m84-19-3 33-17-14" fill="#773d3c"/>
+<path fill="#fff5da" d="M11 100Q48 80 84 109 120 80 157 100 113 138 84 142 55 138 11 100"/>
+<path fill="#153447" d="M74 110Q84 105 94 110L84 122Z"/>
+<g fill="#153447"><circle cx="59" cy="80" r="9"/><circle cx="109" cy="80" r="9"/></g>
+<g fill="white"><circle cx="62" cy="77" r="3"/><circle cx="112" cy="77" r="3"/></g>
+<g fill="none" stroke="#102d40" stroke-width="4"><circle cx="59" cy="78" r="21"/><circle cx="109" cy="78" r="21"/><path d="M80 77h8"/></g>
+<path d="M20 131Q56 124 84 141 112 124 148 131V162Q115 155 84 171 53 155 20 162Z" fill="#fff5da" stroke="#efad52" stroke-width="5"/>
+<path d="M84 141v26" stroke="#df9356" stroke-width="3"/></g>
+<path d="M203 35v22m-11-11h22M18 38v12m-6-6h12" stroke="#ffd579" stroke-width="4" stroke-linecap="round"/>
+<g font-family="system-ui, sans-serif">
+<text x="242" y="49" letter-spacing="4" font-weight="700" font-size="15" fill="#a9dfcf">RESEARCH DESK  /  01–03</text>
+<g transform="translate(242 76)">
+<rect width="198" height="70" rx="14" fill="#fff5da"/>
+<text x="99" y="42" fill="#143647" text-anchor="middle" font-size="21" font-weight="650">Snapshot</text>
+<path d="M206 35h17m-7-7 7 7-7 7" stroke="#a9dfcf" fill="none" stroke-width="3"/></g>
+<g transform="translate(474 76)">
+<rect width="198" height="70" rx="14" fill="#fff5da"/>
+<text x="99" y="42" fill="#143647" text-anchor="middle" font-size="21" font-weight="650">Check evidence</text>
+<path d="M206 35h17m-7-7 7 7-7 7" stroke="#a9dfcf" fill="none" stroke-width="3"/></g>
+<g transform="translate(706 76)">
+<rect width="198" height="70" rx="14" fill="#f9d68a"/>
+<text x="99" y="42" fill="#143647" text-anchor="middle" font-size="21" font-weight="650">Brief</text>
+</g>
+</g></svg>

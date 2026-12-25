@@ -1,0 +1,6 @@
+line-length = 120
+target-version = "py311"
+
+# Python files only. Ruff 0.17 also formats Markdown by default; the Markdown here is instruction text
+# that agents read, so it stays as written.
+include = ["**/*.py"]

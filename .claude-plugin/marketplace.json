@@ -1,0 +1,16 @@
+{
+  "name": "literature-scout",
+  "description": "Screen papers, check bibliographic metadata and write evidence briefs. Zotero is the default library for new workflows.",
+  "owner": {
+    "name": "Michelle Gill",
+    "url": "https://github.com/mlgill"
+  },
+  "plugins": [
+    {
+      "name": "literature-scout",
+      "source": "./plugins/literature-scout",
+      "description": "Screen papers, check bibliographic metadata and write evidence briefs. Zotero is the default library for new workflows.",
+      "category": "research"
+    }
+  ]
+}

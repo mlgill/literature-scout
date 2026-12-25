@@ -1,0 +1,4 @@
+interface:
+  display_name: "Research Brief"
+  short_description: "Build printable briefs from traceable research evidence"
+  default_prompt: "Use $research-brief to build a printable evidence brief for my research question using my selected source scope."

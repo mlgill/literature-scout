@@ -1,0 +1,26 @@
+# Topic tagging after metadata repair
+
+Required for every newly saved paper on a requested intake run. Run after the metadata check/repair phase, even when some bibliographic fields or the main PDF remain unavailable. Do not treat existing tag assignments as reliable training labels; they can be wrong. Read the paper's title and abstract; consult the available main PDF when the distinction depends on methods or architecture. A keyword hit, cited method, generic neural network, or possible future application is not sufficient evidence.
+
+## Vocabulary and authority
+
+Read the single maintained vocabulary selected by `topic_vocabulary_path` in workflow settings before every tagging task. Relative paths resolve against the discovery-intake skill directory; absolute paths are explicit overrides. The bundled [topic-vocabulary.json](topic-vocabulary.json) is an example; see [Replace the example vocabulary](#replace-the-example-vocabulary). Use `scripts/topic-vocabulary.mjs` to load/validate it and intersect definitions with a fresh live tag inventory. Discovery, one-off additions and scoped library enrichment all consume this same source, not copies or cached per-use-case lists. Definitions are working boundaries, not proof that existing assignments are correct.
+
+The helper accepts the MCP inventory's `{name,count,paperIds}` entries directly. Legacy records with omitted tag metadata can leave `complete: false` despite `scanComplete: true`; preserve that gap and `unknownTagRecordIds`. Positively observed known tags remain eligible, but unobserved definitions are unknown, not globally absent. Unknown record tag fields and unknown tag meanings are separate problems. Neither an incomplete scan nor a complete absent result authorizes recreating tags.
+
+An unknown live tag has no established meaning: ask for its definition before automatic reuse. An absent defined tag must not be recreated implicitly. Retired tags remain excluded even if found live (the example retires `nmr-spectroscopy` in favor of `nmr`). Workflow markers are separate from scientific topics.
+
+Use existing topics additively when the paper provides supporting evidence. Ask the user before creating, renaming, merging, retiring or materially broadening a topic. After an approved change, update the configured vocabulary and verify the live change separately. Deploy the vocabulary with the skill only if it is bundled. All later use cases load the updated definitions. A new topic definition is not a recurring discovery subscription: do not write the interest profile or create scheduling configuration. Never bulk-retag older papers without the scoped request.
+
+## Replace the example vocabulary
+
+Write your own file with the same structure as the example: `schema_version: 1`; a `revision` string; `topics`, each with a unique `name`, a `kind` of `topic` or `workflow-marker`, and nonempty `include` and `exclude` boundaries; and `retired`, each with `name`, `reason` and a `replacement` that names a defined topic or is `null`. Keep the `reading-list` entry as a `workflow-marker`, because intake requires that tag. Keep the file outside the skill directory and set `topic_vocabulary_path` in workflow settings to its absolute path, because the installer replaces the skill directory and a file inside it would be moved to the backup. `scripts/topic-vocabulary.mjs` validates the file whenever it is loaded, and the installer loads it before installing. Prepared intake plans record the vocabulary's hash, so a plan prepared before the change must be prepared again.
+
+## Apply and verify
+
+1. Re-read the exact saved record after metadata repair. Record the evidence and reason for each proposed existing tag, plus ambiguities or missing evidence. Use the smallest set that describes substantive content; no tag quota or keyword-only assignment. The scientific subject and methodological contribution may warrant several tags.
+2. Preview additive `add-tags` for that record, containing only evidence-backed existing tags that are missing. An already correct tag is a verified no-op. Do not remove tags, change reading state, or change memberships. Keep `reading-list` even after all enrichment is done.
+3. Save the original record, reasoning, full preview and a dispatch marker privately before confirmation. Confirm the exact preview, preserve the receipt, then `get_paper` to verify the expected tag union and unchanged unrelated metadata. Stop on an unknown outcome; reconcile exact state before any new plan. Never retry an unknown write blindly.
+4. Record topic-tagging separately from the immutable `complete_save` history event, just like metadata repair. Do not invent a new coordinator operation or reopen the save chain. The final private run receipt reports `verified`, `no-op`, `pending-evidence`, `needs-topic-approval` or `outcome-unknown` per paper, proposed/applied tags, evidence, and unresolved work. Failed or unresolved tagging does not undo an import or trigger a replacement record.
+
+The intake run report must distinguish saved papers, metadata repair, topic tagging and main-PDF availability. Do not call enrichment complete if topic review was skipped. A verified review can conclude that no existing topic fits; retain the paper with its intake marker and report the taxonomy gap.

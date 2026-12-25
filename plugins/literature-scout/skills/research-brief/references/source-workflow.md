@@ -1,0 +1,41 @@
+# Source selection and acquisition
+
+For Zotero or provider-bound ReadCube selections, follow [source snapshots](provider-snapshot.md). The remaining instructions describe the optional ReadCube route.
+
+Use the `readcube:readcube-research-workflows` skill and inspect live `get_status` before relying on an installed capability. Source checkout tests do not prove installed or live availability.
+
+## Existing sources
+
+Resolve the intended library and retain exact record IDs even when records share a DOI. Snapshot the requested selection before reading or adding organization metadata:
+
+| Selection | Existing read path | Required boundary |
+| --- | --- | --- |
+| Exact records | `get_paper`, `list_documents` | Fetch only supplied records; preserve ordering and separate duplicate records. If “selected” means a browser selection, first use the existing selection workflow in the `readcube:readcube-research-workflows` skill (its `references/selected-papers.md`). |
+| Ordinary list | `list_lists`, `search_library` with that `listIds` entry | Verify list identity and current per-record `list_ids`; list `item_ids` is not authoritative membership. |
+| Smart list | `list_smart_lists`, `get_smart_list_papers` | Use saved rules and explicit fallback sort; retain definition, `complete` and `membershipStable`. Never substitute ordinary memberships. |
+| Tags, all | `search_library` with every requested tag | The tool applies AND to all supplied tags. Preserve exact tag strings and unknown-metadata results. |
+| Tags, any | Complete current record scan, then exact tag union; or separate complete single-tag `search_library` reads and union by library/record identity | Recheck union members and original selection scope for changes. Passing several tags to `search_library` would incorrectly mean all. Unknown tag metadata and incomplete scans prevent absence/completeness claims. |
+
+Supply explicit page, result and extraction budgets to tools. A budget bounds work; it does not establish exhaustive coverage. If `maxPapers` limits a larger resolved selection, record which papers were included/excluded and why, and disclose the shortfall. Do not arbitrarily take the first N as a relevance ranking. Empty, unstable, unauthorized and failed reads are different outcomes.
+
+An existing-only request stops at this source boundary: no discovery, recommendation intake, new-record creation or substitution of outside papers. It may retrieve an absent PDF for a selected record within the authorized acquisition scope. `attachPdf` controls authorized attachment, not whether local evidence may be read. Do not silently attach a downloaded copy or replace an existing primary file.
+
+## New or combined sources
+
+Reuse [composable workflows](../../discovery-intake/references/composable-workflows.md), [discovery/intake](../../discovery-intake/SKILL.md), and the current source connectors. Resolve any separate discovery settings through their existing resolver. Keep the brief's question, exclusions, date bounds, paper limit and output preferences explicit and request-local. Do not add an ongoing topic, modify the profile, schedule searches, or save candidates under a review-only request.
+
+Retain the search query, source, observation time, checked pages/budgets, relevance decision and verified publication/version dates for candidates. A citation graph or a search result is a lead, not evidence of a finding. Check current-library duplicates before any import. Combined mode preserves the selected existing set and adds relevant discoveries; discovery duplicates refer to their existing records rather than triggering another import. Preserve the distinction between preprint and published versions.
+
+`importNew: true` records the user's authorization to save eligible new papers. It does not authorize arbitrary metadata changes, deletion, merging or replacement. `tagsToAdd` and `destinationList` name the requested additive organization scope; use fresh guarded previews and verify actual outcomes. `readingList.action: "add"` applies its exact tag to newly imported papers; `"preserve"` does not remove an existing marker or add one to new papers. A discovered paper already in the library remains an existing record for this rule. Tags, destination-list membership and PDF attachment apply to saved records or authorized imports. An intentionally unsaved discovery with `importNew: false` has these outcomes `not-requested`; do not import it merely to satisfy organization flags. Buying a PDF for reading may still be authorized without import.
+
+The intake coordinator enforces the `reading-list` marker. Use it only when its semantics match the resolved request. If the user chooses no reading-list marker or a different generic-save scope, use the existing `preview_paper_save` / `confirm_paper_save` primitives and current-library duplicate checks instead of weakening that coordinator invariant. If the user requests a new destination by name, use the existing guarded organization preview/confirmation to create that ordinary list, verify its exact returned ID, and put that ID in the resolved brief request before saving papers. Reuse an already authorized creation without another permission question; an uncertain create response requires reconciliation, never another list. For topic inference, reuse the maintained vocabulary and [topic-tagging phase](../../discovery-intake/references/topic-tagging.md); exact user-requested tags are not permission to invent a second taxonomy.
+
+## PDFs, orders and uncertain operations
+
+Reuse [download routing](../../discovery-intake/references/download-routing.md), `inspect_document_input`, `discover_document_sources`, acquisition previews/confirmation and the standalone acquisition/reconciliation helpers as applicable. Do not invent library IDs to obtain a PDF. Check title, authors, DOI and version against actual bytes and inspect extracted text. Prefer the primary article; supplements are separate, explicitly scoped work. Preserve originals and apply the existing conditional OCR workflow only where needed.
+
+`purchasing.mode: "forbid"` prohibits placing orders, spending credits, rentals and zero-price orders. Under `"authorized"`, retain the human's actual authorization and finite paper/order scope, plus any specified per-article, total or count bounds and currency. Unspecified limits are explicit null, not invented budgets or unbounded permission. The JSON authorization string records evidence; validation cannot establish that a human approved it. A generic brief or PDF request never implies purchase permission. If the human already approved eligible purchases for the selected finite paper set and current policy permits them, proceed without asking the same question again merely because a numeric cap was not stated. Retain exact quote/account/article/version/fees/license evidence. If exact-order confirmation remains required and has not been given, prepare the concrete price/rights/account preview before asking for that missing decision.
+
+Check [service connections](../../discovery-intake/references/service-connections.md), current central acquisition policy, actual enabled provider tools, ownership and order history. An authorization in the request does not enable a disabled ordering tool, change policy or license, or authorize a different billing account. Do not edit policy to bypass a gap. Before any eligible order, reconcile prior receipts; after an ambiguous response, inspect order history and exact transaction evidence instead of repeating it. No blind retries, inferred success, unbounded spend or automatic purchase of AI/TDM rights. Successful download or reading access does not establish such rights.
+
+For imports, attachments and organization, keep the original private plans and full receipts. Follow existing `resume_paper_save`, `resume_document_attachment` and read-only reconciliation contracts: resume may write; uncertain imports and organization require exact-state reconciliation. A process restart does not erase uncertainty or authorize another transaction. Preserve available evidence and continue independent reading when appropriate, labeling pending or unknown acquisition/library state in the brief.

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "binary": "/ABSOLUTE_PRIVATE_SERVICE/pocketbase",
+  "data": "/ABSOLUTE_PRIVATE_SERVICE/data",
+  "hooks": "/ABSOLUTE_PRIVATE_SERVICE/hooks",
+  "migrations": "/ABSOLUTE_PRIVATE_SERVICE/migrations",
+  "public": "/ABSOLUTE_PRIVATE_SERVICE/public",
+  "logs": "/ABSOLUTE_PRIVATE_SERVICE/logs",
+  "working_directory": "/ABSOLUTE_PRIVATE_SERVICE",
+  "plist": "/ABSOLUTE_USER_LAUNCHAGENTS/com.example.discovery.plist",
+  "settings": "/ABSOLUTE_INSTALLED_SKILL/workflow-settings.json",
+  "skill_directory": "/ABSOLUTE_INSTALLED_SKILL",
+  "provision": "/ABSOLUTE_PRIVATE_SERVICE/provision.local.json",
+  "uid": 501,
+  "port": 8091,
+  "label": "com.example.discovery",
+  "origins": ["http://127.0.0.1:8091", "http://localhost:8091"],
+  "additional_state": [
+    {"name": "runs", "path": "/ABSOLUTE_PRIVATE_STATE/runs"},
+    {"name": "events", "path": "/ABSOLUTE_PRIVATE_STATE/events"},
+    {"name": "downloads", "path": "/ABSOLUTE_PRIVATE_STATE/download-history"}
+  ]
+}

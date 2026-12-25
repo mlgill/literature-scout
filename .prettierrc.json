@@ -1,0 +1,13 @@
+{
+  "printWidth": 120,
+  "overrides": [
+    {
+      "files": [
+        "plugins/literature-scout/pocketbase-pilot/pb_hooks/**/*.js",
+        "plugins/literature-scout/pocketbase-pilot/pb_migrations/**/*.js",
+        "plugins/literature-scout/skills/discovery-intake/scripts/intake-continuation.cjs"
+      ],
+      "options": { "trailingComma": "es5" }
+    }
+  ]
+}
