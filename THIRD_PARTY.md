@@ -2,13 +2,13 @@
 
 This repository, plugin and standalone skill are private.
 
-The [project license](LICENSE) (CC BY-NC-SA 4.0) covers Literature Scout's own code, documentation and artwork (`docs/workflow.svg`). It does not cover third-party works, papers or library content, or trademarks.
+The [project license](LICENSE) (CC BY-NC-SA 4.0) covers Literature Scout's own code, documentation and artwork (`docs/assets/mascot.png`). It does not cover third-party works, papers or library content, or trademarks.
 
 The plugin includes [plugin notices](plugins/literature-scout/THIRD_PARTY.md), and both the plugin and standalone skill include [local notices](plugins/literature-scout/skills/discovery-intake/THIRD_PARTY.md) alongside the discovery skill.
 
 ## Artwork
 
-The workflow illustration (`docs/workflow.svg`) is covered by the project license. Agent-generated artwork.
+The fox mascot (`docs/assets/mascot.png`) is covered by the project license. Agent-generated artwork.
 
 ## Separately installed tools and services
 
