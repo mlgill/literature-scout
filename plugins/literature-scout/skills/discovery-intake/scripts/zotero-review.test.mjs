@@ -394,8 +394,9 @@ test("a vetted save stops before import when a topic changes or the chosen folde
     assert.equal(name, "library_apply");
     throw Error("native review reached");
   }
-  const input = { call, tools: base.tools, directory, report, decision, vocabulary };
+  const input = { call, tools: base.tools, directory, report, decision, vocabulary, intakeTag: "To read" };
   assert.equal((await filing({ ...input, mode: "plan" })).status, "planned");
+  await assert.rejects(filing({ ...input, intakeTag: "Different queue", mode: "file" }));
   topic.include = "equilibrium only";
   await assert.rejects(filing({ ...input, mode: "file" }));
   topic.include = "time courses";
@@ -539,6 +540,8 @@ require("node:readline")
   };
   const readOnly = async () => result({ ...scope, writes: false, operations: ["records"] });
   for (const mode of ["plan", "file"]) {
-    await assert.rejects(filing({ mode, call: readOnly, tools: [], directory, report, decision, vocabulary }));
+    await assert.rejects(
+      filing({ mode, call: readOnly, tools: [], directory, report, decision, vocabulary, intakeTag: "reading-list" }),
+    );
   }
 });

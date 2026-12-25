@@ -10,7 +10,7 @@ After [installing the plugin](docs/install.md), ask something like:
 
 > Find papers published in 2025 related to these two DOIs, screen for relevance to battery degradation, and show me a shortlist.
 
-Scout stops after screening so you choose what to keep.
+Scout stops at the shortlist by default. Ask it to save the papers you choose, or set a [filing preference](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md#before-your-first-save) for future searches.
 
 ## How it works
 
@@ -19,14 +19,18 @@ Scout finds candidates in two ways:
 - **From papers you know:** Use [seed papers or a ResearchRabbit export](plugins/literature-scout/skills/discovery-intake/references/multi-discovery.md). Scout reads ResearchRabbit exports locally and, separately, sends the seed identifiers you approve to Semantic Scholar for recommendations. It groups matching results, notes where each came from and flags conflicting versions.
 - **From a research topic:** Run a [public topic search](plugins/literature-scout/skills/discovery-intake/references/public-discovery.md) across Crossref, OpenAlex and arXiv after previewing the query.
 
-When you choose papers to keep, Scout checks your Zotero library by title, DOI or URL for possible duplicates, then [saves each record to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md) one at a time. For each item, Scout proposes your existing `reading-list` tag, topic tags only when the title or abstract supports them, and an existing collection only when you ask. A Mac approval dialog confirms each save or edit. Saving adds citation details without downloading PDFs. So far, the full save, tagging and collection workflow has been tested only with synthetic data.
+When you choose papers to keep, Scout checks your Zotero library by title, DOI or URL for possible duplicates, then [saves each record to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md) one at a time. For each item, Scout proposes your chosen reading-list tag, topic tags only when the title or abstract supports them, and an existing collection only when you ask. Review each proposed change. Saving adds citation details without downloading PDFs. Automated discovery handoffs carry structured authors and journal names only when Crossref provides them (preprints have no journal field). For other sources or incomplete records, your agent can note omitted fields and propose a reviewed repair when you ask and verified metadata for that exact version is available.
 
 <a name="try-a-brief"></a>
 For an optional next step with your selected papers, see the [research brief guide](docs/research-brief.md).
 
 ## Setup
 
-Install the full plugin for Claude Code, Codex or Antigravity with the [install guide](docs/install.md). Discovery runs on macOS and Linux with Node.js 22.18+ (24.2+ on Node 24), plus Python 3.11+ and `uv` for public topic searches. [Saving to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md#before-your-first-save) requires macOS, local [Zotero MCP](https://github.com/mlgill/zotero-mcp) with writes enabled, a local launcher, a settings file, the write journal and an existing `reading-list` tag. To contribute, see the [contributing guide](CONTRIBUTING.md).
+[Install the plugin](docs/install.md) for Claude Code, Codex or Antigravity using npm or GitHub. Discovery uses Node.js 22.x (22.18+) or 24.2 or later. Public topic searches also use Python 3.11 or later. [Saving to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md#before-your-first-save) uses a local [Zotero MCP](https://github.com/mlgill/zotero-mcp) connection with writes enabled.
+
+## Limitations
+
+Live Zotero access has been tested on macOS. The full save cycle and Linux checks use synthetic fixtures. Zotero MCP's current interactive review window uses macOS Swift/AppKit. Scout works with your personal library only.
 
 ## License
 

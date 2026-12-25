@@ -1,6 +1,18 @@
 # ReadCube discovery and ranking
 
-Native recommendations are disabled. Topic search through this provider is unavailable. Never substitute a library search or a different provider. The [multi-source workflow](multi-discovery.md) can import a permitted existing candidates.json locally. Its source labels preserve evidence only. No file, setting or library connection activates a tool.
+This file belongs to the [optional ReadCube route](../SKILL.md#optional-readcube-integration) for an agent that already has that private integration. Native recommendations are disabled. Topic search through this provider is unavailable. Never substitute a library search or a different provider. No file, setting or library connection activates a tool.
+
+## Offline batches
+
+The [multi-source workflow](multi-discovery.md) reads a permitted existing candidates.json locally through its `readcube` source key. It makes no vendor call and claims no native recommendation access. Add the key beside the other sources:
+
+```json
+"readcube": {"file":"/private/example/candidates.json"}
+```
+
+A batch requires observed_at, source_runs and candidates matching the offline batch schema. Retain the input to resolve topic, query and list provenance. Search results and previously authorized recommendations keep their original channels. Source labels preserve evidence only. An unavailable batch never authorizes a collection request.
+
+The vetted item from the multi-source handoff is only for Zotero. For ReadCube intake, start [coordinated intake](coordinated-intake.md) separately with a collector batch containing `source_runs` and `candidates`.
 
 ## MCP contract
 
@@ -13,7 +25,7 @@ Expect one JSON text result, schemaVersion 1, source readcube_native, matching s
 The ranking helper is `plugins/literature-scout/scripts/discovery-rank.py`, a standard-library PEP 723 script. Its explicit arguments are:
 
 ```text
-uv run plugins/literature-scout/scripts/discovery-rank.py --library CURRENT_LIBRARY_JSON --candidates CANDIDATES_JSON --profile TOPIC=LIST_ID [--profile TOPIC=LIST_ID ...] --start YYYY-MM-DD --end YYYY-MM-DD --limit REVIEW_POOL_SIZE --output NEW_OUTPUT_JSON
+python3 plugins/literature-scout/scripts/discovery-rank.py --library CURRENT_LIBRARY_JSON --candidates CANDIDATES_JSON --profile TOPIC=LIST_ID [--profile TOPIC=LIST_ID ...] --start YYYY-MM-DD --end YYYY-MM-DD --limit REVIEW_POOL_SIZE --output NEW_OUTPUT_JSON
 ```
 
 The review-pool size is a collection budget, not an import quota. Pass the same centrally derived start/end; this helper uses the source-controlled discovery-window helper and explicit settings path, and final eligibility goes through the coordinator. The library input must represent a complete fresh connector scan; preserve the helper's required input schema. Selected profiles require current ordinary-list membership; do not use the retired IDs or represent smart-list results as ordinary memberships. This optional lexical helper is not required for abstract review using the private profile and the accepted baseline (`workflow_state.accepted_baseline`). Read its schema/tests before preparing inputs. Merge exact-date evidence without erasing original source observations.
@@ -22,7 +34,7 @@ The review-pool size is a collection budget, not an import quota. Pass the same 
 
 Only for separately requested maintenance. A topic whose settings name a `seed_tag` is seeded from one tool-managed ordinary list per tag, named `literature-scout managed seeds: TAG`, whose members are exactly the library papers carrying that tag. The user keeps organizing by tags; the list exists only for recommendations and is never an intake destination. `scripts/seed-lists.mjs` plans the list from fresh reads and keeps a ledger of the lists it created as new, never-overwritten files in `WORKFLOW_STATE_RUNS/seed-lists/` (the directory named by `workflow_state.runs`). It makes no network or library call. A list counts as tool-managed only through a ledger entry made from a verified `create-list` receipt; a matching name never establishes ownership, and a retired list ID is never used again.
 
-Run these steps only with explicit maintenance approval, from this skill's directory with `READCUBE_WORKFLOW_SETTINGS` set, for each topic whose `seed_tag` is not null. Save every input, preview and receipt in the private run directory.
+Run these steps only with explicit maintenance approval, from this skill's directory using the active [settings file](installation.md#settings-file), for each topic whose `seed_tag` is not null. Save every input, preview and receipt in the private run directory.
 
 1. Read the library with the `readcube` plugin: `inventory_tags` (`libraryId`, `pageSize`, `maxPages`) and `list_lists` (`libraryId`).
 2. Write an input JSON with `topic` (the topic's `topic` value), `library_id`, `tag_inventory` (the unchanged `inventory_tags` result), `lists` (the unchanged `list_lists` result) and `list_members: null`, and run `node scripts/seed-lists.mjs plan INPUT_JSON`. The seed tag comes from settings, not from the input.
@@ -47,8 +59,8 @@ The managed list is never deleted by this workflow. Removing it, or retiring a s
 
 ## Scite seeds
 
-Prefer the available Scite MCP tools when their results are sufficient, following [service-connections.md](service-connections.md). Do not invoke the local collector to repeat adequate MCP results. For incoming one-hop citations through the local collector, use `node scripts/scite-discovery.mjs SEEDS_JSON NEW_OUTPUT_JSON MAX_EDGES_PER_SEED RUN_END_YYYY-MM-DD mcp-only`; this mode makes no direct API calls. Only when a needed recommendation capability is unavailable through MCP, use `node scripts/scite-discovery.mjs SEEDS_JSON NEW_OUTPUT_JSON MAX_EDGES_PER_SEED RUN_END_YYYY-MM-DD api-recommendations "SPECIFIC_CAPABILITY_OR_INFORMATION_GAP"`. The explicit run end and central months derive the same screening window used by the coordinator. The API-only mode requires that reason, records it in each source receipt, and does not repeat citation-graph calls. Transport mode has no default; invocations lacking run end are rejected.
+Prefer the available Scite MCP tools when their results are sufficient, following [service-connections.md](service-connections.md). Do not invoke the local collector to repeat adequate MCP results. For incoming one-hop citations through the local collector, use `node scripts/scite-discovery.mjs SEEDS_JSON NEW_OUTPUT_JSON MAX_EDGES_PER_SEED RUN_END_YYYY-MM-DD mcp-only`. This sends the selected seeds to Scite’s MCP endpoint. Only when a needed recommendation capability is unavailable through MCP, use `node scripts/scite-discovery.mjs SEEDS_JSON NEW_OUTPUT_JSON MAX_EDGES_PER_SEED RUN_END_YYYY-MM-DD api-recommendations "SPECIFIC_CAPABILITY_OR_INFORMATION_GAP"`. The explicit run end and central months derive the same screening window used by the coordinator. The API-only mode requires that reason, records it in each source receipt, and does not repeat citation-graph calls. Transport mode has no default; invocations lacking run end are rejected.
 
-Seeds are explicit objects with `doi`, `title`, and `topic`, selected for relevance from verified current interest-list members. The script reads the central credential reference, removes seed-self results, and retains seed provenance and incomplete graph coverage. It never writes to ReadCube or scite collections. Run `node --test scripts/scite-discovery.test.mjs` from this skill directory after edits.
+Seeds are explicit objects with `doi`, `title`, and `topic`, selected for relevance from verified current interest-list members. Supply `SCOUT_SCITE_API_KEY` in the environment. The script excludes each seed from its own results and records which seed found each candidate and how complete the citation graph was. Run `node --test scripts/scite-discovery.test.mjs` from this skill directory after edits.
 
 Merge its `candidates` with other authorized batches while preserving every observation. Scite dates may be year-only placeholders; the collector deliberately leaves the exact date unverified. Obtain official first-posted dates for the shortlist, including related preprints of journal papers. Incoming graphs are bounded and can favor provider ordering, not recency. Do not describe these samples as a complete set of new citing papers. Authentication/permission/rate-limit errors stop collection without retry. Source errors are retained rather than represented as empty results.

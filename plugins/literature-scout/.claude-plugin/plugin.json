@@ -1,9 +1,9 @@
 {
   "name": "literature-scout",
   "displayName": "Literature Scout",
-  "version": "0.3.12",
+  "version": "0.3.13",
   "license": "CC-BY-NC-SA-4.0",
-  "description": "Screen papers, check bibliographic metadata and write evidence briefs.",
+  "description": "Find and screen papers, file to Zotero, check metadata and write evidence briefs.",
   "author": {
     "name": "Michelle Gill",
     "url": "https://github.com/mlgill"

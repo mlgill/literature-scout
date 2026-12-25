@@ -7,9 +7,7 @@ const check = (ok, code) => {
   if (!ok) throw new Error(code);
 };
 const literal = (value) => (input) => input === value;
-const reference = (input) => typeof input === "string" && /^[a-z0-9]{26}$/.test(input);
 const absolute = (input) => typeof input === "string" && path.isAbsolute(input) && path.normalize(input) === input;
-const text = (input) => typeof input === "string" && input.trim().length > 0;
 const origin = (input) => {
   try {
     const u = new URL(input);
@@ -57,16 +55,13 @@ const deploymentSchema = object({
     object({ name: (s) => typeof s === "string" && /^[a-z][a-z0-9-]+$/.test(s), path: absolute }),
   ),
 });
-const provisionSchema = object({
+const provisionFields = {
   schema_version: literal(1),
-  vault_id: reference,
-  admin_item_id: reference,
-  op_binary: absolute,
   email: (s) => typeof s === "string" && /^[^\s@]+@[^\s@]+$/.test(s),
-  workflow_title: text,
   base_url: origin,
-  tailnet_url: origin,
-});
+  tailnet_url: (url) => url === null || (origin(url) && url.startsWith("https://")),
+};
+const environmentProvision = object({ ...provisionFields, credentials: literal("environment") });
 function noSecretMaterial(value) {
   if (typeof value === "string")
     return !/(?:ops_|Bearer\s|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.)/.test(value);
@@ -75,7 +70,11 @@ function noSecretMaterial(value) {
 }
 export function validateMachineConfig(config) {
   check(
-    object({ workflow: workflowSchema, deployment: deploymentSchema, provision: provisionSchema })(config),
+    object({
+      workflow: workflowSchema,
+      deployment: deploymentSchema,
+      provision: environmentProvision,
+    })(config),
     "unexpected_or_invalid_config_field",
   );
   check(noSecretMaterial(config), "secret_material_not_allowed");
@@ -85,12 +84,9 @@ export function validateMachineConfig(config) {
       p.base_url === w.workflow_state.storage.base_url,
     "config_endpoint_drift",
   );
-  check(d.origins.includes(p.base_url) && d.origins.includes(p.tailnet_url), "config_origin_drift");
   check(
-    w.workflow_state.storage.onepassword_vault_id === p.vault_id &&
-      w.scite_recommendations.onepassword_vault_id === p.vault_id &&
-      w.credential_reader.op_binary === p.op_binary,
-    "config_credential_reference_drift",
+    d.origins.includes(p.base_url) && (p.tailnet_url === null || d.origins.includes(p.tailnet_url)),
+    "config_origin_drift",
   );
   check(
     d.settings === path.join(d.skill_directory, "workflow-settings.json") &&

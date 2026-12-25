@@ -65,7 +65,7 @@ export function verifyRemoteClient(skillDirectory, expectedServiceOrigin) {
       "installed_client_source_mismatch",
     );
   }
-  for (const name of ["SKILL.md", "scripts/pocketbase-store.mjs", "scripts/onepassword-reader.mjs"])
+  for (const name of ["SKILL.md", "scripts/pocketbase-store.mjs"])
     check(seen.has(name), "installed_client_resource_missing");
   return {
     status: "verified",

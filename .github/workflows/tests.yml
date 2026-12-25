@@ -25,6 +25,6 @@ jobs:
       - run: npm ci --ignore-scripts
       # Prettier and ruff format; the ruff version is pinned in package.json.
       - run: npm run format:check
-      # Tests that need a PocketBase or Kopia binary, Playwright's Chromium or macOS report themselves as skipped.
+      # Tests that need a PocketBase binary, Playwright's Chromium or macOS report themselves as skipped.
       - run: npm test
       - run: npm run test:python

@@ -2,7 +2,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { spawnSync } from "node:child_process";
 import { validateEvent } from "./intake-workflow.mjs";
 import {
   parseEvent as parseDownload,
@@ -31,11 +30,7 @@ export function validateStorage(settings) {
       "private_storage_url_required",
     );
     check(config.auth_collection === "discovery_workflows", "restricted_workflow_collection_required");
-    for (const field of ["onepassword_vault_id", "onepassword_item_id", "identity_field", "password_field"])
-      check(
-        typeof config[field] === "string" && /^[a-zA-Z0-9_-]+$/.test(config[field]),
-        "explicit_credential_reference_required",
-      );
+    check(config.credentials === "environment" && Object.keys(config).length === 4, "invalid_credential_source");
   }
   return config;
 }
@@ -363,29 +358,15 @@ export class PocketBaseStore {
     return after;
   }
 }
-export async function liveStore(settings) {
+export async function liveStore(settings, environment = process.env) {
   const config = validateStorage(settings);
   check(config.backend === "pocketbase", "pocketbase_backend_required");
-  const { readOnePasswordCredential } = await import("./onepassword-reader.mjs");
   return new PocketBaseStore({
     config,
     fetch: globalThis.fetch,
-    credentials: async () => {
-      const reference = (field) => `op://${config.onepassword_vault_id}/${config.onepassword_item_id}/${field}`;
-      return {
-        identity: readOnePasswordCredential(
-          reference(config.identity_field),
-          spawnSync,
-          process.env,
-          settings.credential_reader,
-        ),
-        password: readOnePasswordCredential(
-          reference(config.password_field),
-          spawnSync,
-          process.env,
-          settings.credential_reader,
-        ),
-      };
-    },
+    credentials: async () => ({
+      identity: environment.SCOUT_POCKETBASE_IDENTITY,
+      password: environment.SCOUT_POCKETBASE_PASSWORD,
+    }),
   });
 }

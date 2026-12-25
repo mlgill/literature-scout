@@ -1,9 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
-import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
-import { readOnePasswordCredential } from "./onepassword-reader.mjs";
 import { discoveryWindow, validateDiscovery, readDiscoverySettings } from "./discovery-window.mjs";
 
 export function normalizeDoi(value) {
@@ -86,19 +84,8 @@ async function main() {
   const settings = readDiscoverySettings();
   const window = discoveryWindow(settings, runEnd),
     discovery_policy = validateDiscovery(settings);
-  const refs = settings.scite_recommendations;
-  if (
-    !refs ||
-    !["onepassword_vault_id", "onepassword_item_id"].every((k) => /^[a-z0-9]{26}$/.test(refs[k])) ||
-    refs.credential_field !== "credential"
-  )
-    throw new Error("invalid_credential_reference");
-  const key = readOnePasswordCredential(
-    `op://${refs.onepassword_vault_id}/${refs.onepassword_item_id}/${refs.credential_field}`,
-    spawnSync,
-    process.env,
-    settings.credential_reader,
-  );
+  const key = process.env.SCOUT_SCITE_API_KEY;
+  if (!key?.trim() || /[\r\n]/.test(key)) throw new Error("invalid_scite_key");
   const candidates = [],
     source_runs = [];
   async function request(url, options) {

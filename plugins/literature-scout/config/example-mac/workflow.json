@@ -1,23 +1,19 @@
 {
   "schema_version": 1,
+  "after_screening": "screen",
   "topic_vocabulary_path": "references/topic-vocabulary.json",
   "discovery": {"lookback_months": 24},
   "composition": {
     "metadata": {"fields":["authors","title","journal","year","abstract","doi"],"source_order":["openalex","scite","main_pdf"]},
-    "collector": {"topics": [{"topic":"protein_design","query":"(\"protein design\" OR \"de novo protein\" OR \"binder design\")","list":null,"seed_tag":"protein-design"},{"topic":"enzyme_kinetics","query":"(\"enzyme kinetics\" AND (kcat OR \"Michaelis-Menten\" OR \"rate constant\"))","list":null,"seed_tag":null}],"page_size":10,"max_pages":2},
+    "collector": {"topics": [{"topic":"reactions","query":"chemical reaction prediction","list":null,"seed_tag":"reactions"},{"topic":"enzyme_kinetics","query":"(\"enzyme kinetics\" AND (kcat OR \"Michaelis-Menten\" OR \"rate constant\"))","list":null,"seed_tag":null}],"page_size":10,"max_pages":2},
     "processing": {"metadata":true,"main_pdf":true,"ocr":"if_needed","topic_tags":true,"supplements":false},
     "maintenance": {"batch_size":5,"snapshot_max_age_ms":300000},
     "destination": {"intake_tag":"reading-list","list_id":null},
     "reuse_preferences": true,
     "desired_count": null
   },
-  "credential_reader": {
-    "op_binary": "/opt/homebrew/bin/op",
-    "security_binary": "/usr/bin/security",
-    "keychain_service": "example-op-service-token"
-  },
   "downloads": {
-    "history": "/Users/example/.local/state/readcube-discovery-intake/download-history",
+    "history": "/Users/example/.local/state/literature-scout/download-history",
     "allowed_methods": ["direct", "playwright-headless", "playwright-visible", "desktop"],
     "desktop_requires_explicit_request": false,
     "desktop_policy": "last_resort_for_authorized_paper_downloads"
@@ -27,26 +23,17 @@
       "backend": "pocketbase",
       "base_url": "http://127.0.0.1:8091",
       "auth_collection": "discovery_workflows",
-      "onepassword_vault_id": "examplevault00000000000001",
-      "onepassword_item_id": "exampleworkflowitem0000001",
-      "identity_field": "username",
-      "password_field": "password"
+      "credentials": "environment"
     },
-    "profile": "/Users/example/.local/state/readcube-discovery-intake/interest-profile.json",
-    "history": "/Users/example/.local/state/readcube-discovery-intake/events",
-    "runs": "/Users/example/.local/state/readcube-discovery-intake/runs",
-    "accepted_baseline": "/Users/example/.local/state/readcube-discovery-intake/runs/accepted-baseline/accepted-baseline.json"
+    "profile": "/Users/example/.local/state/literature-scout/interest-profile.json",
+    "history": "/Users/example/.local/state/literature-scout/events",
+    "runs": "/Users/example/.local/state/literature-scout/runs",
+    "accepted_baseline": "/Users/example/.local/state/literature-scout/runs/accepted-baseline/accepted-baseline.json"
   },
   "intake": {
     "import_relevant_open_access_on_requested_run": true,
     "attach_available_open_access_documents": true,
     "non_open_access_mode": "bibliographic_only_no_purchase"
-  },
-  "scite_recommendations": {
-    "onepassword_vault_id": "examplevault00000000000001",
-    "onepassword_item_id": "examplerecommenditem000001",
-    "credential_field": "credential",
-    "required_title_capability": "Recommend"
   },
   "acquisition": {
     "provider": "article-galaxy",

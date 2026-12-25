@@ -184,3 +184,18 @@ test("approved vocabulary changes flow through discovery, explicit additions and
   assert.equal(maintenance.profileWrites, false);
   assert.deepEqual(paper.user_data.tags, ["new-approved-topic"]);
 });
+
+test("a fresh search stops at the shortlist and a configured search offers filing with the chosen tag", (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "scout-screen-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL("./workflow-request.mjs", import.meta.url));
+  const run = () => spawnSync(process.execPath, [script, "after-screening"], { env: { HOME: home }, encoding: "utf8" });
+  assert.deepEqual(JSON.parse(run().stdout), { action: "screen" });
+  const folder = path.join(home, ".config", "literature-scout");
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(
+    path.join(folder, "workflow-settings.json"),
+    JSON.stringify({ after_screening: "zotero", composition: { destination: { intake_tag: "To read" } } }),
+  );
+  assert.deepEqual(JSON.parse(run().stdout), { action: "file", provider: "zotero", tag: "To read" });
+});

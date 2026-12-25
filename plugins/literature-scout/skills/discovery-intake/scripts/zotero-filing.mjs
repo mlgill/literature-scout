@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { readDiscoverySettings } from "./discovery-window.mjs";
 import { resolveCandidate } from "./candidate.mjs";
 import { review, unpack, validateMetadata } from "./zotero-review.mjs";
 import { loadTopicVocabulary, reviewTopicVocabulary } from "./topic-vocabulary.mjs";
@@ -14,7 +15,7 @@ const text = (s) => typeof s === "string" && s.trim().length > 0;
 const exact = (x, names) => assert.deepEqual(Object.keys(x).sort(), names.split(" ").sort());
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
 
-function selected(report, decision, vocabulary) {
+function selected(report, decision, vocabulary, intakeTag) {
   exact(decision, "provider identifier identityReview unresolved topics abstain collection repair");
   assert(decision.provider === "zotero" && text(decision.identityReview));
   assert.deepEqual(decision.unresolved, []);
@@ -50,9 +51,17 @@ function selected(report, decision, vocabulary) {
     Object.assign(fields, repair.fields);
     validateMetadata({ ...action, fields, evidence: repair.evidence });
   }
-  assert(vocabulary.topics.some((x) => x.kind === "workflow-marker" && x.name === "reading-list"));
+  assert(
+    text(intakeTag) &&
+      intakeTag === intakeTag.trim().normalize("NFC") &&
+      intakeTag.length <= 512 &&
+      !/[\p{Cc}\p{Cf}]/u.test(intakeTag),
+  );
+  const fold = (s) => s.normalize("NFKC").trim().toLowerCase();
+  assert(!vocabulary.topics.some((x) => x.kind === "topic" && fold(x.name) === fold(intakeTag)));
+  assert(!vocabulary.retired.some((x) => fold(x.name) === fold(intakeTag)));
   assert(Array.isArray(topics) && (topics.length ? abstain === null : text(abstain)));
-  const tags = ["reading-list"];
+  const tags = [intakeTag];
   for (const t of topics) {
     exact(t, "name quote reason exclusionReview");
     assert(
@@ -61,7 +70,7 @@ function selected(report, decision, vocabulary) {
         text(t.exclusionReview),
     );
     assert(text(t.quote) && [fields.title, fields.abstractNote].some((v) => text(v) && v.includes(t.quote)));
-    assert(!tags.some((name) => name.normalize("NFKC").toLowerCase() === t.name.normalize("NFKC").toLowerCase()));
+    assert(!tags.some((name) => fold(name) === fold(t.name)));
     tags.push(t.name);
   }
   if (collection !== null) {
@@ -81,7 +90,18 @@ function selected(report, decision, vocabulary) {
   };
 }
 
-export async function filing({ mode, call, tools, journal, directory, report, decision, vocabulary, stage }) {
+export async function filing({
+  mode,
+  call,
+  tools,
+  journal,
+  directory,
+  report,
+  decision,
+  vocabulary,
+  intakeTag,
+  stage,
+}) {
   assert(["choices", "plan", "file"].includes(mode));
   assert(realpathSync(directory) === directory);
   const owner = lstatSync(directory);
@@ -93,7 +113,7 @@ export async function filing({ mode, call, tools, journal, directory, report, de
       flush: true,
     });
   stage?.("candidate or classification validation");
-  const work = mode === "choices" ? null : selected(report, decision, vocabulary);
+  const work = mode === "choices" ? null : selected(report, decision, vocabulary, intakeTag);
   stage?.("registered launcher");
   const capabilities = await call("library_capabilities", {});
   stage?.("provider capabilities");
@@ -176,8 +196,6 @@ export async function filing({ mode, call, tools, journal, directory, report, de
   const plan = { scope, ...work };
   async function recheck() {
     const live = await choices();
-    stage?.("required live workflow marker");
-    assert(live.workflowMarkers.some((x) => x.name === "reading-list"));
     stage?.("scientific tag eligibility");
     assert(decision.topics.every((t) => live.eligibleTopics.some((x) => x.name === t.name)));
     stage?.("selected collection identity");
@@ -313,15 +331,10 @@ if (import.meta.main) {
     const intake = mode !== "choices";
     assert(files.length === (intake ? 2 : 0));
     const root = resolve(import.meta.dirname, "..");
-    const settingsPath = Object.hasOwn(process.env, "READCUBE_WORKFLOW_SETTINGS")
-      ? process.env.READCUBE_WORKFLOW_SETTINGS
-      : join(root, "workflow-settings.json");
-    assert(isAbsolute(settingsPath));
-    const settings = read(settingsPath);
+    const settings = readDiscoverySettings();
     const vocabulary = loadTopicVocabulary(settings.topic_vocabulary_path, root);
     const [report, decision] = files.map(read);
-    if (intake)
-      assert(decision.provider === "zotero" && settings.composition.destination.intake_tag === "reading-list");
+    if (intake) assert(decision.provider === "zotero");
     const { withLocalSession } = await import("../../research-brief/scripts/zotero.mjs");
     const journal = join(homedir(), ".local/state/zotero-reviewed");
     const result = await withLocalSession(
@@ -340,6 +353,7 @@ if (import.meta.main) {
           report,
           decision,
           vocabulary,
+          intakeTag: settings.composition?.destination?.intake_tag,
           stage: (s) => {
             phase = s;
           },

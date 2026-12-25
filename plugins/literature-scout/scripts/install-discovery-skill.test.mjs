@@ -25,15 +25,7 @@ function fixture(t) {
     fs.readFileSync(new URL("../skills/discovery-intake/workflow-settings.example.json", import.meta.url)),
   );
   config.workflow_state.storage = { backend: "files" };
-  config.credential_reader.op_binary = config.credential_reader.security_binary = process.execPath;
-  fs.writeFileSync(
-    settings,
-    JSON.stringify(config)
-      .replaceAll("/ABSOLUTE_PRIVATE_STATE", "/Users/example/state")
-      .replaceAll("REPLACE_WITH_VERIFIED_VAULT_ID", "v".repeat(26))
-      .replaceAll("REPLACE_WITH_VERIFIED_RECOMMEND_ITEM_ID", "r".repeat(26))
-      .replaceAll("REPLACE_WITH_KEYCHAIN_SERVICE_NAME", "example-keychain-entry"),
-  );
+  fs.writeFileSync(settings, JSON.stringify(config).replaceAll("/ABSOLUTE_PRIVATE_STATE", "/Users/example/state"));
   return { root, source, dest, backup, settings };
 }
 test("fresh install then upgrade retains exact old code and private configuration", (t) => {
@@ -41,10 +33,12 @@ test("fresh install then upgrade retains exact old code and private configuratio
   fs.writeFileSync(path.join(f.source, "sample.csv"), "a,b");
   installSkill(f.source, f.dest, f.settings, f.backup);
   assert.equal(fs.existsSync(f.backup), false);
+  fs.chmodSync(f.root, 0o755);
   fs.writeFileSync(path.join(f.source, "SKILL.md"), "updated skill");
   fs.rmSync(path.join(f.source, "sample.csv"));
   const result = installSkill(f.source, f.dest, path.join(f.dest, "workflow-settings.json"), f.backup);
   assert.equal(result.status, "verified");
+  assert.equal(fs.statSync(f.backup).mode & 0o077, 0);
   assert.equal(fs.readFileSync(path.join(f.backup, "SKILL.md"), "utf8"), "synthetic skill");
   assert.equal(fs.readFileSync(path.join(f.backup, "sample.csv"), "utf8"), "a,b");
   assert.equal(fs.readFileSync(path.join(f.dest, "SKILL.md"), "utf8"), "updated skill");
@@ -68,11 +62,9 @@ test("unknown resources and invalid settings block before moving the installed s
   assert.equal(fs.readFileSync(path.join(f.dest, "sample.csv"), "utf8"), "local edit");
 });
 test("the example Mac workflow settings install unchanged without reading credentials or runtime state", (t) => {
-  // The installer checks that the credential executables exist; point them at one that exists on any test machine.
   const f = fixture(t),
     config = JSON.parse(fs.readFileSync(new URL("../config/example-mac/workflow.json", import.meta.url), "utf8")),
     settings = path.join(f.root, "example-mac-workflow.json");
-  config.credential_reader.op_binary = config.credential_reader.security_binary = process.execPath;
   fs.writeFileSync(settings, JSON.stringify(config, null, 2));
   installSkill(f.source, f.dest, settings, f.backup);
   assert.deepEqual(fs.readFileSync(path.join(f.dest, "workflow-settings.json")), fs.readFileSync(settings));
@@ -89,14 +81,7 @@ test("installing a copy of workflow-settings.example.json names every setting st
     { encoding: "utf8" },
   );
   assert.equal(run.status, 1);
-  for (const setting of [
-    "downloads.history",
-    "workflow_state.storage.onepassword_vault_id",
-    "workflow_state.storage.onepassword_item_id",
-    "workflow_state.profile",
-    "scite_recommendations.onepassword_item_id",
-    "composition.collector.topics.0.query",
-  ])
+  for (const setting of ["downloads.history", "workflow_state.profile", "composition.collector.topics.0.query"])
     assert.match(run.stderr, new RegExp(setting.replaceAll(".", "\\.")));
   assert.equal(fs.existsSync(f.dest), false);
 });

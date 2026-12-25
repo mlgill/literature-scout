@@ -14,28 +14,15 @@ function clientFixture(t) {
   const config = JSON.parse(fs.readFileSync(path.join(source, "workflow-settings.example.json"), "utf8"));
   const remote = "https://readcube-home.example.test";
   config.workflow_state.storage.base_url = remote;
-  config.workflow_state.storage.onepassword_vault_id = "a".repeat(26);
-  config.workflow_state.storage.onepassword_item_id = "b".repeat(26);
-  config.scite_recommendations.onepassword_vault_id = "a".repeat(26);
-  config.scite_recommendations.onepassword_item_id = "c".repeat(26);
-  config.credential_reader.keychain_service = "example-keychain-entry";
   for (const field of ["profile", "history", "runs", "accepted_baseline"])
     config.workflow_state[field] = path.join(root, field);
   config.downloads.history = path.join(root, "downloads");
-  const credentialCalls = path.join(root, "credential-calls");
-  for (const name of ["op_binary", "security_binary"]) {
-    const file = path.join(root, name);
-    fs.writeFileSync(file, `#!/bin/sh\nprintf call >> '${credentialCalls}'\nprintf 'ops_fixture\\n'\n`, {
-      mode: 0o700,
-    });
-    config.credential_reader[name] = file;
-  }
   const settings = path.join(root, "client-settings.json"),
     installed = path.join(root, "installed");
   const bytes = JSON.stringify(config, null, 2) + "\n";
   fs.writeFileSync(settings, bytes);
   installSkill(source, installed, settings, path.join(root, "previous"));
-  return { root, source, config, remote, settings, installed, bytes, credentialCalls };
+  return { root, source, config, remote, settings, installed, bytes };
 }
 
 function assertNoLocalServiceOrState(f) {
@@ -106,7 +93,6 @@ test("remote preflight preserves exact settings and reads no credentials or netw
   assert.equal(result.network_requests, 0);
   assert.equal(result.service_started, false);
   assert.equal(result.connectivity, "not-tested");
-  assert.equal(fs.existsSync(f.credentialCalls), false);
   assertNoLocalServiceOrState(f);
 });
 
@@ -127,7 +113,10 @@ test("installed client never falls back to local state when the remote store is 
     throw new Error("fixture network failure");
   };
   try {
-    const store = await liveStore(f.config);
+    const store = await liveStore(f.config, {
+      SCOUT_POCKETBASE_IDENTITY: "fixture",
+      SCOUT_POCKETBASE_PASSWORD: "fixture",
+    });
     await assert.rejects(() => store.snapshot(), /pocketbase_transport_failed/);
   } finally {
     globalThis.fetch = originalFetch;

@@ -110,7 +110,6 @@ export function validateComposition(settings) {
 
 const literal = (value) => (input) => input === value;
 const oneOf = (values) => (input) => values.includes(input);
-const reference = (input) => typeof input === "string" && /^[a-z0-9]{26}$/.test(input);
 const absolute = (input) => typeof input === "string" && path.isAbsolute(input) && path.normalize(input) === input;
 const origin = (input) => {
   try {
@@ -165,16 +164,14 @@ const composition = (input) => {
 };
 // files keeps history in local JSON and has no service fields; pocketbase names the service and its account.
 const filesStorage = fields({ backend: literal("files") });
-const pocketbaseStorage = fields({
+const connection = {
   backend: literal("pocketbase"),
   base_url: origin,
   auth_collection: literal("discovery_workflows"),
-  onepassword_vault_id: reference,
-  onepassword_item_id: reference,
-  identity_field: literal("username"),
-  password_field: literal("password"),
-});
+};
+const environmentStorage = fields({ ...connection, credentials: literal("environment") });
 const workflowSchema = fields({
+  after_screening: oneOf(["screen", "zotero", "readcube"]),
   schema_version: literal(1),
   topic_vocabulary_path: text,
   composition,
@@ -187,7 +184,7 @@ const workflowSchema = fields({
   }),
   workflow_state: fields({
     storage: (input, at) =>
-      object(input) && input.backend === "files" ? filesStorage(input, at) : pocketbaseStorage(input, at),
+      object(input) && input.backend === "files" ? filesStorage(input, at) : environmentStorage(input, at),
     profile: absolute,
     history: absolute,
     runs: absolute,
@@ -198,18 +195,11 @@ const workflowSchema = fields({
     attach_available_open_access_documents: bool,
     non_open_access_mode: literal("bibliographic_only_no_purchase"),
   }),
-  scite_recommendations: fields({
-    onepassword_vault_id: reference,
-    onepassword_item_id: reference,
-    credential_field: literal("credential"),
-    required_title_capability: literal("Recommend"),
-  }),
   acquisition: fields({
     provider: literal("article-galaxy"),
     allow_paid_acquisition: bool,
     require_purchase_confirmation: bool,
   }),
-  credential_reader: fields({ op_binary: absolute, security_binary: absolute, keychain_service: text }),
 });
 // Template values from workflow-settings.example.json that a user must replace. Report every one by setting path.
 const placeholder = /REPLACE_WITH|ABSOLUTE_PRIVATE_STATE/;
@@ -225,7 +215,7 @@ export function unreplacedPlaceholders(value, prefix = "") {
 export function settingsProblems(settings) {
   if (!object(settings)) return [["settings_object_required", []]];
   const left = unreplacedPlaceholders(settings),
-    invalid = workflowSchema(settings).filter((setting) => !left.includes(setting)),
+    invalid = workflowSchema({ after_screening: "screen", ...settings }).filter((setting) => !left.includes(setting)),
     seeds = topicSeedProblems(settings.composition);
   return [
     ["placeholder_not_replaced", left],

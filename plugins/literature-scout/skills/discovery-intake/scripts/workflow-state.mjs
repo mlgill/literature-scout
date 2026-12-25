@@ -37,7 +37,11 @@ async function main() {
   console.log("workflow_state_verified");
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href)
-  main().catch(() => {
-    console.error("workflow_state_failed; inspect private inputs or reconcile the exact profile hash before retrying");
+  main().catch((error) => {
+    console.error(
+      error?.message === "pocketbase_credential_unavailable"
+        ? "Workflow login unavailable. Check the configured credentials."
+        : "workflow_state_failed; inspect private inputs or reconcile the exact profile hash before retrying",
+    );
     process.exitCode = 1;
   });

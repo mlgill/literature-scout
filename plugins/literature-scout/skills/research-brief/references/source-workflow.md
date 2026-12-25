@@ -1,6 +1,6 @@
 # Source selection and acquisition
 
-For Zotero or provider-bound ReadCube selections, follow [source snapshots](provider-snapshot.md). The remaining instructions describe the optional ReadCube route.
+For Zotero or other provider-bound selections, follow [source snapshots](provider-snapshot.md). The remaining instructions describe the optional ReadCube route, for an agent that already has the private `readcube` plugin. Without it, stop here.
 
 Use the `readcube:readcube-research-workflows` skill and inspect live `get_status` before relying on an installed capability. Source checkout tests do not prove installed or live availability.
 
