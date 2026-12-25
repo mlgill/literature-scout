@@ -16,7 +16,7 @@ Launch the local MCP server through the host's stdio transport. Replace the synt
 {"command":"node","args":["/opt/tools/zotero-mcp/server.mjs","--local-read","SERVERID"]}
 ```
 
-To read local PDFs and paper details directly, add `--pdf-root /path/to/Zotero/storage 536870912 --papers` (536870912 is the 512 MiB file size limit). On macOS only, to enable reviewed writes, add `--agent-writes /absolute/path/to/.local/state/zotero-reviewed` with the expanded owner-only absolute journal directory (not a literal `~`); each write requires macOS native approval. Read-only snapshot and brief commands work with or without `--agent-writes` and never invoke write tools.
+To read local PDFs and paper details directly, add `--pdf-root /path/to/Zotero/storage 536870912 --papers` (536870912 is the 512 MiB file size limit). For reviewed writes add `--agent-writes /absolute/path/to/.local/state/zotero-reviewed` with the expanded owner-only absolute journal directory (not a literal `~`). Review each proposed change. Read-only snapshot and brief commands work with or without `--agent-writes` and never invoke write tools.
 
 Before capture, bind the request to a provider, connection, library and observation window using the [snapshot recipe](../plugins/literature-scout/skills/research-brief/references/provider-snapshot.md). Call `library_capabilities` with `{}`. Require contract 1, `zotero`, your connection, `users/0` and the requested operation. Then call `library_snapshot` with the synthetic example below.
 

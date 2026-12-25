@@ -175,6 +175,7 @@ const pocketbaseStorage = fields({
   password_field: literal("password"),
 });
 const workflowSchema = fields({
+  after_screening: oneOf(["screen", "zotero", "readcube"]),
   schema_version: literal(1),
   topic_vocabulary_path: text,
   composition,
@@ -225,7 +226,7 @@ export function unreplacedPlaceholders(value, prefix = "") {
 export function settingsProblems(settings) {
   if (!object(settings)) return [["settings_object_required", []]];
   const left = unreplacedPlaceholders(settings),
-    invalid = workflowSchema(settings).filter((setting) => !left.includes(setting)),
+    invalid = workflowSchema({ after_screening: "screen", ...settings }).filter((setting) => !left.includes(setting)),
     seeds = topicSeedProblems(settings.composition);
   return [
     ["placeholder_not_replaced", left],

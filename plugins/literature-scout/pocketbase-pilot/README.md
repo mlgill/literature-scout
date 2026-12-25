@@ -11,7 +11,7 @@ After a verified cutover from file storage, this service is the authoritative di
 - The active pilot database is a distinct copy of the validated restore database, in the `data` directory named by `deployment.json`.
 - Keep the validated stopped restore copy separate and untouched. Do not serve from or modify this backup.
 - Private state is kept outside the repository with owner-only directory/file permissions. Do not copy credentials, live library data, or generated exports into Git.
-- An example of the non-secret policy and Mac deployment configuration is in `../config/example-mac`; a private copy filled in for the machine is verified byte-for-byte against its runtime copies. This does not make database backups non-secret: they include authentication hashes/token keys and private research state.
+- An example configuration is in `../config/example-mac`; a private copy filled in for the machine is verified byte-for-byte against its runtime copies. This does not make database backups non-secret: they include authentication hashes/token keys and private research state.
 - Keep PocketBase bound to the loopback port in `deployment.json` (`127.0.0.1:8091` in the example). Where the user has authorized a Tailscale Serve route, it proxies private HTTPS to that address; do not enable Funnel, router forwarding, public exposure or a second discovery runner.
 - The user LaunchAgent named by `plist` in `deployment.json` (`/Users/example/Library/LaunchAgents/com.example.pocketbase-pilot.plist` in the example) starts PocketBase at login and restarts an exited process. It does not guarantee availability while the Mac is asleep, powered off or logged out. It has no dependency on Tailscale for local startup.
 

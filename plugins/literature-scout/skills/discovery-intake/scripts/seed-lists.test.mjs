@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const command = fileURLToPath(new URL("./seed-lists.mjs", import.meta.url));
 const library = "11111111-1111-4111-8111-111111111111";
-const name = "literature-scout managed seeds: protein-design";
+const name = "literature-scout managed seeds: reactions";
 
 function setup(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "seed-lists-test-"));
@@ -38,7 +38,7 @@ const inventory = (paperIds) => ({
   unknownTagRecordIds: [],
   tags: [
     { name: "enzyme-kinetics", count: 1, paperIds: ["paper-9"] },
-    { name: "protein-design", count: paperIds.length, paperIds },
+    { name: "reactions", count: paperIds.length, paperIds },
   ],
 });
 const list = (id, listName) => ({ id, collection_id: library, name: listName, deleted: false, parent_id: null });
@@ -46,10 +46,10 @@ const list = (id, listName) => ({ id, collection_id: library, name: listName, de
 test("a seed tag with papers and no managed list yet plans the list's creation and every tagged paper", (t) => {
   const run = setup(t);
   const plan = run("plan", {
-    topic: "protein_design",
+    topic: "reactions",
     library_id: library,
     tag_inventory: inventory(["paper-2", "paper-1"]),
-    lists: [list("users-own-list", "Protein design reading")],
+    lists: [list("users-own-list", "Reactions reading")],
     list_members: null,
   });
   assert.equal(plan.status, 0, plan.stderr);
@@ -65,22 +65,22 @@ test("a recorded managed list whose members differ from the tag gets exactly the
   const managed = "22222222-2222-4222-8222-222222222222";
   // The list is tool-managed because a verified create-list receipt was recorded, not because of its name.
   const recorded = run("record", {
-    topic: "protein_design",
+    topic: "reactions",
     library_id: library,
     receipt: {
       status: "verified",
       libraryId: library,
       action: { kind: "create-list", name },
-      before: { lists: [list("users-own-list", "Protein design reading")], papers: [] },
-      after: { lists: [list("users-own-list", "Protein design reading"), list(managed, name)], papers: [] },
+      before: { lists: [list("users-own-list", "Reactions reading")], papers: [] },
+      after: { lists: [list("users-own-list", "Reactions reading"), list(managed, name)], papers: [] },
     },
   });
   assert.equal(recorded.status, 0, recorded.stderr);
   const plan = run("plan", {
-    topic: "protein_design",
+    topic: "reactions",
     library_id: library,
     tag_inventory: inventory(["paper-1", "paper-2"]),
-    lists: [list("users-own-list", "Protein design reading"), list(managed, name)],
+    lists: [list("users-own-list", "Reactions reading"), list(managed, name)],
     list_members: {
       libraryId: library,
       filters: { listIds: [managed] },
@@ -95,13 +95,13 @@ test("a recorded managed list whose members differ from the tag gets exactly the
     { kind: "add-list-items", listId: managed, paperIds: ["paper-1"] },
     { kind: "remove-list-items", listId: managed, paperIds: ["paper-3"] },
   ]);
-  assert.equal(plan.json.collector_argument, `protein_design=${managed}`);
+  assert.equal(plan.json.collector_argument, `reactions=${managed}`);
 });
 
 test("a list with the managed name that the tool did not create is refused, not adopted", (t) => {
   const run = setup(t);
   const plan = run("plan", {
-    topic: "protein_design",
+    topic: "reactions",
     library_id: library,
     tag_inventory: inventory(["paper-1"]),
     lists: [list("33333333-3333-4333-8333-333333333333", name)],

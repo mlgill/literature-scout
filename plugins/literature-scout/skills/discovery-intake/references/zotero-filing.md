@@ -1,6 +1,6 @@
 # File one vetted paper in Zotero
 
-Use this route only for an explicitly chosen personal Zotero library and a supplied candidate. A search, alert or recommendation supplies evidence. It never selects a destination or authorizes a save. No discovery service, other library connection, paid access, history service, PDF retrieval or sync runs here. For a single correction to an existing item, use [reviewed changes](zotero-review.md).
+File one screened paper in your personal Zotero library. Use this route when you request a save or select Zotero in your filing preferences. For corrections to existing papers, see [reviewed changes](zotero-review.md).
 
 ## Before your first save
 
@@ -9,13 +9,14 @@ Use this route only for an explicitly chosen personal Zotero library and a suppl
 
    ```json
    {
+     "after_screening": "zotero",
      "topic_vocabulary_path": "/absolute/path/to/topics.json",
      "composition": {"destination": {"intake_tag": "reading-list"}}
    }
    ```
 
-3. Before planning or saving, include `reading-list` as a workflow marker in your vocabulary and make sure that tag already exists on a paper in My Library. Run `choices` below to check which tags and collections already exist.
-4. For `plan` and `file`, enable [macOS dialog approval](https://github.com/mlgill/zotero-mcp/blob/main/gate.md#macos-dialog-approval) in the launcher. Pass the expanded absolute path to `~/.local/state/zotero-reviewed` (not a literal `~`) after `--agent-writes`, with directory permissions set to `0700`. Scout verifies receipts in that journal folder, so keep all writers for that Zotero profile on the same journal. Read-only `choices` works without writes enabled.
+3. Choose your reading-list tag in `composition.destination.intake_tag`. Zotero can add the tag on the first save. Keep it distinct from scientific topics and retired tags. Set `after_screening` to `"zotero"` to proceed to filing after screening. Omit it or set it to `"screen"` to stop at the shortlist by default. A request for this run takes precedence.
+4. For `plan` and `file`, enable [reviewed writes](https://github.com/mlgill/zotero-mcp#readme) in the launcher. Pass the expanded absolute path to `~/.local/state/zotero-reviewed` (not a literal `~`) after `--agent-writes`, with directory permissions set to `0700`. Scout verifies receipts in that journal folder, so keep all writers for that Zotero profile on the same journal. Read-only `choices` works without writes enabled.
 
 ## Prepare privately
 
@@ -23,7 +24,7 @@ Run commands from the discovery-intake skill directory. Use a fresh owner-only a
 
 1. Run `node scripts/zotero-filing.mjs zotero choices RUN`. Inspect choices.json privately. It intersects a complete current personal-library tag scan with the configured vocabulary and lists ordinary folders. No UI selection, group or smart list is implied.
 2. Use an existing supported report unchanged as INPUT, or prepare one vetted JSON input like the synthetic example below. Require evidence for the exact source, title, authors, date and version. Use a DOI, or exact URL for a work without one. Preserve preprint and journal identities separately. Read the [identity and metadata rules](zotero-review.md). Check prior intake receipts and related versions independently. The live duplicate scan covers current top-level records by normalized title, DOI and URL. It cannot prove novelty across versions, deleted items or older history. Stop on ambiguity.
-3. Prepare DECISION from the actual request. Give each scientific topic a verbatim quote from the selected title or abstract, an inclusion rationale and a check against its exclusion. Read the primary paper when needed. Never classify by rank or a keyword alone. Leave topics empty with a reason in abstain if no topic fits. For insufficient evidence defer classification explicitly. Never infer a new topic. The configured reading-list workflow marker must already exist. Do not reuse unknown or retired tags. Include a collection only on request, using the exact id, name and parent from choices. Set collection and repair to null when unrequested. A repair can supply missing nonidentity fields for this exact version with [supporting evidence](../../metadata-repair/SKILL.md). Put any conflict in unresolved and stop.
+3. Prepare DECISION from the actual request. Give each scientific topic a verbatim quote from the selected title or abstract, an inclusion rationale and a check against its exclusion. Read the primary paper when needed. Never classify by rank or a keyword alone. Leave topics empty with a reason in abstain if no topic fits. For insufficient evidence defer classification explicitly. Never infer a new topic. Use existing scientific tags only. Include a collection only on request, using the exact id, name and parent from choices. Set collection and repair to null when unrequested. A repair can supply missing nonidentity fields for this exact version with [supporting evidence](../../metadata-repair/SKILL.md). Put any conflict in unresolved and stop.
 
 Synthetic INPUT
 
@@ -39,9 +40,9 @@ Synthetic DECISION
 
 ## Review and verify
 
-Run `node scripts/zotero-filing.mjs zotero plan RUN INPUT DECISION` on macOS. Review plan.json and preview.json. The attended intake session checks the full inventory and previews the import without applying it. Check the specific work, provenance, supplements to metadata, tag reasons and destination with the request. Stop here for a review-only request.
+Run `node scripts/zotero-filing.mjs zotero plan RUN INPUT DECISION`. Review plan.json and preview.json. The attended intake session checks the full inventory and previews the import without applying it. Check the specific work, provenance, supplements to metadata, tag reasons and destination with the request. Stop here for a review-only request.
 
-Only on explicit save authorization with the owner present on macOS, run `node scripts/zotero-filing.mjs zotero file RUN INPUT DECISION` once with the same inputs. Scout connects through `~/.local/share/zotero-mcp/reader.cjs` with the `literature-scout-intake` client identity and verifies receipts against `~/.local/state/zotero-reviewed`. Each import, requested repair, marker, scientific tag and membership has its own fresh provider preview and native macOS approval. The owner can decline any change. Never grant persistent access. No command-line confirmation code or manual receipt transcription.
+For an authorized save, run `node scripts/zotero-filing.mjs zotero file RUN INPUT DECISION` once with the same inputs. Scout connects through `~/.local/share/zotero-mcp/reader.cjs` with the `literature-scout-intake` client identity and verifies receipts against `~/.local/state/zotero-reviewed`. Each import, requested repair, marker, scientific tag and membership has its own fresh provider preview and approval.
 
 Compare filed.json with plan.json. Report the exact record, steps verified, scientific decisions or abstention, workflow tag, membership and remaining work separately. The provider verifies preprint repository and archive ID outside the paper read projection. The main PDF remains pending.
 

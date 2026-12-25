@@ -1,18 +1,24 @@
 #!/usr/bin/env node
 // One explicit setting governs collection, preparation and final first-publication screening.
+import { homedir } from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 // An explicit environment path selects private configuration when running from
 // a checkout. Installed skills use their adjacent, explicitly installed file.
 // Never substitute the example settings when configuration is absent.
-export function readDiscoverySettings() {
+export function readDiscoverySettings({ optional = false } = {}) {
   if (Object.hasOwn(process.env, "READCUBE_WORKFLOW_SETTINGS")) {
     const file = process.env.READCUBE_WORKFLOW_SETTINGS;
     if (typeof file !== "string" || !path.isAbsolute(file)) throw new Error("absolute_settings_path_required");
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }
-  return JSON.parse(fs.readFileSync(new URL("../workflow-settings.json", import.meta.url), "utf8"));
+  const adjacent = new URL("../workflow-settings.json", import.meta.url);
+  const file = fs.lstatSync(adjacent, { throwIfNoEntry: false })
+    ? adjacent
+    : path.join(homedir(), ".config", "literature-scout", "workflow-settings.json");
+  if (optional && !fs.lstatSync(file, { throwIfNoEntry: false })) return {};
+  return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 export function validateDiscovery(settings) {
   const d = settings?.discovery;

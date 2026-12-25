@@ -1,6 +1,6 @@
-# Example Mac configuration
+# Example configuration
 
-These files show one complete configuration for a Mac that hosts the PocketBase discovery service and runs the discovery skill. Every value is a placeholder: the host name, user directory `/Users/example`, user ID, LAN address, tailnet URL, e-mail address and 1Password vault and item identifiers. Copy the directory to a private location, replace every value with your own, and pass the copy's absolute path to the commands below. The files hold references to credentials, never credential values.
+These files show one complete configuration for a computer that hosts the PocketBase discovery service and runs the discovery skill. Every value is a placeholder: the host name, user directory `/Users/example`, user ID, LAN address, tailnet URL, e-mail address and 1Password vault and item identifiers. Copy the directory to a private location, replace every value with your own, and pass the copy's absolute path to the commands below. The files hold references to credentials, never credential values.
 
 | File | Read by | Contents |
 | --- | --- | --- |

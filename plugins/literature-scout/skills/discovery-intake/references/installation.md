@@ -1,12 +1,12 @@
 # Source, installation and configuration
 
-The maintained source is `plugins/literature-scout/skills/discovery-intake` in this repository. PocketBase schema, hooks and service-management scripts are in `plugins/literature-scout/pocketbase-pilot`. An example non-secret Mac configuration is committed under `plugins/literature-scout/config/example-mac`. Keep passwords, tokens, databases, papers, receipts and exports outside Git.
+The maintained source is `plugins/literature-scout/skills/discovery-intake` in this repository. PocketBase schema, hooks and service-management scripts are in `plugins/literature-scout/pocketbase-pilot`. [Example configuration](../../../config/example-mac/README.md) shows the service settings.
 
 ## Settings file
 
-Commands read the private settings file at the absolute path in `READCUBE_WORKFLOW_SETTINGS` when that environment variable is set; otherwise they read `workflow-settings.json` beside `SKILL.md`. For plugin installs and source checkouts, keep private settings outside the replaceable skill directory and point that variable to their absolute path. The standalone installer below writes the adjacent file; its installation and remote-client checks inspect that installed file. An explicitly set empty, relative, missing or invalid path fails without falling back. Neither the service host's configuration nor `workflow-settings.example.json` is selected silently.
+For a plugin install, put your settings in `~/.config/literature-scout/workflow-settings.json`. A standalone installation uses `workflow-settings.json` beside `SKILL.md` first. The environment variable `READCUBE_WORKFLOW_SETTINGS` overrides both paths and must name an absolute file. An invalid override stops the command.
 
-A new user setting up the full workflow makes the private settings file from `workflow-settings.example.json`, the template beside `SKILL.md`, and replaces every value (Zotero filing uses a smaller subset; see [Zotero filing](zotero-filing.md)). `plugins/literature-scout/config/example-mac/` is a filled-in sample of the service-host files: its `workflow.json` shows a completed settings file, and the adjacent `deployment.json` and `provision.json` show the service and account-provisioning configuration. Missing fields are not defaults.
+For Zotero use the [filing settings](zotero-filing.md#before-your-first-save). For the full coordinator start from `workflow-settings.example.json` and replace the placeholders.
 
 A client on another computer can use the PocketBase service on the service host without installing or hosting PocketBase locally. Supply a separately reviewed settings file with the approved private HTTPS service origin, restricted workflow account references, that computer's credential reader, and its own private run/download/baseline paths. Do not copy the service host's loopback origin or absolute paths onto the client. Missing reachability or authentication fails closed; never silently switch to local files. The service host's configuration remains authoritative only for that host. Native credential approval still applies.
 

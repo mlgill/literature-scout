@@ -21,20 +21,34 @@ const exact = (x, keys) => check(object(x) && Object.keys(x).every((k) => keys.i
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   try {
-    check(process.argv.length === 5, "usage_workflow_request_input_run_end_new_output");
-    const result = resolveWorkflowRequest(
-      readDiscoverySettings(),
-      JSON.parse(fs.readFileSync(process.argv[2], "utf8")),
-      process.argv[3],
-    );
-    const fd = fs.openSync(process.argv[4], "wx", 0o600);
-    try {
-      fs.writeFileSync(fd, JSON.stringify(result, null, 2) + "\n");
-      fs.fsyncSync(fd);
-    } finally {
-      fs.closeSync(fd);
+    if (process.argv.length === 3 && process.argv[2] === "after-screening") {
+      const settings = readDiscoverySettings({ optional: true });
+      const provider = settings.after_screening;
+      if (provider === undefined || provider === "screen") console.log(JSON.stringify({ action: "screen" }));
+      else {
+        check(["zotero", "readcube"].includes(provider), "invalid_after_screening");
+        const tag = settings.composition?.destination?.intake_tag;
+        check(typeof tag === "string" && tag.trim() && tag === tag.trim(), "intake_tag_required");
+        if (provider === "readcube") check(tag === "reading-list", "intake_receipt_requires_reading_list");
+        console.log(JSON.stringify({ action: "file", provider, tag }));
+      }
+      process.exitCode = 0;
+    } else {
+      check(process.argv.length === 5, "usage_workflow_request_input_run_end_new_output");
+      const result = resolveWorkflowRequest(
+        readDiscoverySettings(),
+        JSON.parse(fs.readFileSync(process.argv[2], "utf8")),
+        process.argv[3],
+      );
+      const fd = fs.openSync(process.argv[4], "wx", 0o600);
+      try {
+        fs.writeFileSync(fd, JSON.stringify(result, null, 2) + "\n");
+        fs.fsyncSync(fd);
+      } finally {
+        fs.closeSync(fd);
+      }
+      console.log("workflow_request_verified_no_provider_writes");
     }
-    console.log("workflow_request_verified_no_provider_writes");
   } catch (error) {
     console.error(
       error instanceof Error && /^[a-z_]+$/.test(error.message)

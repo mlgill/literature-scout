@@ -1,6 +1,6 @@
-# Reproduce the Mac discovery service
+# Reproduce the discovery service
 
-This directory and `../skills/discovery-intake` contain the service and coordinator source. An example of the complete policy and Mac configuration is in [`../config/example-mac`](../config/example-mac/README.md); copy it to a private directory and replace its placeholder values. The library provider owns the papers, tags and attachments. PocketBase owns the discovery profile and immutable workflow history. Git contains neither database nor private research data.
+This directory and `../skills/discovery-intake` contain the service and coordinator source. An example of the configuration is in [`../config/example-mac`](../config/example-mac/README.md); copy it to a private directory and replace its placeholder values. The library provider owns the papers, tags and attachments. PocketBase owns the discovery profile and immutable workflow history. Git contains neither database nor private research data.
 
 ## Required inputs
 
@@ -24,7 +24,7 @@ Before current-machine backup/reconstruction, verify the runtime copies with `no
 
 An empty test database or old import manifest is not a replacement for the current state. JSON exports are useful for inspection but do not reconstruct the full versioned head. Use the stopped database backup for real recovery.
 
-## Back up the running Mac service
+## Back up the running service
 
 Pause workflow writes. Before stopping the service, save an authenticated snapshot with its `storage_binding`. Use the absolute settings path from the deployment config and a fresh file under the private runs directory included in `additional_state`. Keep the backup directory outside every source directory. Run these commands from the repository root, stopping on any error.
 

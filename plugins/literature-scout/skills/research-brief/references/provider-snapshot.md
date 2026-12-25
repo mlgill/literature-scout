@@ -27,7 +27,7 @@ child.on("exit", (code, signal) => {
 });
 ```
 
-Replace `/path/to/zotero-mcp/server.mjs`, `SERVER_ID` (your actual configured Zotero server ID, not an arbitrary connection identifier) and `/path/to/Zotero/storage` (`536870912` is the 512 MiB PDF size limit). On macOS only, add `"--agent-writes", "/absolute/path/to/.local/state/zotero-reviewed"` (expanded to the owner-only absolute path, not a literal `~`) if you also enable reviewed Zotero filing; `--agent-writes` uses macOS native approval dialogs and checks, and every write still requires native approval. Read-only brief commands work with or without `--agent-writes` and never call write tools.
+Replace `/path/to/zotero-mcp/server.mjs`, `SERVER_ID` (your actual configured Zotero server ID, not an arbitrary connection identifier) and `/path/to/Zotero/storage` (`536870912` is the 512 MiB PDF size limit). Add `"--agent-writes", "/absolute/path/to/.local/state/zotero-reviewed"` (expanded to the owner-only absolute path, not a literal `~`) if you also enable reviewed Zotero filing. Review each change through the provider. Read-only brief commands work with or without `--agent-writes` and never call write tools.
 
 Only `--record` and `--filter` may repeat. Wait for completion or cancel manually. Give `--out` a new absolute path in an existing directory outside any Git worktree. Scout creates the output directory readable by its owner only and refuses an existing path. Choose a location that is not synced if the papers should stay on this machine. Only the explicit `zotero` command launches the reader. It does not register, install, or activate a server elsewhere.
 
