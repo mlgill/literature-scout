@@ -13,7 +13,7 @@ import { readOnePasswordCredential } from "../../skills/discovery-intake/scripts
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "readcube-kopia-test-")));
   t.after(() => fs.rmSync(root, { recursive: true }));
-  const c = JSON.parse(fs.readFileSync(new URL("../backup.example.json", import.meta.url)));
+  const c = JSON.parse(fs.readFileSync(new URL("./kopia-fixture.json", import.meta.url)));
   c.execution_host = "example-mac";
   c.lan_machine = "example-mac";
   c.deployment_config = path.join(root, "deployment.json");

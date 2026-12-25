@@ -12,6 +12,7 @@ const tests = (dir) =>
   fs
     .readdirSync(dir)
     .filter((n) => /\.test\.(?:mjs|ts)$/.test(n))
+    .filter((n) => process.env.READCUBE_KOPIA_TEST_BINARY || !n.startsWith("kopia-"))
     .sort()
     .map((n) => path.join(dir, n));
 // TAP output lets a skipped test fail the gate: every prerequisite is supplied here.
@@ -37,7 +38,6 @@ export function verificationChecks(binary) {
 export function verifyReproducibility(binary, output) {
   absolute(binary);
   absolute(output);
-  const kopia = absolute(process.env.READCUBE_KOPIA_TEST_BINARY);
   verifyBinary(binary);
   newDirectory(output);
   const env = {};
@@ -57,7 +57,8 @@ export function verifyReproducibility(binary, output) {
     if (Object.hasOwn(process.env, key)) env[key] = process.env[key];
   env.READCUBE_TEST_POCKETBASE_BINARY = binary;
   env.READCUBE_TEST_COORDINATOR_DIRECTORY = path.join(skill, "scripts");
-  env.READCUBE_KOPIA_TEST_BINARY = kopia;
+  if (process.env.READCUBE_KOPIA_TEST_BINARY)
+    env.READCUBE_KOPIA_TEST_BINARY = absolute(process.env.READCUBE_KOPIA_TEST_BINARY);
   const checks = verificationChecks(binary);
   const results = [];
   for (const [name, command, args, cwd] of checks) {
@@ -121,9 +122,7 @@ export function verifyReproducibility(binary, output) {
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   const [binary, output, ...extra] = process.argv.slice(2);
   if (extra.length || !binary || !output) {
-    console.error(
-      "usage: READCUBE_KOPIA_TEST_BINARY=ABSOLUTE_KOPIA_BINARY npm run verify -- ABSOLUTE_POCKETBASE_BINARY NEW_PRIVATE_VERIFICATION_DIRECTORY",
-    );
+    console.error("usage: npm run verify -- ABSOLUTE_POCKETBASE_BINARY NEW_PRIVATE_VERIFICATION_DIRECTORY");
     process.exitCode = 1;
   } else if (!verifyReproducibility(binary, output)) process.exitCode = 1;
 }

@@ -12,14 +12,25 @@ const check = (value, stage) => {
 };
 export function validateProvisionConfig(config) {
   check(config?.schema_version === 1, "provision_config_required");
-  for (const key of ["vault_id", "admin_item_id"])
-    check(typeof config[key] === "string" && /^[a-z0-9]{26}$/.test(config[key]), "explicit_vault_references_required");
-  check(typeof config.op_binary === "string" && path.isAbsolute(config.op_binary), "absolute_op_binary_required");
+  if (Object.hasOwn(config, "credentials")) {
+    check(
+      config.credentials === "environment" && Object.keys(config).length === 5 && Object.hasOwn(config, "tailnet_url"),
+      "invalid_provision_settings",
+    );
+  } else {
+    check(
+      typeof config.workflow_title === "string" && config.workflow_title.trim(),
+      "explicit_account_identity_required",
+    );
+    for (const key of ["vault_id", "admin_item_id"])
+      check(
+        typeof config[key] === "string" && /^[a-z0-9]{26}$/.test(config[key]),
+        "explicit_vault_references_required",
+      );
+    check(typeof config.op_binary === "string" && path.isAbsolute(config.op_binary), "absolute_op_binary_required");
+  }
   check(
-    typeof config.email === "string" &&
-      /^[^\s@]+@[^\s@]+$/.test(config.email) &&
-      typeof config.workflow_title === "string" &&
-      config.workflow_title.trim(),
+    typeof config.email === "string" && /^[^\s@]+@[^\s@]+$/.test(config.email),
     "explicit_account_identity_required",
   );
   const local = new URL(config.base_url);
@@ -87,21 +98,7 @@ async function api(route, method, body, token, stage) {
   }
 }
 
-async function main() {
-  check(
-    process.argv.length === 4 && process.argv[2] === "provision-local" && path.isAbsolute(process.argv[3]),
-    "explicit_provision_local_config_required",
-  );
-  const config = validateProvisionConfig(JSON.parse(fs.readFileSync(process.argv[3], "utf8")));
-  ({
-    vault_id: vault,
-    admin_item_id: adminItem,
-    workflow_title: title,
-    email,
-    base_url: base,
-    op_binary: opBinary,
-    tailnet_url: tailnet,
-  } = config);
+function vaultAdminPassword() {
   const savedAdmin = op(["item", "get", adminItem, "--vault", vault, "--format=json"], undefined, "admin_vault_read");
   check(
     savedAdmin.id === adminItem &&
@@ -114,51 +111,9 @@ async function main() {
   check(savedAdmin.title !== title, "separate_workflow_login_required");
   const adminUsername = field(savedAdmin, "USERNAME");
   check(adminUsername === email, "admin_identity_mismatch");
-  const admin = await api(
-    "/api/collections/_superusers/auth-with-password",
-    "POST",
-    {
-      identity: adminUsername,
-      password: field(savedAdmin, "PASSWORD"),
-    },
-    null,
-    "admin_auth",
-  );
-  check(typeof admin.token === "string" && admin.token.length > 0, "admin_auth_unverified");
-  const collection = await api(
-    `/api/collections/${authCollection}`,
-    "GET",
-    undefined,
-    admin.token,
-    "auth_collection_preflight",
-  );
-  check(collection.type === "auth" && collection.name === authCollection, "unexpected_auth_collection");
-  check(
-    ["listRule", "viewRule", "createRule", "updateRule", "deleteRule"].every((name) => collection[name] === null),
-    "auth_collection_rules_not_locked",
-  );
-  check(collection.manageRule === null && collection.authRule === "active = true", "auth_collection_policy_drift");
-  check(
-    collection.passwordAuth?.enabled === true &&
-      JSON.stringify(collection.passwordAuth.identityFields) === '["email"]' &&
-      collection.oauth2?.enabled === false &&
-      collection.otp?.enabled === false,
-    "auth_collection_mechanism_drift",
-  );
-  const users = await api(
-    `/api/collections/${authCollection}/records?perPage=100`,
-    "GET",
-    undefined,
-    admin.token,
-    "account_preflight",
-  );
-  check(Array.isArray(users.items) && users.totalItems === users.items.length, "incomplete_account_preflight");
-  check(
-    users.items.length === 0 ||
-      (users.items.length === 1 && users.items[0].email === email && users.items[0].active === true),
-    "unexpected_existing_workflow_account",
-  );
-
+  return field(savedAdmin, "PASSWORD");
+}
+function vaultAccount(users) {
   const list = op(["item", "list", "--vault", vault, "--include-archive", "--format=json"], undefined, "vault_list");
   check(Array.isArray(list), "vault_list_shape");
   const matches = list.filter((item) => item.title === title);
@@ -221,7 +176,74 @@ async function main() {
   );
   check(field(item, "USERNAME") === email, "workflow_identity_mismatch");
   const password = field(item, "PASSWORD");
-  check(password !== field(savedAdmin, "PASSWORD"), "separate_workflow_password_required");
+  return { password, itemId };
+}
+async function main() {
+  check(
+    process.argv.length === 4 && process.argv[2] === "provision-local" && path.isAbsolute(process.argv[3]),
+    "explicit_provision_local_config_required",
+  );
+  const config = validateProvisionConfig(JSON.parse(fs.readFileSync(process.argv[3], "utf8")));
+  ({
+    vault_id: vault,
+    admin_item_id: adminItem,
+    workflow_title: title,
+    email,
+    base_url: base,
+    op_binary: opBinary,
+    tailnet_url: tailnet,
+  } = config);
+  const environment = config.credentials === "environment";
+  const adminPassword = environment ? process.env.SCOUT_POCKETBASE_ADMIN_PASSWORD : vaultAdminPassword();
+  check(adminPassword, "admin_password_required");
+  const admin = await api(
+    "/api/collections/_superusers/auth-with-password",
+    "POST",
+    {
+      identity: email,
+      password: adminPassword,
+    },
+    null,
+    "admin_auth",
+  );
+  check(typeof admin.token === "string" && admin.token.length > 0, "admin_auth_unverified");
+  const collection = await api(
+    `/api/collections/${authCollection}`,
+    "GET",
+    undefined,
+    admin.token,
+    "auth_collection_preflight",
+  );
+  check(collection.type === "auth" && collection.name === authCollection, "unexpected_auth_collection");
+  check(
+    ["listRule", "viewRule", "createRule", "updateRule", "deleteRule"].every((name) => collection[name] === null),
+    "auth_collection_rules_not_locked",
+  );
+  check(collection.manageRule === null && collection.authRule === "active = true", "auth_collection_policy_drift");
+  check(
+    collection.passwordAuth?.enabled === true &&
+      JSON.stringify(collection.passwordAuth.identityFields) === '["email"]' &&
+      collection.oauth2?.enabled === false &&
+      collection.otp?.enabled === false,
+    "auth_collection_mechanism_drift",
+  );
+  const users = await api(
+    `/api/collections/${authCollection}/records?perPage=100`,
+    "GET",
+    undefined,
+    admin.token,
+    "account_preflight",
+  );
+  check(Array.isArray(users.items) && users.totalItems === users.items.length, "incomplete_account_preflight");
+  check(
+    users.items.length === 0 ||
+      (users.items.length === 1 && users.items[0].email === email && users.items[0].active === true),
+    "unexpected_existing_workflow_account",
+  );
+
+  const { password, itemId } = environment ? { password: process.env.SCOUT_POCKETBASE_PASSWORD } : vaultAccount(users);
+  check(password, "workflow_password_required");
+  check(password !== adminPassword, "separate_workflow_password_required");
   check(password.length >= 32 && Buffer.byteLength(password) <= 72, "workflow_password_invalid");
   if (users.items.length === 0) {
     const created = await api(

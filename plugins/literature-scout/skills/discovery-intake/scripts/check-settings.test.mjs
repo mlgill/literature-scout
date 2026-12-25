@@ -17,34 +17,27 @@ test("the settings check names every placeholder in the example and passes a com
   assert.equal(raw.status, 1);
   const left = raw.stderr.split("\n").find((line) => line.startsWith("placeholder_not_replaced: "));
   assert.deepEqual(left.slice("placeholder_not_replaced: ".length).split(", ").sort(), [
-    "credential_reader.keychain_service",
     "downloads.history",
-    "scite_recommendations.onepassword_item_id",
-    "scite_recommendations.onepassword_vault_id",
     "workflow_state.accepted_baseline",
     "workflow_state.history",
     "workflow_state.profile",
     "workflow_state.runs",
-    "workflow_state.storage.onepassword_item_id",
-    "workflow_state.storage.onepassword_vault_id",
   ]);
 
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "check-settings-test-"));
   t.after(() => fs.rmSync(root, { recursive: true }));
   const calls = path.join(root, "credential-calls"),
     config = JSON.parse(fs.readFileSync(example, "utf8"));
+  config.credential_reader = { keychain_service: "example-keychain-entry" };
   for (const name of ["op_binary", "security_binary"]) {
     const file = path.join(root, name);
     fs.writeFileSync(file, `#!/bin/sh\nprintf call >> '${calls}'\n`, { mode: 0o700 });
     config.credential_reader[name] = file;
   }
-  config.credential_reader.keychain_service = "example-keychain-entry";
   config.workflow_state.storage = { backend: "files" };
   for (const field of ["profile", "history", "runs", "accepted_baseline"])
     config.workflow_state[field] = path.join(root, field);
   config.downloads.history = path.join(root, "downloads");
-  config.scite_recommendations.onepassword_vault_id = "a".repeat(26);
-  config.scite_recommendations.onepassword_item_id = "c".repeat(26);
   const completed = path.join(root, "workflow-settings.json");
   fs.writeFileSync(completed, JSON.stringify(config));
   const ok = run(completed);

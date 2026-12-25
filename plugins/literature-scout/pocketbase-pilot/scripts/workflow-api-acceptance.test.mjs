@@ -27,6 +27,14 @@ const row = (sourcePath, value) => {
 const write = (file, value) => fs.writeFileSync(file, value, { flag: "wx", mode: 0o600 });
 const privateDir = (directory) => fs.mkdirSync(directory, { mode: 0o700 });
 
+async function availablePort() {
+  const reservation = net.createServer();
+  reservation.listen(0, "127.0.0.1");
+  await once(reservation, "listening");
+  const port = reservation.address().port;
+  await new Promise((resolve, reject) => reservation.close((error) => (error ? reject(error) : resolve())));
+  return port;
+}
 async function fixture(t) {
   assert.ok(
     typeof binary === "string" && path.isAbsolute(binary),
@@ -103,11 +111,7 @@ async function fixture(t) {
   assert.ifError(migration.error);
   assert.equal(migration.status, 0, `${migration.stdout}\n${migration.stderr}`);
   const tokens = JSON.parse(fs.readFileSync(tokensPath, "utf8"));
-  const reservation = net.createServer();
-  reservation.listen(0, "127.0.0.1");
-  await once(reservation, "listening");
-  const port = reservation.address().port;
-  await new Promise((resolve, reject) => reservation.close((error) => (error ? reject(error) : resolve())));
+  const port = await availablePort();
   const base = `http://127.0.0.1:${port}`;
   const { server: child, assertNoInstallerOutput } = spawnFixtureServer(
     binary,
@@ -837,3 +841,74 @@ test("real PocketBase adapter reconciliation, fail-closed access and file-backen
     );
   });
 });
+
+test(
+  "a new service accepts its first workflow login and snapshot without a vault or prior history",
+  pocketbase,
+  async (t) => {
+    const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "scout-")));
+    const root = path.join(home, "service"),
+      account = path.join(home, "provision.json"),
+      settings = path.join(home, "client.json");
+    const skill = path.join(pilot, "../skills/discovery-intake");
+    const env = { PATH: process.env.PATH, HOME: home };
+    const run = (script, args, extra) => {
+      const result = spawnSync(process.execPath, [path.resolve(pilot, "scripts", script), ...args], {
+        env: { ...env, ...extra },
+        encoding: "utf8",
+      });
+      assert.equal(result.status, 0, result.stderr);
+    };
+    const port = await availablePort();
+    const base_url = "http://127.0.0.1:" + port,
+      email = "workflow@example.test";
+    const admin = { SCOUT_POCKETBASE_ADMIN_PASSWORD: randomBytes(32).toString("hex") };
+    const client = { SCOUT_POCKETBASE_IDENTITY: email, SCOUT_POCKETBASE_PASSWORD: randomBytes(32).toString("hex") };
+    t.after(() => fs.rmSync(home, { recursive: true }));
+    run("deployment.mjs", ["init-empty", binary, root, String(port), "test.scout." + process.pid], {});
+    const file = path.join(root, "deployment.json"),
+      config = JSON.parse(fs.readFileSync(file));
+    write(
+      account,
+      JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(pilot, "provision.example.json"))), email, base_url }),
+    );
+    run("bootstrap-admin.mjs", [file, account], admin);
+    const { serviceArgs } = await import("./deployment.mjs");
+    const [exe, ...args] = serviceArgs(config);
+    const { server, assertNoInstallerOutput } = spawnFixtureServer(
+      exe,
+      args,
+      { env, stdio: ["ignore", "pipe", "pipe"] },
+      config.data,
+    );
+    const closed = once(server, "close");
+    try {
+      await new Promise((resolve, reject) => {
+        server.stdout.on("data", (chunk) => {
+          if (chunk.toString().includes("Server started at")) resolve();
+        });
+        server.once("error", reject);
+        server.once("close", () => reject(new Error("fixture_start_failed")));
+      });
+      run("provision-workflow-account.mjs", ["provision-local", account], { ...admin, ...client });
+      const template = JSON.parse(
+        fs
+          .readFileSync(path.join(skill, "workflow-settings.example.json"), "utf8")
+          .replaceAll("/ABSOLUTE_PRIVATE_STATE", home),
+      );
+      template.workflow_state.storage.base_url = base_url;
+      write(settings, JSON.stringify(template));
+      const target = path.join(home, "discovery-intake"),
+        snapshot = path.join(home, "snapshot.json");
+      run("../../scripts/install-discovery-skill.mjs", [skill, target, settings, path.join(home, "previous")], {});
+      run(path.join(target, "scripts/workflow-state.mjs"), ["snapshot", snapshot], client);
+      const result = JSON.parse(fs.readFileSync(snapshot));
+      assert.deepEqual(JSON.parse(result.profile.content).themes, []);
+      assert.deepEqual(result.intake_events, []);
+    } finally {
+      server.kill("SIGTERM");
+      await closed;
+      assertNoInstallerOutput();
+    }
+  },
+);

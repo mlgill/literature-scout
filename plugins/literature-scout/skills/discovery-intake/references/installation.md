@@ -4,19 +4,21 @@ The maintained source is `plugins/literature-scout/skills/discovery-intake` in t
 
 ## Settings file
 
-For a plugin install, put your settings in `~/.config/literature-scout/workflow-settings.json`. A standalone installation uses `workflow-settings.json` beside `SKILL.md` first. The environment variable `READCUBE_WORKFLOW_SETTINGS` overrides both paths and must name an absolute file. An invalid override stops the command.
+For a plugin install, put your settings in `~/.config/literature-scout/workflow-settings.json`. A standalone installation uses `workflow-settings.json` beside `SKILL.md` first. The environment variable `SCOUT_WORKFLOW_SETTINGS` overrides both paths and must name an absolute file. An invalid override stops the command.
 
 For Zotero use the [filing settings](zotero-filing.md#before-your-first-save). For the full coordinator start from `workflow-settings.example.json` and replace the placeholders.
 
-A computer that does not host the service can still use it. Give it its own settings file with the service's HTTPS origin, the workflow account references, that computer's credential reader, and its own run, download and baseline paths. Do not reuse the host's loopback origin or absolute paths. If the service is unreachable or sign-in fails, the command stops; it does not switch to local files.
+A computer that does not host the service can still use it. Give it its own settings file with the service's HTTPS origin and its own run, download and baseline paths. Do not reuse the host's loopback origin or absolute paths. If the service is unreachable or sign-in fails, the command stops; it does not switch to local files.
 
 Use a directory named `discovery-intake` for a standalone installation, and avoid loading the same skill from both a plugin and a standalone copy.
 
+For PocketBase, set `workflow_state.storage.credentials` to `"environment"` as in the example. Supply `SCOUT_POCKETBASE_IDENTITY` (the workflow email) and `SCOUT_POCKETBASE_PASSWORD` to the client process. See [service setup](../../../pocketbase-pilot/REPRODUCING.md#create-a-new-service) to create an account.
+
 ## Minimal remote client
 
-A client of the optional service needs Node.js 22.18 or later, a checkout of this repository, the 1Password CLI with the macOS Keychain, and network access to the service.
+A client of the optional service needs Node.js 22.18 or later, the discovery skill and network access to the service.
 
-To upgrade an existing client, pass its current settings file to the installer below unchanged. For a new computer, start from `workflow-settings.example.json` and set every field; its loopback URL and its placeholder paths and IDs must all be replaced. Keep the settings and state outside Git.
+To upgrade an existing client, pass its current settings file to the installer below unchanged. For a new computer, start from `workflow-settings.example.json` and set every field; its loopback URL and its placeholder paths must all be replaced. Keep the settings and state outside Git.
 
 After installation, run the remote-client check:
 
@@ -24,11 +26,9 @@ After installation, run the remote-client check:
 node INSTALLED_SKILL_DIRECTORY/scripts/remote-client.mjs ABSOLUTE_INSTALLED_SKILL_DIRECTORY SERVICE_HTTPS_ORIGIN
 ```
 
-Give the service origin with no trailing slash. The check compares it with the installed settings, rejects loopback URLs and file storage, checks the installed files and settings against the manifest, validates the topic vocabulary, and confirms that the credential executables exist. It runs offline: it reads no credentials and contacts nothing.
+Give the service origin with no trailing slash. The check compares it with the installed settings, rejects loopback URLs and file storage, checks the installed files and settings against the manifest, and validates the topic vocabulary. It runs offline: it reads no credentials and contacts nothing.
 
-To test the connection itself, run `node scripts/workflow-state.mjs snapshot NEW_PRIVATE_JSON` from the installed skill directory. It signs in with the workflow account and writes the current state to a new private file.
-
-The credential reader is part of this skill. It uses the `security` and `op` binaries named in `credential_reader` and the Keychain entry named by `credential_reader.keychain_service`, and passes the service-account token only to the `op` process. If the Keychain read is denied, the command stops.
+To test the connection itself, run `node scripts/workflow-state.mjs snapshot NEW_PRIVATE_JSON` from the installed skill directory with `SCOUT_POCKETBASE_IDENTITY` and `SCOUT_POCKETBASE_PASSWORD` set in the environment. It signs in with the workflow account and writes the current state to a new private file.
 
 From the checkout root, install with four absolute paths:
 
@@ -46,7 +46,7 @@ Then pass a new path inside it, such as `/ABSOLUTE/PATH/TO/discovery-skill-backu
 
 Upgrading a settings file from 0.1.1: add `"seed_tag": null` to every entry of `composition.collector.topics`, or a tag name for a topic that should take its recommendation seeds from a tag, in which case that topic's `list` must be `null`. Until then the check reports `topic_seed_tag_missing` with each topic's setting path.
 
-To check a full coordinator settings file without installing anything, run `node scripts/check-settings.mjs ABSOLUTE_SETTINGS_FILE` from this skill's directory. It applies the same check as the installer and the remote-client check (schema, placeholders, storage backend, topic vocabulary, and that the credential executables exist), prints one JSON line on success or one line per kind of problem naming each setting, and reads no credential and contacts nothing.
+To check a full coordinator settings file without installing anything, run `node scripts/check-settings.mjs ABSOLUTE_SETTINGS_FILE` from this skill's directory. It applies the same check as the installer and the remote-client check (schema, placeholders, storage backend and topic vocabulary), prints one JSON line on success or one line per kind of problem naming each setting, and reads no credential and contacts nothing.
 
 The installer verifies source hashes and settings, preserves an existing installation in the named new backup, and refuses unknown installed files. It does not restart the app, install the MCP, start PocketBase, create accounts, or alter the library. Preserve its installation manifest; its `source` identifies the checkout that supplied this installation. The installed skill does not include the optional service's scripts. For service setup, backup or recovery, use `plugins/literature-scout/pocketbase-pilot/REPRODUCING.md` in that checkout.
 

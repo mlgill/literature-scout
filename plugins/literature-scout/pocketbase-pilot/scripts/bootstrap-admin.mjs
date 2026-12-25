@@ -1,4 +1,4 @@
-// Fresh stopped copies only. Reuses an explicitly selected existing vault login.
+// Fresh stopped copies only. Creates the first administrator.
 // Passwords remain in process memory and migration stdin, never argv or files.
 import fs from "node:fs";
 import path from "node:path";
@@ -9,12 +9,7 @@ import { validateProvisionConfig } from "./provision-workflow-account.mjs";
 const check = (ok, code) => {
   if (!ok) throw new Error(code);
 };
-export function bootstrapAdmin(deployment, provision, run) {
-  const c = validateConfig(deployment),
-    p = validateProvisionConfig(provision);
-  check(p.base_url === `http://127.0.0.1:${c.port}`, "provision_target_mismatch");
-  verifyBinary(c.binary);
-  assertStopped(c);
+function vaultPassword(p, run) {
   const env = {};
   for (const name of ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TERM", "TMPDIR"])
     if (Object.hasOwn(process.env, name)) env[name] = process.env[name];
@@ -40,11 +35,20 @@ export function bootstrapAdmin(deployment, provision, run) {
     usernames.length === 1 &&
       usernames[0].value === p.email &&
       passwords.length === 1 &&
-      typeof passwords[0].value === "string" &&
-      passwords[0].value.length >= 32 &&
-      Buffer.byteLength(passwords[0].value) <= 72,
+      typeof passwords[0].value === "string",
     "admin_vault_fields_invalid",
   );
+  return passwords[0].value;
+}
+export function bootstrapAdmin(deployment, provision, run) {
+  const c = validateConfig(deployment),
+    p = validateProvisionConfig(provision);
+  check(p.base_url === `http://127.0.0.1:${c.port}`, "provision_target_mismatch");
+  verifyBinary(c.binary);
+  assertStopped(c);
+  const password =
+    p.credentials === "environment" ? process.env.SCOUT_POCKETBASE_ADMIN_PASSWORD : vaultPassword(p, run);
+  check(password && password.length >= 32 && Buffer.byteLength(password) <= 72, "admin_password_invalid");
   const name = "1700000004_create_local_superuser.js",
     target = path.join(c.migrations, name);
   check(!fs.existsSync(target), "bootstrap_migration_already_present_reconcile_first");
@@ -57,7 +61,7 @@ export function bootstrapAdmin(deployment, provision, run) {
       encoding: "utf8",
       env: { PATH: process.env.PATH },
       stdio: ["pipe", "pipe", "pipe"],
-      input: JSON.stringify({ email: p.email, password: passwords[0].value }),
+      input: JSON.stringify({ email: p.email, password }),
     },
   );
   check(!result.error && result.status === 0, "admin_bootstrap_failed_or_unknown_no_automatic_retry");
@@ -77,8 +81,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
         bootstrapAdmin(...process.argv.slice(2).map((p) => JSON.parse(fs.readFileSync(p, "utf8"))), spawnSync),
       ),
     );
-  } catch {
-    console.error("admin_bootstrap_failed; reconcile private copy before retrying; no credentials printed");
+  } catch (error) {
+    // The password check runs before the migration file is written, so that failure changed nothing.
+    console.error(
+      error instanceof Error && error.message === "admin_password_invalid"
+        ? "admin_password_invalid; nothing was changed; no credentials printed"
+        : "admin_bootstrap_failed; reconcile private copy before retrying; no credentials printed",
+    );
     process.exitCode = 1;
   }
 }

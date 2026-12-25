@@ -12,11 +12,6 @@
     "reuse_preferences": true,
     "desired_count": null
   },
-  "credential_reader": {
-    "op_binary": "/opt/homebrew/bin/op",
-    "security_binary": "/usr/bin/security",
-    "keychain_service": "REPLACE_WITH_KEYCHAIN_SERVICE_NAME"
-  },
   "downloads": {
     "history": "/ABSOLUTE_PRIVATE_STATE/download-history",
     "allowed_methods": ["direct", "playwright-headless", "playwright-visible", "desktop"],
@@ -28,10 +23,7 @@
       "backend": "pocketbase",
       "base_url": "http://127.0.0.1:8091",
       "auth_collection": "discovery_workflows",
-      "onepassword_vault_id": "REPLACE_WITH_VERIFIED_VAULT_ID",
-      "onepassword_item_id": "REPLACE_WITH_VERIFIED_WORKFLOW_ITEM_ID",
-      "identity_field": "username",
-      "password_field": "password"
+      "credentials": "environment"
     },
     "profile": "/ABSOLUTE_PRIVATE_STATE/interest-profile.json",
     "history": "/ABSOLUTE_PRIVATE_STATE/events",
@@ -42,12 +34,6 @@
     "import_relevant_open_access_on_requested_run": true,
     "attach_available_open_access_documents": true,
     "non_open_access_mode": "bibliographic_only_no_purchase"
-  },
-  "scite_recommendations": {
-    "onepassword_vault_id": "REPLACE_WITH_VERIFIED_VAULT_ID",
-    "onepassword_item_id": "REPLACE_WITH_VERIFIED_RECOMMEND_ITEM_ID",
-    "credential_field": "credential",
-    "required_title_capability": "Recommend"
   },
   "acquisition": {
     "provider": "article-galaxy",

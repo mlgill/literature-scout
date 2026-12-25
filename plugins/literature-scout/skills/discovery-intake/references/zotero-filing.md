@@ -17,7 +17,7 @@ File one screened paper in your personal Zotero library. Use this route when you
 
    To file with the reading-list tag alone, use a vocabulary file containing `{"schema_version":1,"revision":"1","topics":[],"retired":[]}`.
 
-3. Choose your reading-list tag in `composition.destination.intake_tag`. Zotero can add the tag on the first save. Keep it distinct from scientific topics and retired tags. Set `after_screening` to `"zotero"` to proceed to filing after screening. Omit it or set it to `"screen"` to stop at the shortlist by default. A request for this run takes precedence. For a different tag on one run, set `READCUBE_WORKFLOW_SETTINGS` to the absolute path of a private copy of the settings with that tag.
+3. Choose your reading-list tag in `composition.destination.intake_tag`. Zotero can add the tag on the first save. Keep it distinct from scientific topics and retired tags. Set `after_screening` to `"zotero"` to proceed to filing after screening. Omit it or set it to `"screen"` to stop at the shortlist by default. A request for this run takes precedence. For a different tag on one run, set `SCOUT_WORKFLOW_SETTINGS` to the absolute path of a private copy of the settings with that tag.
 4. For `plan` and `file`, enable [reviewed writes](https://github.com/mlgill/zotero-mcp/blob/main/docs/gate.md) in the launcher. Pass the expanded absolute path to `~/.local/state/zotero-reviewed` (not a literal `~`) after `--agent-writes`, with directory permissions set to `0700`. Scout verifies receipts in that journal folder, so keep all writers for that Zotero profile on the same journal. Read-only `choices` works without writes enabled.
 
 ## Prepare privately

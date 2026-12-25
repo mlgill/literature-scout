@@ -8,7 +8,7 @@ import { restoreDrill } from "./kopia-restore-drill.mjs";
 function fixture(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "readcube-drill-test-")));
   t.after(() => fs.rmSync(root, { recursive: true }));
-  const c = JSON.parse(fs.readFileSync(new URL("../backup.example.json", import.meta.url)));
+  const c = JSON.parse(fs.readFileSync(new URL("./kopia-fixture.json", import.meta.url)));
   c.execution_host = "fixture";
   c.deployment_config = path.join(root, "deployment.json");
   c.staging_root = path.join(root, "staging");

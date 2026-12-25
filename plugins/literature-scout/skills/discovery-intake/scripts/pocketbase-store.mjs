@@ -31,6 +31,10 @@ export function validateStorage(settings) {
       "private_storage_url_required",
     );
     check(config.auth_collection === "discovery_workflows", "restricted_workflow_collection_required");
+    if (Object.hasOwn(config, "credentials")) {
+      check(config.credentials === "environment" && Object.keys(config).length === 4, "invalid_credential_source");
+      return config;
+    }
     for (const field of ["onepassword_vault_id", "onepassword_item_id", "identity_field", "password_field"])
       check(
         typeof config[field] === "string" && /^[a-zA-Z0-9_-]+$/.test(config[field]),
@@ -366,11 +370,13 @@ export class PocketBaseStore {
 export async function liveStore(settings) {
   const config = validateStorage(settings);
   check(config.backend === "pocketbase", "pocketbase_backend_required");
-  const { readOnePasswordCredential } = await import("./onepassword-reader.mjs");
   return new PocketBaseStore({
     config,
     fetch: globalThis.fetch,
     credentials: async () => {
+      if (config.credentials === "environment")
+        return { identity: process.env.SCOUT_POCKETBASE_IDENTITY, password: process.env.SCOUT_POCKETBASE_PASSWORD };
+      const { readOnePasswordCredential } = await import("./onepassword-reader.mjs");
       const reference = (field) => `op://${config.onepassword_vault_id}/${config.onepassword_item_id}/${field}`;
       return {
         identity: readOnePasswordCredential(

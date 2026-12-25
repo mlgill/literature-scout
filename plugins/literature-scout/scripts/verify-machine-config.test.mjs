@@ -16,7 +16,7 @@ test("the example Mac config validates, resolves a discovery request and never a
 test("a token, key or password pasted into a machine config is rejected", () => {
   for (const value of ["ops_synthetic_fixture", "Bearer synthetic", "-----BEGIN PRIVATE KEY-----", "eyJabc.def.ghi"]) {
     const c = readMachineConfig(example);
-    c.provision.workflow_title = value;
+    c.workflow.topic_vocabulary_path = value;
     assert.throws(() => validateMachineConfig(c), /secret_material/);
   }
   const c = readMachineConfig(example);

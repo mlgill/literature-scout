@@ -8,8 +8,9 @@ import { pathToFileURL } from "node:url";
 // a checkout. Installed skills use their adjacent, explicitly installed file.
 // Never substitute the example settings when configuration is absent.
 export function readDiscoverySettings({ optional = false } = {}) {
-  if (Object.hasOwn(process.env, "READCUBE_WORKFLOW_SETTINGS")) {
-    const file = process.env.READCUBE_WORKFLOW_SETTINGS;
+  for (const name of ["SCOUT_WORKFLOW_SETTINGS", "READCUBE_WORKFLOW_SETTINGS"]) {
+    if (!Object.hasOwn(process.env, name)) continue;
+    const file = process.env[name];
     if (typeof file !== "string" || !path.isAbsolute(file)) throw new Error("absolute_settings_path_required");
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }

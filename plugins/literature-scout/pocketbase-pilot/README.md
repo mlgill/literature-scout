@@ -9,12 +9,11 @@ The library provider stays authoritative for papers, tags and attachments. Event
 | Guide | Covers |
 | --- | --- |
 | [REPRODUCING.md](REPRODUCING.md) | Setup, local backup, isolated restore verification and tests |
-| [BACKUPS.md](BACKUPS.md) | Encrypted off-device backups and the restore drill |
 | [Example configuration](../config/example-mac/README.md) | One complete set of configuration files |
 
 ## Host requirements
 
-This pinned build targets macOS on Apple silicon: `runtime-lock.json` pins PocketBase 0.40.4 for `darwin`/`arm64` by SHA-256, and the service scripts manage a `launchd` LaunchAgent. You also need Node.js 22.18 or later, the 1Password CLI (`op`) and the macOS Keychain. PocketBase is pre-1.0, so a different version or platform requires updating `runtime-lock.json` and re-running [verification](REPRODUCING.md#tests-and-acceptance).
+This pinned build targets macOS on Apple silicon: `runtime-lock.json` pins PocketBase 0.40.4 for `darwin`/`arm64` by SHA-256, and the service scripts manage a `launchd` LaunchAgent. You also need Node.js 22.18 or later. PocketBase is pre-1.0, so a different version or platform requires updating `runtime-lock.json` and re-running [verification](REPRODUCING.md#tests-and-acceptance).
 
 ## Operation and access
 

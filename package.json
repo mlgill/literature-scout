@@ -11,6 +11,7 @@
     "scripts",
     "THIRD_PARTY.md",
     "CHANGELOG.md",
+    "!plugins/literature-scout/pocketbase-pilot/scripts/kopia-*",
     "!**/workflow-settings.json",
     "!**/*.local.json",
     "!**/pb_data/**",

@@ -31,11 +31,12 @@ export function workflowSettingsProblems(settings, skillDirectory) {
       list.push(["topic_vocabulary_unreadable", ["topic_vocabulary_path"]]);
     }
   }
-  const binaries = named.has("credential_reader")
-    ? []
-    : ["op_binary", "security_binary"]
-        .filter((key) => !named.has(`credential_reader.${key}`) && !executable(settings.credential_reader[key]))
-        .map((key) => `credential_reader.${key}`);
+  const binaries =
+    !settings.credential_reader || named.has("credential_reader")
+      ? []
+      : ["op_binary", "security_binary"]
+          .filter((key) => !named.has(`credential_reader.${key}`) && !executable(settings.credential_reader[key]))
+          .map((key) => `credential_reader.${key}`);
   if (binaries.length) list.push(["credential_executable_unavailable", binaries]);
   return list;
 }

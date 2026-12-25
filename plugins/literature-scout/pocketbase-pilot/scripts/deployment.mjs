@@ -340,21 +340,23 @@ export function restoreCopy(backup, destination, port, label) {
     status: "restored-stopped-copy",
     config: path.join(destination, "deployment.json"),
     command: serviceArgs(c),
-    note: "Not started, registered, exposed remotely, or selected by the installed workflow. Set READCUBE_WORKFLOW_SETTINGS to the restored settings for a read-only verification.",
+    note: "Not started, registered, exposed remotely, or selected by the installed workflow. Set SCOUT_WORKFLOW_SETTINGS to the restored settings for a read-only verification.",
   };
 }
 export function initializeCopy(binary, manifest, destination, port, label) {
   verifyBinary(binary);
-  absolute(manifest);
-  const m = JSON.parse(fs.readFileSync(manifest, "utf8"));
-  check(
-    m.schema_version === 1 &&
-      m.profile &&
-      Array.isArray(m.evidence) &&
-      Array.isArray(m.intake_events) &&
-      Array.isArray(m.download_events),
-    "explicit_import_manifest_required",
-  );
+  if (manifest !== null) {
+    absolute(manifest);
+    const m = JSON.parse(fs.readFileSync(manifest, "utf8"));
+    check(
+      m.schema_version === 1 &&
+        m.profile &&
+        Array.isArray(m.evidence) &&
+        Array.isArray(m.intake_events) &&
+        Array.isArray(m.download_events),
+      "explicit_import_manifest_required",
+    );
+  }
   check(
     Number.isInteger(port) &&
       port >= 1024 &&
@@ -374,8 +376,8 @@ export function initializeCopy(binary, manifest, destination, port, label) {
     logs: path.join(destination, "logs"),
     working_directory: destination,
     plist: path.join(destination, "launchagent.plist"),
-    settings: path.join(destination, "workflow-settings.json"),
-    skill_directory: path.join(destination, "skill"),
+    settings: path.join(destination, "discovery-intake", "workflow-settings.json"),
+    skill_directory: path.join(destination, "discovery-intake"),
     provision: path.join(destination, "provision.local.json"),
     uid: process.getuid(),
     port,
@@ -389,14 +391,22 @@ export function initializeCopy(binary, manifest, destination, port, label) {
   for (const directory of [c.data, c.migrations, c.public, c.logs]) newDirectory(directory);
   for (const name of [
     "1700000000_create_pilot_collections.js",
-    "1700000001_import_manifest.js",
+    manifest === null ? "1700000003_empty_profile.js" : "1700000001_import_manifest.js",
     "1700000005_create_workflow_access.js",
   ])
     writeNew(path.join(c.migrations, name), fs.readFileSync(path.join(pilot, "pb_migrations", name)), 0o600);
   const result = spawnSync(
     c.binary,
     ["migrate", "up", `--dir=${c.data}`, `--migrationsDir=${c.migrations}`, `--hooksDir=${c.hooks}`, "--automigrate=0"],
-    { encoding: "utf8", env: { PATH: process.env.PATH, READCUBE_PILOT_MANIFEST: manifest } },
+    {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        ...(manifest === null
+          ? { SCOUT_PROFILE_PATH: path.join(destination, "interest-profile.json") }
+          : { READCUBE_PILOT_MANIFEST: manifest }),
+      },
+    },
   );
   check(!result.error && result.status === 0, "fresh_initialization_failed_inputs_retained");
   writeNew(c.plist, plist(c), 0o600);
@@ -420,13 +430,16 @@ function main() {
     result = { status: "verified", files: m.files.length };
   } else if (command === "restore-copy" && args.length === 4)
     result = restoreCopy(absolute(args[0]), absolute(args[1]), Number(args[2]), args[3]);
+  else if (command === "init-empty" && args.length === 4)
+    result = initializeCopy(absolute(args[0]), null, absolute(args[1]), Number(args[2]), args[3]);
   else if (command === "init-copy" && args.length === 5)
     result = initializeCopy(absolute(args[0]), absolute(args[1]), absolute(args[2]), Number(args[3]), args[4]);
   else if (command === "render-plist" && args.length === 2) {
     const c = validateConfig(JSON.parse(fs.readFileSync(absolute(args[0]), "utf8")));
     writeNew(absolute(args[1]), plist(c), 0o600);
     result = { status: "rendered-not-loaded" };
-  } else throw new Error("usage_verify-binary_backup-stopped_verify-backup_restore-copy_init-copy_render-plist");
+  } else
+    throw new Error("usage_verify-binary_backup-stopped_verify-backup_restore-copy_init-empty_init-copy_render-plist");
   console.log(JSON.stringify(result));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

@@ -6,6 +6,6 @@ The discovery skill also includes [local notices](skills/discovery-intake/THIRD_
 
 ## Separately installed tools and services
 
-- The optional [PocketBase runtime pin](pocketbase-pilot/runtime-lock.json) identifies a separate [MIT-licensed distribution](https://github.com/pocketbase/pocketbase/blob/v0.40.4/LICENSE.md). PocketBase, Kopia and credential tools are external installations.
+- The optional [PocketBase runtime pin](pocketbase-pilot/runtime-lock.json) identifies a separate [MIT-licensed distribution](https://github.com/pocketbase/pocketbase/blob/v0.40.4/LICENSE.md). Install PocketBase separately.
 
 [Zotero](https://www.zotero.org/support/terms/trademark) is a registered trademark of the Corporation for Digital Scholarship. This project is independent of the products and services it supports.

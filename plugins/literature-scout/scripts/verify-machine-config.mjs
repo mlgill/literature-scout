@@ -57,15 +57,19 @@ const deploymentSchema = object({
     object({ name: (s) => typeof s === "string" && /^[a-z][a-z0-9-]+$/.test(s), path: absolute }),
   ),
 });
-const provisionSchema = object({
+const provisionFields = {
   schema_version: literal(1),
+  email: (s) => typeof s === "string" && /^[^\s@]+@[^\s@]+$/.test(s),
+  base_url: origin,
+  tailnet_url: (url) => url === null || (origin(url) && url.startsWith("https://")),
+};
+const environmentProvision = object({ ...provisionFields, credentials: literal("environment") });
+const provisionSchema = object({
+  ...provisionFields,
   vault_id: reference,
   admin_item_id: reference,
   op_binary: absolute,
-  email: (s) => typeof s === "string" && /^[^\s@]+@[^\s@]+$/.test(s),
   workflow_title: text,
-  base_url: origin,
-  tailnet_url: origin,
 });
 function noSecretMaterial(value) {
   if (typeof value === "string")
@@ -75,7 +79,11 @@ function noSecretMaterial(value) {
 }
 export function validateMachineConfig(config) {
   check(
-    object({ workflow: workflowSchema, deployment: deploymentSchema, provision: provisionSchema })(config),
+    object({
+      workflow: workflowSchema,
+      deployment: deploymentSchema,
+      provision: (p) => environmentProvision(p) || provisionSchema(p),
+    })(config),
     "unexpected_or_invalid_config_field",
   );
   check(noSecretMaterial(config), "secret_material_not_allowed");
@@ -85,11 +93,16 @@ export function validateMachineConfig(config) {
       p.base_url === w.workflow_state.storage.base_url,
     "config_endpoint_drift",
   );
-  check(d.origins.includes(p.base_url) && d.origins.includes(p.tailnet_url), "config_origin_drift");
   check(
-    w.workflow_state.storage.onepassword_vault_id === p.vault_id &&
-      w.scite_recommendations.onepassword_vault_id === p.vault_id &&
-      w.credential_reader.op_binary === p.op_binary,
+    d.origins.includes(p.base_url) && (p.tailnet_url === null || d.origins.includes(p.tailnet_url)),
+    "config_origin_drift",
+  );
+  check(
+    p.credentials === "environment"
+      ? w.workflow_state.storage.credentials === "environment"
+      : w.workflow_state.storage.onepassword_vault_id === p.vault_id &&
+          (!w.scite_recommendations || w.scite_recommendations.onepassword_vault_id === p.vault_id) &&
+          w.credential_reader.op_binary === p.op_binary,
     "config_credential_reference_drift",
   );
   check(

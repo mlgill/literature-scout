@@ -13,7 +13,14 @@ function clientFixture(t) {
   const source = fileURLToPath(new URL("../skills/discovery-intake", import.meta.url));
   const config = JSON.parse(fs.readFileSync(path.join(source, "workflow-settings.example.json"), "utf8"));
   const remote = "https://readcube-home.example.test";
-  config.workflow_state.storage.base_url = remote;
+  delete config.workflow_state.storage.credentials;
+  Object.assign(config.workflow_state.storage, {
+    base_url: remote,
+    identity_field: "username",
+    password_field: "password",
+  });
+  config.scite_recommendations = { credential_field: "credential", required_title_capability: "Recommend" };
+  config.credential_reader = {};
   config.workflow_state.storage.onepassword_vault_id = "a".repeat(26);
   config.workflow_state.storage.onepassword_item_id = "b".repeat(26);
   config.scite_recommendations.onepassword_vault_id = "a".repeat(26);
