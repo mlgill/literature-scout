@@ -97,8 +97,9 @@ test("execution host mismatch blocks before filesystem preflight, credentials or
   assert.deepEqual(fs.readdirSync(c.reports_root), []);
 });
 
-test("an unreadable Keychain entry is reported as a credential read failure, not a generic backup failure", async (t) => {
+test("an early credential failure keeps evidence and releases its lock so the next backup succeeds", async (t) => {
   const { c, dep } = fixture(t);
+  const credentials = dep.credentials;
   // The fake `security` fails and prints a would-be secret and a path; neither may reach the report.
   const security = () => ({ status: 44, stdout: "TEST_SECRET", stderr: "TEST_SECRET /Users/example/keychain" });
   dep.credentials = (config) =>
@@ -108,7 +109,10 @@ test("an unreadable Keychain entry is reported as a credential read failure, not
       { USER: "fixture" },
       config.credential_reader,
     );
-  await assert.rejects(runBackup(c, dep), /staging_and_lock_retained/);
+  await assert.rejects(runBackup(c, dep), /staging_retained_lock_released/);
+  assert.equal(fs.existsSync(path.join(c.staging_root, "backup.lock")), false);
+  const retained = fs.readdirSync(c.staging_root);
+  assert.equal(retained.length, 1);
   const text = fs.readFileSync(
     path.join(
       c.reports_root,
@@ -118,6 +122,21 @@ test("an unreadable Keychain entry is reported as a credential read failure, not
   );
   assert.equal(JSON.parse(text).reason, "credential_read_unavailable: credential_reader.keychain_service");
   assert.doesNotMatch(text, /TEST_SECRET|\/Users\/example\/keychain/);
+  dep.credentials = credentials;
+  assert.equal((await runBackup(c, dep)).status, "verified");
+  assert.deepEqual(fs.readdirSync(c.staging_root), retained);
+});
+
+test("an early failure cannot release a replacement backup lock", async (t) => {
+  const { c, dep } = fixture(t);
+  const lock = path.join(c.staging_root, "backup.lock");
+  dep.credentials = () => {
+    fs.renameSync(lock, path.join(c.staging_root, "original.lock"));
+    fs.writeFileSync(lock, JSON.stringify({ run_id: "another-backup" }), { mode: 0o600 });
+    throw new Error("credential_read_unavailable");
+  };
+  await assert.rejects(runBackup(c, dep), /lock_identity_mismatch/);
+  assert.equal(JSON.parse(fs.readFileSync(lock)).run_id, "another-backup");
 });
 
 test("successful full restore releases only owned staging, retaining reports", async (t) => {
@@ -152,9 +171,18 @@ test("successful full restore releases only owned staging, retaining reports", a
   assert.ok(fs.readdirSync(c.reports_root).some((f) => f.endsWith("-complete.json")));
 });
 
-for (const failure of ["backup", "parity", "restore"])
+for (const failure of ["policy", "backup", "parity", "restore"])
   test(`${failure} failure retains lock and staging, blocks the next run and keeps secrets out of reports`, async (t) => {
     const { c, dep, creates } = fixture(t);
+    if (failure === "policy") {
+      const original = dep.client;
+      dep.client = (...args) => ({
+        ...original(...args),
+        policy() {
+          throw new Error("uncertain policy result");
+        },
+      });
+    }
     if (failure === "backup")
       dep.backup = () => {
         throw new Error("private failure");

@@ -460,13 +460,25 @@ export async function runBackup(c, dependencies) {
     id = randomUUID();
   const lock = path.join(c.staging_root, "backup.lock");
   writeNew(lock, JSON.stringify({ run_id: id, pid: process.pid, host: dependencies.hostname }) + "\n", 0o600);
-  // Retain the lock on every unsuccessful exit, including signal/process crashes.
+  const lockIdentity = fs.lstatSync(lock);
+  const releaseLock = () => {
+    const current = fs.lstatSync(lock);
+    check(
+      current.isFile() &&
+        !current.isSymbolicLink() &&
+        current.ino === lockIdentity.ino &&
+        current.dev === lockIdentity.dev &&
+        read(lock).run_id === id,
+      "lock_identity_mismatch",
+    );
+    fs.unlinkSync(lock);
+  };
+  // Crashes and failures after an external mutation retain the lock.
   const directory = path.join(c.staging_root, `run-${id}`);
-  fs.mkdirSync(directory, { mode: 0o700 });
-  const identity = fs.lstatSync(directory),
-    snapshot = path.join(directory, "snapshot"),
+  const snapshot = path.join(directory, "snapshot"),
     restored = path.join(directory, "restored");
-  fs.mkdirSync(snapshot, { mode: 0o700 });
+  let identity;
+  let mutationStarted = false;
   const payload = path.join(snapshot, "stopped-copy");
   let sequence = 0;
   const record = (phase, details) =>
@@ -476,6 +488,9 @@ export async function runBackup(c, dependencies) {
       0o600,
     );
   try {
+    fs.mkdirSync(directory, { mode: 0o700 });
+    identity = fs.lstatSync(directory);
+    fs.mkdirSync(snapshot, { mode: 0o700 });
     record("started", {});
     const credentials = dependencies.credentials(c);
     const writer = dependencies.client(
@@ -486,6 +501,8 @@ export async function runBackup(c, dependencies) {
       credentials,
     );
     writer.connect();
+    // Policy changes the repository; even an uncertain failure must be reconciled.
+    mutationStarted = true;
     writer.policy();
     const before = await dependencies.state(deployment);
     writeNew(path.join(snapshot, "expected-state.json"), JSON.stringify(before) + "\n", 0o600);
@@ -534,8 +551,7 @@ export async function runBackup(c, dependencies) {
       record("maintenance-complete", { safety: c.maintenance.safety });
     }
     removeOwnedRun(directory, c.staging_root, identity);
-    check(read(lock).run_id === id, "lock_identity_mismatch");
-    fs.unlinkSync(lock);
+    releaseLock();
     record("complete", { snapshot_id: finalId, root_id: created.rootEntry.obj, staging_removed: true });
     return {
       status: "verified",
@@ -550,8 +566,14 @@ export async function runBackup(c, dependencies) {
     record("attention-required", {
       reason,
       ...(error instanceof BackupServiceError ? { service_outcomes: error.outcomes } : {}),
-      action: "reconcile_service_repository_and_staging_before_retry",
+      action: mutationStarted
+        ? "reconcile_service_repository_and_staging_before_retry"
+        : "correct_early_failure_before_retry",
     });
+    if (!mutationStarted) {
+      releaseLock();
+      throw new Error("backup_not_completed_staging_retained_lock_released");
+    }
     throw new Error("backup_not_completed_staging_and_lock_retained");
   }
 }
