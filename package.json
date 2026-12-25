@@ -12,6 +12,7 @@
     "THIRD_PARTY.md",
     "CHANGELOG.md",
     "!plugins/literature-scout/pocketbase-pilot/scripts/kopia-*",
+    "!plugins/literature-scout/skills/discovery-intake/scripts/onepassword-reader*.mjs",
     "!**/workflow-settings.json",
     "!**/*.local.json",
     "!**/pb_data/**",

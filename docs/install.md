@@ -14,8 +14,8 @@ Seed searches, topic searches and Zotero filing do not need the optional [Pocket
 
 ## Requirements
 
-Use Node.js 22.18+ (24.2+ on Node 24). Public topic searches also need Python 3.11+ and uv. See [limitations](../README.md#limitations) for tested platforms.
+Use Node.js 22.18 or later. Public topic searches also use Python 3.11 or later. See [limitations](../README.md#limitations) for tested platforms.
 
 ## Check a source checkout
 
-From the repository root, run `npm ci --ignore-scripts`, `npm run format:check`, `npm test` and `npm run test:python`. See the [full verification instructions](../plugins/literature-scout/pocketbase-pilot/REPRODUCING.md#tests-and-acceptance) for the optional service and browser checks.
+From the repository root, run `npm ci --ignore-scripts`, `npm run format:check`, `npm test` and `npm run test:python` (`format:check` and `test:python` use `uv`). See the [standard verification instructions](../plugins/literature-scout/pocketbase-pilot/REPRODUCING.md#tests-and-acceptance) for the optional service and browser checks.

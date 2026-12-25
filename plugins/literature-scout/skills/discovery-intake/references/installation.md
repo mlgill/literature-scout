@@ -18,7 +18,7 @@ For PocketBase, set `workflow_state.storage.credentials` to `"environment"` as i
 
 A client of the optional service needs Node.js 22.18 or later, the discovery skill and network access to the service.
 
-To upgrade an existing client, pass its current settings file to the installer below unchanged. For a new computer, start from `workflow-settings.example.json` and set every field; its loopback URL and its placeholder paths must all be replaced. Keep the settings and state outside Git.
+To upgrade an existing client, check its settings against the example before installing. For a new computer, start from `workflow-settings.example.json` and set every field; its loopback URL and its placeholder paths must all be replaced. Keep the settings and state outside Git.
 
 After installation, run the remote-client check:
 
@@ -36,15 +36,7 @@ From the checkout root, install with four absolute paths:
 node plugins/literature-scout/scripts/install-discovery-skill.mjs SOURCE_SKILL_DIRECTORY INSTALLED_SKILL_DIRECTORY EXISTING_REVIEWED_SETTINGS_FILE NEW_PREVIOUS_INSTALL_BACKUP
 ```
 
-The backup path must not exist yet, and its parent directory must already exist, be owned by you, and grant no access to group or others (mode 700). The installer creates neither; it stops with `backup_parent_directory_missing` or `backup_parent_directory_not_private` before changing anything. Create the parent once, for example:
-
-```text
-mkdir -m 700 /ABSOLUTE/PATH/TO/discovery-skill-backups
-```
-
-Then pass a new path inside it, such as `/ABSOLUTE/PATH/TO/discovery-skill-backups/2026-01-15`, as the backup argument. The parent of `INSTALLED_SKILL_DIRECTORY` must also exist (`install_parent_directory_missing`) and must be owned by you and not writable by group or others (`owned_install_parent_required`).
-
-Upgrading a settings file from 0.1.1: add `"seed_tag": null` to every entry of `composition.collector.topics`, or a tag name for a topic that should take its recommendation seeds from a tag, in which case that topic's `list` must be `null`. Until then the check reports `topic_seed_tag_missing` with each topic's setting path.
+Use an existing install directory parent that you own and only you can write to. For an upgrade, choose a new backup path under a parent with the same permissions. If the old installation is readable by others, use a private backup folder (mode 700). The installer keeps the backup private.
 
 To check a full coordinator settings file without installing anything, run `node scripts/check-settings.mjs ABSOLUTE_SETTINGS_FILE` from this skill's directory. It applies the same check as the installer and the remote-client check (schema, placeholders, storage backend and topic vocabulary), prints one JSON line on success or one line per kind of problem naming each setting, and reads no credential and contacts nothing.
 
@@ -55,8 +47,8 @@ The installer verifies source hashes and settings, preserves an existing install
 ```text
 node --test plugins/literature-scout/skills/discovery-intake/scripts/*.test.mjs
 node --test plugins/literature-scout/scripts/save-intake-baseline.test.mjs plugins/literature-scout/scripts/install-discovery-skill.test.mjs plugins/literature-scout/scripts/portable-client.test.mjs
-uv run plugins/literature-scout/scripts/test-discovery-rank.py
-uv run plugins/literature-scout/scripts/test-discovery-feeds.py
+python3 plugins/literature-scout/scripts/test-discovery-rank.py
+python3 plugins/literature-scout/scripts/test-discovery-feeds.py
 ```
 
-The last suite preserves the historical feed collector; passing it does not activate feed discovery. For the full verification gate (including the optional service and browser tests), see [Tests and acceptance](../../../pocketbase-pilot/REPRODUCING.md#tests-and-acceptance). No test requires production credentials, purchases, or live library writes.
+The last suite preserves the historical feed collector; passing it does not activate feed discovery. For standard verification (including the optional service and browser tests), see [Tests and acceptance](../../../pocketbase-pilot/REPRODUCING.md#tests-and-acceptance). No test requires production credentials, purchases, or live library writes.

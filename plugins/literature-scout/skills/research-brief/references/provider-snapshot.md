@@ -2,7 +2,7 @@
 
 ## Direct Zotero brief
 
-Run from this skill directory on the same computer as Zotero with a local [Zotero MCP](https://github.com/mlgill/zotero-mcp) setup at `~/.local/share/zotero-mcp/reader.cjs`. Scout starts it with `/usr/local/bin/node` when that exists, otherwise with the Node running the command.
+Run from this skill directory on the same computer as Zotero with a local [Zotero MCP](https://github.com/mlgill/zotero-mcp) setup at `~/.local/share/zotero-mcp/reader.cjs`. Scout launches the reader with the same Node.js executable it uses for the brief.
 
 If you already have an installed `reader.cjs` launcher, keep it as is. Otherwise create `~/.local/share/zotero-mcp/reader.cjs` to launch `zotero-mcp/server.mjs` directly from a checkout with its locked npm dependencies installed (see the [Zotero MCP](https://github.com/mlgill/zotero-mcp) setup), keeping the server path and profile fixed outside model input:
 

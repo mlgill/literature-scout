@@ -7,9 +7,7 @@ const check = (ok, code) => {
   if (!ok) throw new Error(code);
 };
 const literal = (value) => (input) => input === value;
-const reference = (input) => typeof input === "string" && /^[a-z0-9]{26}$/.test(input);
 const absolute = (input) => typeof input === "string" && path.isAbsolute(input) && path.normalize(input) === input;
-const text = (input) => typeof input === "string" && input.trim().length > 0;
 const origin = (input) => {
   try {
     const u = new URL(input);
@@ -64,14 +62,6 @@ const provisionFields = {
   tailnet_url: (url) => url === null || (origin(url) && url.startsWith("https://")),
 };
 const environmentProvision = object({ ...provisionFields, credentials: literal("environment") });
-const provisionSchema = object({
-  ...provisionFields,
-  tailnet_url: origin,
-  vault_id: reference,
-  admin_item_id: reference,
-  op_binary: absolute,
-  workflow_title: text,
-});
 function noSecretMaterial(value) {
   if (typeof value === "string")
     return !/(?:ops_|Bearer\s|-----BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.)/.test(value);
@@ -83,7 +73,7 @@ export function validateMachineConfig(config) {
     object({
       workflow: workflowSchema,
       deployment: deploymentSchema,
-      provision: (p) => environmentProvision(p) || provisionSchema(p),
+      provision: environmentProvision,
     })(config),
     "unexpected_or_invalid_config_field",
   );
@@ -97,14 +87,6 @@ export function validateMachineConfig(config) {
   check(
     d.origins.includes(p.base_url) && (p.tailnet_url === null || d.origins.includes(p.tailnet_url)),
     "config_origin_drift",
-  );
-  check(
-    p.credentials === "environment"
-      ? w.workflow_state.storage.credentials === "environment"
-      : w.workflow_state.storage.onepassword_vault_id === p.vault_id &&
-          (!w.scite_recommendations || w.scite_recommendations.onepassword_vault_id === p.vault_id) &&
-          w.credential_reader?.op_binary === p.op_binary,
-    "config_credential_reference_drift",
   );
   check(
     d.settings === path.join(d.skill_directory, "workflow-settings.json") &&

@@ -33,10 +33,12 @@ test("fresh install then upgrade retains exact old code and private configuratio
   fs.writeFileSync(path.join(f.source, "sample.csv"), "a,b");
   installSkill(f.source, f.dest, f.settings, f.backup);
   assert.equal(fs.existsSync(f.backup), false);
+  fs.chmodSync(f.root, 0o755);
   fs.writeFileSync(path.join(f.source, "SKILL.md"), "updated skill");
   fs.rmSync(path.join(f.source, "sample.csv"));
   const result = installSkill(f.source, f.dest, path.join(f.dest, "workflow-settings.json"), f.backup);
   assert.equal(result.status, "verified");
+  assert.equal(fs.statSync(f.backup).mode & 0o077, 0);
   assert.equal(fs.readFileSync(path.join(f.backup, "SKILL.md"), "utf8"), "synthetic skill");
   assert.equal(fs.readFileSync(path.join(f.backup, "sample.csv"), "utf8"), "a,b");
   assert.equal(fs.readFileSync(path.join(f.dest, "SKILL.md"), "utf8"), "updated skill");

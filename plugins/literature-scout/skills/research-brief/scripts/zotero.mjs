@@ -2,7 +2,7 @@
 // running server. No model-supplied executable, file path, key or URL is opened.
 import { homedir } from "node:os";
 import { join, dirname, resolve } from "node:path";
-import { existsSync, lstatSync, realpathSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { parseArgs, isDeepStrictEqual } from "node:util";
@@ -507,10 +507,7 @@ export async function withLocalSession(intake, stage, run) {
     if (!child) {
       stage("reader-launch");
       const reader = join(homedir(), ".local/share/zotero-mcp/reader.cjs");
-      // The reader's usual runtime when installed there, otherwise the Node running Scout.
-      const usual = "/usr/local/bin/node";
-      const node = existsSync(usual) ? usual : process.execPath;
-      child = spawn("/usr/bin/env", ["-i", node, reader], {
+      child = spawn(process.execPath, [reader], {
         env: {},
         stdio: ["pipe", "pipe", "ignore"],
       });

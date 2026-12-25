@@ -25,11 +25,8 @@ function fixture(t) {
 }
 const provision = {
   schema_version: 1,
-  vault_id: "a".repeat(26),
-  admin_item_id: "b".repeat(26),
-  op_binary: "/test/op",
+  credentials: "environment",
   email: "admin@example.test",
-  workflow_title: "Fixture",
   base_url: "http://127.0.0.1:8091",
   tailnet_url: null,
 };
@@ -42,19 +39,8 @@ test("provisioning refuses a non-loopback target, so the admin password cannot l
 test("provisioning refuses to hand the administrator login to the workflow", (t) => {
   const root = fixture(t);
   const file = path.join(root, "provision.json");
-  const config = { ...provision, op_binary: path.join(root, "op"), workflow_title: "Administrator" };
-  fs.writeFileSync(file, JSON.stringify(config));
-  const login = {
-    id: config.admin_item_id,
-    vault: { id: config.vault_id },
-    title: config.workflow_title,
-    category: "LOGIN",
-    fields: [
-      { purpose: "USERNAME", value: config.email },
-      { purpose: "PASSWORD", value: "fixture".repeat(6) },
-    ],
-  };
-  fs.writeFileSync(config.op_binary, "#!/bin/sh\necho '" + JSON.stringify(login) + "'\n", { mode: 0o700 });
+  fs.writeFileSync(file, JSON.stringify(provision));
+  const shared = "fixture".repeat(6);
   const result = spawnSync(
     process.execPath,
     [
@@ -64,10 +50,10 @@ test("provisioning refuses to hand the administrator login to the workflow", (t)
       "provision-local",
       file,
     ],
-    { encoding: "utf8" },
+    { encoding: "utf8", env: { SCOUT_POCKETBASE_ADMIN_PASSWORD: shared, SCOUT_POCKETBASE_PASSWORD: shared } },
   );
   assert.equal(result.status, 1, "refuse before using the shared login");
-  assert.match(result.stderr, /separate_workflow_login_required/);
+  assert.match(result.stderr, /separate_workflow_password_required/);
   assert.equal(result.stdout, "");
 });
 const binary = process.env.READCUBE_TEST_POCKETBASE_BINARY;
@@ -121,24 +107,11 @@ test(
       !fs.existsSync(path.join(c.migrations, "1700000002_export_snapshot.js")),
       "No export side effects at startup",
     );
-    const p = { ...provision, op_binary: "/synthetic/op", base_url: "http://127.0.0.1:18091" };
+    const p = { ...provision, base_url: "http://127.0.0.1:18091" };
     fs.writeFileSync(c.provision, JSON.stringify(p));
     const password = "synthetic-not-a-real-secret-".repeat(2);
     let migrationInput;
     const run = (exe, args, options) => {
-      if (exe === "/synthetic/op")
-        return {
-          status: 0,
-          stdout: JSON.stringify({
-            id: p.admin_item_id,
-            vault: { id: p.vault_id },
-            category: "LOGIN",
-            fields: [
-              { purpose: "USERNAME", value: p.email },
-              { purpose: "PASSWORD", value: password },
-            ],
-          }),
-        };
       migrationInput = options.input;
       assert.ok(!JSON.stringify(args).includes(password));
       assert.ok(!JSON.stringify(options.env).includes(password));
@@ -146,9 +119,9 @@ test(
       assert.equal(result.status, 0, (result.stdout + "\n" + result.stderr).replaceAll(password, "[synthetic secret]"));
       return result;
     };
-    assert.equal(bootstrapAdmin(c, p, run).status, "bootstrap_migration_completed");
+    assert.equal(bootstrapAdmin(c, p, run, password).status, "bootstrap_migration_completed");
     assert.equal(JSON.parse(migrationInput).password, password);
-    assert.throws(() => bootstrapAdmin(c, p, run), /already_present/);
+    assert.throws(() => bootstrapAdmin(c, p, run, password), /already_present/);
     const backup = path.join(root, "backup");
     assert.throws(() => backupStopped({ ...c, additional_state: [] }, backup), /unique_backup_mapping/);
     const alias = path.join(root, "alias");

@@ -110,7 +110,6 @@ export function validateComposition(settings) {
 
 const literal = (value) => (input) => input === value;
 const oneOf = (values) => (input) => values.includes(input);
-const reference = (input) => typeof input === "string" && /^[a-z0-9]{26}$/.test(input);
 const absolute = (input) => typeof input === "string" && path.isAbsolute(input) && path.normalize(input) === input;
 const origin = (input) => {
   try {
@@ -132,7 +131,7 @@ const problems = (valid, input, at) => {
   return Array.isArray(result) ? result : result ? [] : [at];
 };
 const fields =
-  (validators, optional = []) =>
+  (validators) =>
   (input, at = "") =>
     !object(input)
       ? [at]
@@ -141,11 +140,7 @@ const fields =
             .filter((key) => !Object.hasOwn(validators, key))
             .map((key) => join(at, key)),
           ...Object.entries(validators).flatMap(([key, valid]) =>
-            Object.hasOwn(input, key)
-              ? problems(valid, input[key], join(at, key))
-              : optional.includes(key)
-                ? []
-                : [join(at, key)],
+            Object.hasOwn(input, key) ? problems(valid, input[key], join(at, key)) : [join(at, key)],
           ),
         ];
 const array = (valid) => (input) => Array.isArray(input) && input.length > 0 && input.every(valid);
@@ -175,58 +170,37 @@ const connection = {
   auth_collection: literal("discovery_workflows"),
 };
 const environmentStorage = fields({ ...connection, credentials: literal("environment") });
-const pocketbaseStorage = fields({
-  ...connection,
-  onepassword_vault_id: reference,
-  onepassword_item_id: reference,
-  identity_field: literal("username"),
-  password_field: literal("password"),
+const workflowSchema = fields({
+  after_screening: oneOf(["screen", "zotero", "readcube"]),
+  schema_version: literal(1),
+  topic_vocabulary_path: text,
+  composition,
+  discovery: fields({ lookback_months: positive }),
+  downloads: fields({
+    history: absolute,
+    allowed_methods: array(oneOf(["direct", "playwright-headless", "playwright-visible", "desktop"])),
+    desktop_requires_explicit_request: bool,
+    desktop_policy: literal("last_resort_for_authorized_paper_downloads"),
+  }),
+  workflow_state: fields({
+    storage: (input, at) =>
+      object(input) && input.backend === "files" ? filesStorage(input, at) : environmentStorage(input, at),
+    profile: absolute,
+    history: absolute,
+    runs: absolute,
+    accepted_baseline: absolute,
+  }),
+  intake: fields({
+    import_relevant_open_access_on_requested_run: bool,
+    attach_available_open_access_documents: bool,
+    non_open_access_mode: literal("bibliographic_only_no_purchase"),
+  }),
+  acquisition: fields({
+    provider: literal("article-galaxy"),
+    allow_paid_acquisition: bool,
+    require_purchase_confirmation: bool,
+  }),
 });
-const workflowSchema = fields(
-  {
-    after_screening: oneOf(["screen", "zotero", "readcube"]),
-    schema_version: literal(1),
-    topic_vocabulary_path: text,
-    composition,
-    discovery: fields({ lookback_months: positive }),
-    downloads: fields({
-      history: absolute,
-      allowed_methods: array(oneOf(["direct", "playwright-headless", "playwright-visible", "desktop"])),
-      desktop_requires_explicit_request: bool,
-      desktop_policy: literal("last_resort_for_authorized_paper_downloads"),
-    }),
-    workflow_state: fields({
-      storage: (input, at) =>
-        object(input) && input.backend === "files"
-          ? filesStorage(input, at)
-          : input?.credentials === "environment"
-            ? environmentStorage(input, at)
-            : pocketbaseStorage(input, at),
-      profile: absolute,
-      history: absolute,
-      runs: absolute,
-      accepted_baseline: absolute,
-    }),
-    intake: fields({
-      import_relevant_open_access_on_requested_run: bool,
-      attach_available_open_access_documents: bool,
-      non_open_access_mode: literal("bibliographic_only_no_purchase"),
-    }),
-    scite_recommendations: fields({
-      onepassword_vault_id: reference,
-      onepassword_item_id: reference,
-      credential_field: literal("credential"),
-      required_title_capability: literal("Recommend"),
-    }),
-    acquisition: fields({
-      provider: literal("article-galaxy"),
-      allow_paid_acquisition: bool,
-      require_purchase_confirmation: bool,
-    }),
-    credential_reader: fields({ op_binary: absolute, security_binary: absolute, keychain_service: text }),
-  },
-  ["scite_recommendations", "credential_reader"],
-);
 // Template values from workflow-settings.example.json that a user must replace. Report every one by setting path.
 const placeholder = /REPLACE_WITH|ABSOLUTE_PRIVATE_STATE/;
 export function unreplacedPlaceholders(value, prefix = "") {
@@ -243,12 +217,6 @@ export function settingsProblems(settings) {
   const left = unreplacedPlaceholders(settings),
     invalid = workflowSchema({ after_screening: "screen", ...settings }).filter((setting) => !left.includes(setting)),
     seeds = topicSeedProblems(settings.composition);
-  const storage = settings.workflow_state?.storage;
-  if (
-    !Object.hasOwn(settings, "credential_reader") &&
-    (settings.scite_recommendations || (storage?.backend === "pocketbase" && storage.credentials !== "environment"))
-  )
-    invalid.push("credential_reader");
   return [
     ["placeholder_not_replaced", left],
     ["topic_seed_tag_missing", seeds.missing],

@@ -12,10 +12,7 @@ const config = {
   backend: "pocketbase",
   base_url: "http://127.0.0.1:8091",
   auth_collection: "discovery_workflows",
-  onepassword_vault_id: "test_vault",
-  onepassword_item_id: "test_item",
-  identity_field: "username",
-  password_field: "password",
+  credentials: "environment",
 };
 const settings = {
   ...JSON.parse(fs.readFileSync(new URL("../workflow-settings.example.json", import.meta.url), "utf8")),
@@ -111,7 +108,7 @@ test("storage settings refuse plain http to a non-loopback host and superuser si
   for (const changes of [
     { base_url: "http://10.0.0.2:8091" },
     { auth_collection: "_superusers" },
-    { password_field: undefined },
+    { credentials: undefined },
   ])
     assert.throws(() => validateStorage({ workflow_state: { storage: { ...config, ...changes } } }));
 });

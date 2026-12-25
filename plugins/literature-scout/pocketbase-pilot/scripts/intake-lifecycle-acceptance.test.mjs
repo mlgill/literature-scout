@@ -125,10 +125,7 @@ async function fixture(t) {
     backend: "pocketbase",
     base_url: `http://127.0.0.1:${port}`,
     auth_collection: "discovery_workflows",
-    onepassword_vault_id: "fixture",
-    onepassword_item_id: "fixture",
-    identity_field: "username",
-    password_field: "password",
+    credentials: "environment",
   };
   const policy = JSON.parse(fs.readFileSync(path.join(source, "../workflow-settings.example.json"), "utf8"));
   const settings = { ...policy, workflow_state: { storage: config } };

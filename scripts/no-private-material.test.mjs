@@ -15,7 +15,7 @@ const EMAIL = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z
 // Tailscale MagicDNS names end in .ts.net. Examples use the reserved .example top-level domain instead (RFC 2606).
 const TAILNET_HOST = /\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ts\.net\b/gi;
 const IPV4 = /(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.]*\d)/g;
-// 1Password vault and item IDs are 26 lowercase letters and digits (see the settings validator). Requiring at least
+// 1Password vault and item IDs are 26 lowercase letters and digits. Requiring at least
 // one digit and one letter, and no adjacent identifier character, keeps ordinary words and longer hashes from matching.
 // op:// secret references name a vault and an item directly.
 const ITEM_ID = /(?<![A-Za-z0-9_])(?=[a-z0-9]*[0-9])(?=[a-z0-9]*[a-z])[a-z0-9]{26}(?![A-Za-z0-9_])/g;

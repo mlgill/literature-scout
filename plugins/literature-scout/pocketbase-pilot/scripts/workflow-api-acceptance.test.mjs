@@ -649,10 +649,7 @@ test("real PocketBase adapter reconciliation, fail-closed access and file-backen
     backend: "pocketbase",
     base_url: f.base,
     auth_collection: "discovery_workflows",
-    onepassword_vault_id: "fixture",
-    onepassword_item_id: "fixture",
-    identity_field: "username",
-    password_field: "password",
+    credentials: "environment",
   };
   const credentials = async () => ({ identity: f.identity, password: f.password });
   const store = new PocketBaseStore({ config, credentials, fetch: globalThis.fetch });
@@ -843,7 +840,7 @@ test("real PocketBase adapter reconciliation, fail-closed access and file-backen
 });
 
 test(
-  "a new service accepts its first workflow login and snapshot without a vault or prior history",
+  "a new service rejects invalid sign-ins and returns the first verified snapshot to an installed client",
   pocketbase,
   async (t) => {
     const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "scout-")));
@@ -877,7 +874,7 @@ test(
       assert(!fs.existsSync(path.join(config.migrations, "1700000004_create_local_superuser.js")));
     }
     const mixed = path.join(home, "mixed.json");
-    write(mixed, JSON.stringify({ ...JSON.parse(fs.readFileSync(account)), vault_id: "a".repeat(26) }));
+    write(mixed, JSON.stringify({ ...JSON.parse(fs.readFileSync(account)), password: "inline" }));
     run("bootstrap-admin.mjs", [file, mixed], admin, 1);
     run("bootstrap-admin.mjs", [file, account], admin);
     const { serviceArgs } = await import("./deployment.mjs");
@@ -917,7 +914,7 @@ test(
       run("../../scripts/install-discovery-skill.mjs", [skill, target, settings, path.join(home, "previous")], {});
       const command = path.join(target, "scripts/workflow-state.mjs");
       const confusing = path.join(home, "ambiguous.json");
-      template.workflow_state.storage.onepassword_item_id = "a".repeat(26);
+      template.workflow_state.storage.password = "inline";
       write(confusing, JSON.stringify(template));
       for (const bad of [
         {},

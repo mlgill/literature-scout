@@ -24,21 +24,22 @@ export function installSkill(source, destination, settingsPath, backup) {
       backup !== destination,
     "independent_install_paths_required",
   );
-  check(!fs.existsSync(backup), "backup_must_be_new");
-  // The backup's parent must already exist, owned by this user with no group or other access.
-  // The installer does not create it: like the other scripts here, it never creates a parent directory.
-  check(fs.existsSync(path.dirname(backup)), "backup_parent_directory_missing");
-  try {
-    privateDirectory(path.dirname(backup));
-  } catch {
-    throw new Error("backup_parent_directory_not_private");
+  const existed = fs.existsSync(destination);
+  function checkParent(target, kind) {
+    const parent = fs.lstatSync(path.dirname(target), { throwIfNoEntry: false });
+    check(parent, kind + "_parent_directory_missing");
+    check(
+      parent.isDirectory() && parent.uid === process.getuid() && (parent.mode & 0o022) === 0,
+      "owned_" + kind + "_parent_required",
+    );
   }
-  check(fs.existsSync(path.dirname(destination)), "install_parent_directory_missing");
-  const parent = fs.lstatSync(path.dirname(destination));
-  check(
-    parent.isDirectory() && !parent.isSymbolicLink() && parent.uid === process.getuid() && (parent.mode & 0o022) === 0,
-    "owned_install_parent_required",
-  );
+  checkParent(destination, "install");
+  if (existed) {
+    check(!fs.lstatSync(backup, { throwIfNoEntry: false }), "backup_must_be_new");
+    checkParent(backup, "backup");
+    // An older, readable installation must stay behind a private parent until secured.
+    if (fs.lstatSync(destination).mode & 0o077) privateDirectory(path.dirname(backup));
+  }
   const settingsBytes = fs.readFileSync(settingsPath),
     settings = JSON.parse(settingsBytes);
   checkWorkflowSettings(settings, source); // The same check as scripts/check-settings.mjs and the remote-client check.
@@ -47,7 +48,6 @@ export function installSkill(source, destination, settingsPath, backup) {
     sources.some((f) => f.path === "SKILL.md") && !sources.some((f) => f.path === "workflow-settings.json"),
     "source_skill_with_no_private_settings_required",
   );
-  const existed = fs.existsSync(destination);
   if (existed) {
     const existing = inventory(destination);
     const allowed = new Set([...sources.map((f) => f.path), "workflow-settings.json", "installation-manifest.json"]);

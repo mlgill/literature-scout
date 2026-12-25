@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// Read-only check of a complete workflow settings file: schema, placeholders, storage, the topic vocabulary and the
-// credential reader's executables. The installer and the remote-client check call the same function. It never runs
-// those executables, reads a credential or makes a network request.
+// Offline validation shared by the installer and remote client.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -10,13 +8,6 @@ import { loadTopicVocabulary } from "./topic-vocabulary.mjs";
 
 const check = (ok, code) => {
   if (!ok) throw new Error(code);
-};
-const executable = (file) => {
-  try {
-    return fs.statSync(file).isFile() && (fs.accessSync(file, fs.constants.X_OK), true);
-  } catch {
-    return false;
-  }
 };
 // skillDirectory roots a relative topic_vocabulary_path, as the installed skill does.
 export function workflowSettingsProblems(settings, skillDirectory) {
@@ -31,13 +22,6 @@ export function workflowSettingsProblems(settings, skillDirectory) {
       list.push(["topic_vocabulary_unreadable", ["topic_vocabulary_path"]]);
     }
   }
-  const binaries =
-    !settings.credential_reader || named.has("credential_reader")
-      ? []
-      : ["op_binary", "security_binary"]
-          .filter((key) => !named.has(`credential_reader.${key}`) && !executable(settings.credential_reader[key]))
-          .map((key) => `credential_reader.${key}`);
-  if (binaries.length) list.push(["credential_executable_unavailable", binaries]);
   return list;
 }
 export function checkWorkflowSettings(settings, skillDirectory) {
