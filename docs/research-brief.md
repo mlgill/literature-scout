@@ -4,7 +4,7 @@ Use the [research brief skill](../plugins/literature-scout/skills/research-brief
 
 The skill's [contract and CLI guide](../plugins/literature-scout/skills/research-brief/references/contract-and-cli.md) documents the JSON schema and offline commands. Its [source workflow](../plugins/literature-scout/skills/research-brief/references/source-workflow.md) maps records, ordinary lists, smart lists and all/any tag filters to provider APIs, and the [evidence guide](../plugins/literature-scout/skills/research-brief/references/evidence-and-synthesis.md) covers version checks, broader claims, concrete examples, paper-specific findings and limitations, conflicting evidence and bounded coverage.
 
-The local script only validates and renders supplied JSON. Your agent handles interpreting the request, selecting sources, gathering evidence and making scientific judgments. Passing schema validation or rendering HTML does not verify source authenticity or factual support.
+The offline example commands below only validate and render supplied JSON. Your agent handles interpreting the request, selecting sources, gathering evidence and making scientific judgments. Passing schema validation or rendering HTML does not verify source authenticity or factual support.
 
 To render the bundled synthetic example from the repository root:
 
