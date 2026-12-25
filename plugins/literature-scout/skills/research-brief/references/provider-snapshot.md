@@ -2,7 +2,7 @@
 
 ## Direct Zotero brief
 
-Run from this skill directory on a macOS or Linux host with a local [Zotero MCP](https://github.com/mlgill/zotero-mcp) setup at `~/.local/share/zotero-mcp/reader.cjs`. Scout starts it with `/usr/local/bin/node` when that exists, otherwise with the Node running the command.
+Run from this skill directory on the same computer as Zotero with a local [Zotero MCP](https://github.com/mlgill/zotero-mcp) setup at `~/.local/share/zotero-mcp/reader.cjs`. Scout starts it with `/usr/local/bin/node` when that exists, otherwise with the Node running the command.
 
 If you already have an installed `reader.cjs` launcher, keep it as is. Otherwise create `~/.local/share/zotero-mcp/reader.cjs` to launch `zotero-mcp/server.mjs` directly from a checkout with its locked npm dependencies installed (see the [Zotero MCP](https://github.com/mlgill/zotero-mcp) setup), keeping the server path and profile fixed outside model input:
 
@@ -27,7 +27,7 @@ child.on("exit", (code, signal) => {
 });
 ```
 
-Replace `/path/to/zotero-mcp/server.mjs`, `SERVER_ID` (your actual configured Zotero server ID, not an arbitrary connection identifier) and `/path/to/Zotero/storage` (`536870912` is the 512 MiB PDF size limit). On macOS only, add `"--agent-writes", "/absolute/path/to/.local/state/zotero-reviewed"` (expanded to the owner-only absolute path, not a literal `~`) if you also enable reviewed Zotero filing; `--agent-writes` uses macOS native approval dialogs and checks, and every write still requires native approval. Read-only brief commands work on macOS or Linux with or without `--agent-writes` and never call write tools.
+Replace `/path/to/zotero-mcp/server.mjs`, `SERVER_ID` (your actual configured Zotero server ID, not an arbitrary connection identifier) and `/path/to/Zotero/storage` (`536870912` is the 512 MiB PDF size limit). On macOS only, add `"--agent-writes", "/absolute/path/to/.local/state/zotero-reviewed"` (expanded to the owner-only absolute path, not a literal `~`) if you also enable reviewed Zotero filing; `--agent-writes` uses macOS native approval dialogs and checks, and every write still requires native approval. Read-only brief commands work with or without `--agent-writes` and never call write tools.
 
 Only `--record` and `--filter` may repeat. Wait for completion or cancel manually. Give `--out` a new absolute path in an existing directory outside any Git worktree. Scout creates the output directory readable by its owner only and refuses an existing path. Choose a location that is not synced if the papers should stay on this machine. Only the explicit `zotero` command launches the reader. It does not register, install, or activate a server elsewhere.
 

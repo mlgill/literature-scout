@@ -1,12 +1,12 @@
 # From a shelf to a brief
 
-Zotero is the default for new workflows. Choose the library and records explicitly. Keep existing provider choices and permissions. For the optional ReadCube integration, see its [setup guide](readcube.md).
+Choose the library and records explicitly. Keep existing provider choices and permissions. For the optional ReadCube integration, see its [setup guide](readcube.md).
 
 Suppose you want a brief on two papers from a collection. Give the host the **two keys** if you mean those papers, or the **collection key** if you mean every direct member. A search or the highlighted rows in a desktop window cannot substitute for either choice.
 
 ## Bind the selection
 
-Use a local provider connection running on the same macOS or Linux machine as the library. Keep captures outside the checkout. Do not paste private records into a remote model.
+Run the provider on the same machine as the library. See [tested platforms](install.md#operating-systems). Keep captures outside the checkout. Do not paste private records into a remote model.
 
 For Zotero, use Zotero 10+ with local application access enabled. This exposes reads to processes on the same machine through port 23119 on loopback. See the [official local API](https://www.zotero.org/support/dev/web_api/v3/local_api). No login, web key or new storage provider is needed.
 
@@ -16,7 +16,7 @@ Launch the local MCP server through the host's stdio transport. Replace the synt
 {"command":"node","args":["/opt/tools/zotero-mcp/server.mjs","--local-read","SERVERID"]}
 ```
 
-To read local PDFs and paper details directly, add `--pdf-root /path/to/Zotero/storage 536870912 --papers` (536870912 is the 512 MiB file size limit). On macOS only, to enable reviewed writes, add `--agent-writes /path/to/journal` with the expanded owner-only absolute journal directory (not a literal `~`); each write requires macOS native approval. Read-only snapshot and brief commands work on macOS or Linux with or without `--agent-writes` and never invoke write tools.
+To read local PDFs and paper details directly, add `--pdf-root /path/to/Zotero/storage 536870912 --papers` (536870912 is the 512 MiB file size limit). On macOS only, to enable reviewed writes, add `--agent-writes /absolute/path/to/.local/state/zotero-reviewed` with the expanded owner-only absolute journal directory (not a literal `~`); each write requires macOS native approval. Read-only snapshot and brief commands work with or without `--agent-writes` and never invoke write tools.
 
 Before capture, bind the request to a provider, connection, library and observation window using the [snapshot recipe](../plugins/literature-scout/skills/research-brief/references/provider-snapshot.md). Call `library_capabilities` with `{}`. Require contract 1, `zotero`, your connection, `users/0` and the requested operation. Then call `library_snapshot` with the synthetic example below.
 

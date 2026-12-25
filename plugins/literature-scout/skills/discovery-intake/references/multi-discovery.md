@@ -31,7 +31,7 @@ Replace illustrative values with reviewed inputs and the requested inclusive UTC
 
 ## Run from the plugin directory
 
-Use a fresh, owner-only RUN directory outside version control. The agent operates the commands. The owner need not type a digest.
+Use a fresh, owner-only RUN directory outside version control. For example, use the path printed by `mktemp -d "$HOME/scout-run.XXXXXXXX"`. The agent operates the commands. The owner need not type a digest.
 
 ```sh
 node scripts/multi-discovery.mjs preview CONFIG RUN
