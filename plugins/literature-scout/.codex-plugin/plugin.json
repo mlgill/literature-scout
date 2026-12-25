@@ -2,7 +2,7 @@
   "name": "literature-scout",
   "version": "0.3.12",
   "license": "CC-BY-NC-SA-4.0",
-  "description": "Screen papers, check bibliographic metadata and write evidence briefs.",
+  "description": "Find and screen papers, file to Zotero, check metadata and write evidence briefs.",
   "author": {
     "name": "Michelle Gill",
     "url": "https://github.com/mlgill"
@@ -12,8 +12,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Literature Scout",
-    "shortDescription": "Screen new papers, write evidence briefs, repair metadata.",
-    "longDescription": "Screen papers and trace claims to evidence. Select Zotero items or a collection through an authorized local connection. Review proposed metadata changes before approving any edits.",
+    "shortDescription": "Find and screen papers, file to Zotero, check metadata and build briefs.",
+    "longDescription": "Find and screen papers from seed papers or public topics, check Zotero for duplicates and file selected records with review. Optionally check bibliographic metadata or build printable evidence briefs from Zotero items or collections.",
     "developerName": "Michelle Gill",
     "category": "Research",
     "capabilities": ["Read", "Write"],

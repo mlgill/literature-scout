@@ -19,7 +19,7 @@ Scout finds candidates in two ways:
 - **From papers you know:** Use [seed papers or a ResearchRabbit export](plugins/literature-scout/skills/discovery-intake/references/multi-discovery.md). Scout reads ResearchRabbit exports locally and, separately, sends the seed identifiers you approve to Semantic Scholar for recommendations. It groups matching results, notes where each came from and flags conflicting versions.
 - **From a research topic:** Run a [public topic search](plugins/literature-scout/skills/discovery-intake/references/public-discovery.md) across Crossref, OpenAlex and arXiv after previewing the query.
 
-When you choose papers to keep, Scout checks your Zotero library by title, DOI or URL for possible duplicates, then [saves each record to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md) one at a time. For each item, Scout proposes your chosen reading-list tag, topic tags only when the title or abstract supports them, and an existing collection only when you ask. Review each proposed change. Saving adds citation details without downloading PDFs. Only Crossref results carry authors and the journal name into the saved record. For other sources, Scout lists the missing fields and adds them when you ask.
+When you choose papers to keep, Scout checks your Zotero library by title, DOI or URL for possible duplicates, then [saves each record to Zotero](plugins/literature-scout/skills/discovery-intake/references/zotero-filing.md) one at a time. For each item, Scout proposes your chosen reading-list tag, topic tags only when the title or abstract supports them, and an existing collection only when you ask. Review each proposed change. Saving adds citation details without downloading PDFs. Automated discovery handoffs carry structured authors and journal names only when Crossref provides them (preprints have no journal field). For other sources or incomplete records, your agent can note omitted fields and propose a reviewed repair when you ask and verified metadata for that exact version is available.
 
 <a name="try-a-brief"></a>
 For an optional next step with your selected papers, see the [research brief guide](docs/research-brief.md).
@@ -30,7 +30,7 @@ Install the full plugin for Claude Code, Codex or Antigravity with the [install 
 
 ## Limitations
 
-Scout has been tested with a live Zotero library on macOS. The complete filing workflow and Linux checks use fixtures. The current Zotero MCP approval window uses macOS. Scout works with the personal library.
+Live Zotero access has been tested on macOS. The full save cycle and Linux checks use synthetic fixtures. Zotero MCP's current interactive review window uses macOS Swift/AppKit. Scout works with your personal library only.
 
 ## License
 
