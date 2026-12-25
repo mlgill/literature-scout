@@ -4,7 +4,7 @@ The maintained source is `plugins/literature-scout/skills/discovery-intake` in t
 
 ## Settings file
 
-For a plugin install, put your settings in `~/.config/literature-scout/workflow-settings.json`. A standalone installation uses `workflow-settings.json` beside `SKILL.md` first. The environment variable `SCOUT_WORKFLOW_SETTINGS` overrides both paths and must name an absolute file. An invalid override stops the command.
+For a plugin install, put your settings in `~/.config/literature-scout/workflow-settings.json`. A standalone installation uses `workflow-settings.json` beside `SKILL.md` first. The environment variable `SCOUT_WORKFLOW_SETTINGS` overrides both paths and must name an absolute file. An invalid override or conflicting override paths stop the command.
 
 For Zotero use the [filing settings](zotero-filing.md#before-your-first-save). For the full coordinator start from `workflow-settings.example.json` and replace the placeholders.
 

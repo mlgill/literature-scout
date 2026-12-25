@@ -66,6 +66,7 @@ const provisionFields = {
 const environmentProvision = object({ ...provisionFields, credentials: literal("environment") });
 const provisionSchema = object({
   ...provisionFields,
+  tailnet_url: origin,
   vault_id: reference,
   admin_item_id: reference,
   op_binary: absolute,
@@ -102,7 +103,7 @@ export function validateMachineConfig(config) {
       ? w.workflow_state.storage.credentials === "environment"
       : w.workflow_state.storage.onepassword_vault_id === p.vault_id &&
           (!w.scite_recommendations || w.scite_recommendations.onepassword_vault_id === p.vault_id) &&
-          w.credential_reader.op_binary === p.op_binary,
+          w.credential_reader?.op_binary === p.op_binary,
     "config_credential_reference_drift",
   );
   check(

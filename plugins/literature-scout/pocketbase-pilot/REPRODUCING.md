@@ -123,7 +123,7 @@ node plugins/literature-scout/pocketbase-pilot/scripts/build-private-manifest.mj
 node plugins/literature-scout/pocketbase-pilot/scripts/deployment.mjs init-copy ABS_PINNED_BINARY NEW_ABSOLUTE_MANIFEST NEW_ABSOLUTE_DIRECTORY PORT LABEL
 ```
 
-Then finish setup with steps 1 through 5 under [Create a new service](#create-a-new-service).
+Then finish setup with steps 1 through 5 under [Create a new service](#create-a-new-service). Unlike `init-empty`, `init-copy` does not align `skill_directory` and `settings` to `discovery-intake`, so set `skill_directory` to `INSTALLED_DISCOVERY` and `settings` to `INSTALLED_DISCOVERY/workflow-settings.json` in `deployment.json`.
 
 `pb_migrations/1700000002_export_snapshot.js` is an offline inspection export and is not installed in startup migrations. Use stopped backups for recovery.
 
@@ -135,7 +135,7 @@ Then finish setup with steps 1 through 5 under [Create a new service](#create-a-
 
 For quick checks, `npm test` runs the Node test suites (skipping tests that need PocketBase, Playwright's Chromium or macOS when absent) and `npm run test:python` runs both Python suites.
 
-For the complete gate, where any skipped test fails the run:
+For standard verification, where any skipped test fails the run:
 
 ```text
 npm run verify -- ABS_PINNED_BINARY NEW_PRIVATE_VERIFICATION_DIRECTORY

@@ -376,8 +376,11 @@ export function initializeCopy(binary, manifest, destination, port, label) {
     logs: path.join(destination, "logs"),
     working_directory: destination,
     plist: path.join(destination, "launchagent.plist"),
-    settings: path.join(destination, "discovery-intake", "workflow-settings.json"),
-    skill_directory: path.join(destination, "discovery-intake"),
+    settings:
+      manifest === null
+        ? path.join(destination, "discovery-intake", "workflow-settings.json")
+        : path.join(destination, "workflow-settings.json"),
+    skill_directory: path.join(destination, manifest === null ? "discovery-intake" : "skill"),
     provision: path.join(destination, "provision.local.json"),
     uid: process.getuid(),
     port,

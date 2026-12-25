@@ -48,7 +48,10 @@ export function bootstrapAdmin(deployment, provision, run) {
   assertStopped(c);
   const password =
     p.credentials === "environment" ? process.env.SCOUT_POCKETBASE_ADMIN_PASSWORD : vaultPassword(p, run);
-  check(password && password.length >= 32 && Buffer.byteLength(password) <= 72, "admin_password_invalid");
+  check(
+    password && password.length >= 32 && Buffer.byteLength(password) <= 72,
+    p.credentials === "environment" ? "admin_password_invalid" : "admin_vault_fields_invalid",
+  );
   const name = "1700000004_create_local_superuser.js",
     target = path.join(c.migrations, name);
   check(!fs.existsSync(target), "bootstrap_migration_already_present_reconcile_first");

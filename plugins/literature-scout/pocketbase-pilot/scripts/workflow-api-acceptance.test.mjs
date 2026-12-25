@@ -852,12 +852,12 @@ test(
       settings = path.join(home, "client.json");
     const skill = path.join(pilot, "../skills/discovery-intake");
     const env = { PATH: process.env.PATH, HOME: home };
-    const run = (script, args, extra) => {
+    const run = (script, args, extra, expected = 0) => {
       const result = spawnSync(process.execPath, [path.resolve(pilot, "scripts", script), ...args], {
         env: { ...env, ...extra },
         encoding: "utf8",
       });
-      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.status, expected, result.stderr);
     };
     const port = await availablePort();
     const base_url = "http://127.0.0.1:" + port,
@@ -872,6 +872,13 @@ test(
       account,
       JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(pilot, "provision.example.json"))), email, base_url }),
     );
+    for (const password of [undefined, "a".repeat(31), "é".repeat(37)]) {
+      run("bootstrap-admin.mjs", [file, account], { SCOUT_POCKETBASE_ADMIN_PASSWORD: password }, 1);
+      assert(!fs.existsSync(path.join(config.migrations, "1700000004_create_local_superuser.js")));
+    }
+    const mixed = path.join(home, "mixed.json");
+    write(mixed, JSON.stringify({ ...JSON.parse(fs.readFileSync(account)), vault_id: "a".repeat(26) }));
+    run("bootstrap-admin.mjs", [file, mixed], admin, 1);
     run("bootstrap-admin.mjs", [file, account], admin);
     const { serviceArgs } = await import("./deployment.mjs");
     const [exe, ...args] = serviceArgs(config);
@@ -890,6 +897,13 @@ test(
         server.once("error", reject);
         server.once("close", () => reject(new Error("fixture_start_failed")));
       });
+      for (const password of [undefined, "short", admin.SCOUT_POCKETBASE_ADMIN_PASSWORD])
+        run(
+          "provision-workflow-account.mjs",
+          ["provision-local", account],
+          { ...admin, SCOUT_POCKETBASE_PASSWORD: password },
+          1,
+        );
       run("provision-workflow-account.mjs", ["provision-local", account], { ...admin, ...client });
       const template = JSON.parse(
         fs
@@ -898,10 +912,22 @@ test(
       );
       template.workflow_state.storage.base_url = base_url;
       write(settings, JSON.stringify(template));
-      const target = path.join(home, "discovery-intake"),
+      const target = config.skill_directory,
         snapshot = path.join(home, "snapshot.json");
       run("../../scripts/install-discovery-skill.mjs", [skill, target, settings, path.join(home, "previous")], {});
-      run(path.join(target, "scripts/workflow-state.mjs"), ["snapshot", snapshot], client);
+      const command = path.join(target, "scripts/workflow-state.mjs");
+      const confusing = path.join(home, "ambiguous.json");
+      template.workflow_state.storage.onepassword_item_id = "a".repeat(26);
+      write(confusing, JSON.stringify(template));
+      for (const bad of [
+        {},
+        { ...client, SCOUT_WORKFLOW_SETTINGS: confusing },
+        { ...client, SCOUT_WORKFLOW_SETTINGS: settings, READCUBE_WORKFLOW_SETTINGS: config.settings },
+      ]) {
+        run(command, ["snapshot", snapshot], bad, 1);
+        assert(!fs.existsSync(snapshot));
+      }
+      run(command, ["snapshot", snapshot], client);
       const result = JSON.parse(fs.readFileSync(snapshot));
       assert.deepEqual(JSON.parse(result.profile.content).themes, []);
       assert.deepEqual(result.intake_events, []);

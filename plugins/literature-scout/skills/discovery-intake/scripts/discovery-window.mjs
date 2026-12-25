@@ -8,11 +8,17 @@ import { pathToFileURL } from "node:url";
 // a checkout. Installed skills use their adjacent, explicitly installed file.
 // Never substitute the example settings when configuration is absent.
 export function readDiscoverySettings({ optional = false } = {}) {
-  for (const name of ["SCOUT_WORKFLOW_SETTINGS", "READCUBE_WORKFLOW_SETTINGS"]) {
-    if (!Object.hasOwn(process.env, name)) continue;
-    const file = process.env[name];
-    if (typeof file !== "string" || !path.isAbsolute(file)) throw new Error("absolute_settings_path_required");
-    return JSON.parse(fs.readFileSync(file, "utf8"));
+  const { SCOUT_WORKFLOW_SETTINGS, READCUBE_WORKFLOW_SETTINGS } = process.env;
+  if (
+    SCOUT_WORKFLOW_SETTINGS !== undefined &&
+    READCUBE_WORKFLOW_SETTINGS !== undefined &&
+    SCOUT_WORKFLOW_SETTINGS !== READCUBE_WORKFLOW_SETTINGS
+  )
+    throw new Error("conflicting_workflow_settings_paths");
+  const override = SCOUT_WORKFLOW_SETTINGS ?? READCUBE_WORKFLOW_SETTINGS;
+  if (override !== undefined) {
+    if (!path.isAbsolute(override)) throw new Error("absolute_settings_path_required");
+    return JSON.parse(fs.readFileSync(override, "utf8"));
   }
   const adjacent = new URL("../workflow-settings.json", import.meta.url);
   const file = fs.lstatSync(adjacent, { throwIfNoEntry: false })

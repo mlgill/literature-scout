@@ -5,6 +5,7 @@ Newest first.
 ## 0.3.13
 
 - Searches stop at the shortlist by default. Set `after_screening` in the settings file to file relevant papers with your chosen tag. A request for one run takes precedence.
+- Added environment-variable login for the optional shared workflow-state service, `init-empty` for starting a fresh empty database, and the `SCOUT_WORKFLOW_SETTINGS` override.
 
 ## 0.3.12
 
