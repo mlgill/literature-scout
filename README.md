@@ -34,6 +34,6 @@ Live Zotero access has been tested on macOS. The full save cycle and Linux check
 
 ## License
 
-Literature Scout's own code, documentation and artwork (`docs/assets/mascot.png`) are source-available under [CC BY-NC-SA 4.0](LICENSE). Sharing requires attribution, noncommercial use and share-alike for adaptations.
+Literature Scout's own code, documentation and artwork (`docs/assets/mascot.png`) are source-available under the [Apache License 2.0 subject to the Commons Clause v1.0](LICENSE).
 
 This license and the plugin license fields cover only that original material; they do not cover third-party material (which keeps its own terms), papers or library content, or trademarks. See [third-party notices](THIRD_PARTY.md) and the [changelog](CHANGELOG.md). This independent project has no vendor affiliation.

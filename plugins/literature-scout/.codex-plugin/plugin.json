@@ -1,7 +1,7 @@
 {
   "name": "literature-scout",
   "version": "0.3.13",
-  "license": "CC-BY-NC-SA-4.0",
+  "license": "Apache License 2.0 subject to the Commons Clause v1.0",
   "description": "Find and screen papers, file to Zotero, check metadata and write evidence briefs.",
   "author": {
     "name": "Michelle Gill",
