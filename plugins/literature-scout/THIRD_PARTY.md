@@ -1,6 +1,6 @@
 # Third-party notices
 
-The [plugin license](LICENSE) and plugin manifest `license` fields cover only Literature Scout's own code and documentation under CC BY-NC-SA 4.0 (attribution, noncommercial use, share-alike for adaptations). They do not cover third-party works, papers or library content, or trademarks.
+The [plugin license](LICENSE) and plugin manifest `license` fields cover only Literature Scout's own code and documentation under the Apache License 2.0 subject to the Commons Clause v1.0. They do not cover third-party works, papers or library content, or trademarks.
 
 The discovery skill also includes [local notices](skills/discovery-intake/THIRD_PARTY.md).
 
